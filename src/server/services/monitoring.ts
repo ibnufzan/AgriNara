@@ -1,0 +1,152 @@
+import 'server-only';
+
+import { and, desc, eq, inArray } from 'drizzle-orm';
+import { z } from 'zod';
+import { db } from '@/db';
+import { contracts, farms } from '@/db/schema/contracts';
+import { farmReports, reportReviews } from '@/db/schema/operations';
+import { records, type Scope, type Tx } from '@/server/repositories/contracts';
+import { ContractError } from './contracts';
+
+const notes = z.string().trim().min(1).max(4000);
+
+export async function reports(scope: Scope, contractId?: string) {
+  const allowed = await records(scope, { id: contractId });
+  if (!allowed.length) return [];
+  return db()
+    .select({ report: farmReports, farm: farms.name, number: contracts.number })
+    .from(farmReports)
+    .innerJoin(contracts, eq(contracts.id, farmReports.contractId))
+    .innerJoin(farms, eq(farms.id, contracts.farmId))
+    .where(
+      inArray(
+        farmReports.contractId,
+        allowed.map((row) => row.id),
+      ),
+    )
+    .orderBy(desc(farmReports.createdAt))
+    .limit(100);
+}
+
+export async function reportAction(
+  scope: Scope,
+  operation: string,
+  input: unknown,
+  id?: string,
+  connection: Tx | ReturnType<typeof db> = db(),
+) {
+  return connection.transaction(async (tx) => {
+    const [existing] = id
+      ? await tx
+          .select()
+          .from(farmReports)
+          .where(eq(farmReports.id, id))
+          .for('update')
+      : [];
+    if (id && !existing)
+      throw new ContractError('Laporan tidak ditemukan.', 404);
+    const record = z.record(z.string(), z.unknown()).parse(input);
+    const contractId =
+      existing?.contractId ?? z.uuid().parse(record.contractId);
+    const [contract] = await records(scope, { id: contractId }, tx).for(
+      'share',
+      { of: contracts },
+    );
+    if (!contract) throw new ContractError('Laporan tidak ditemukan.', 404);
+
+    if (
+      operation === 'create' ||
+      operation === 'edit' ||
+      operation === 'submit'
+    ) {
+      if (
+        scope.role !== 'farmer' ||
+        (existing && existing.authorId !== scope.userId)
+      ) {
+        throw new ContractError('Akses ditolak.', 403);
+      }
+      if (
+        contract.status !== 'ACTIVE' ||
+        (existing && !['DRAFT', 'REVISION_REQUESTED'].includes(existing.status))
+      ) {
+        throw new ContractError('Laporan tidak dapat diubah.');
+      }
+      if (operation === 'submit' && existing) {
+        const [report] = await tx
+          .update(farmReports)
+          .set({ status: 'SUBMITTED', submittedAt: new Date() })
+          .where(eq(farmReports.id, existing.id))
+          .returning();
+        return report;
+      }
+      const data = z
+        .object({
+          stage: z.string().trim().min(1).max(120),
+          notes,
+          risk: z.enum(['LOW', 'MEDIUM', 'HIGH']),
+        })
+        .parse(input);
+      const [report] = existing
+        ? await tx
+            .update(farmReports)
+            .set({ ...data, status: 'DRAFT' })
+            .where(eq(farmReports.id, existing.id))
+            .returning()
+        : await tx
+            .insert(farmReports)
+            .values({
+              ...data,
+              contractId,
+              authorId: scope.userId,
+            })
+            .returning();
+      return report;
+    }
+
+    if (scope.role !== 'officer')
+      throw new ContractError('Akses ditolak.', 403);
+    if (
+      !existing ||
+      existing.status !== 'SUBMITTED' ||
+      contract.status !== 'ACTIVE'
+    ) {
+      throw new ContractError('Laporan belum bisa diputuskan.');
+    }
+    const decision = z
+      .enum(['VERIFIED', 'REJECTED', 'REVISION_REQUESTED'])
+      .parse(operation);
+    const [report] = await tx
+      .update(farmReports)
+      .set({ status: decision })
+      .where(
+        and(
+          eq(farmReports.id, existing.id),
+          eq(farmReports.status, 'SUBMITTED'),
+        ),
+      )
+      .returning();
+    await tx.insert(reportReviews).values({
+      reportId: existing.id,
+      reviewerId: scope.userId,
+      decision,
+      notes: notes.parse(record.notes),
+    });
+    return report;
+  });
+}
+
+export async function reportDetail(scope: Scope, id: string) {
+  const [report] = await db()
+    .select()
+    .from(farmReports)
+    .where(eq(farmReports.id, id));
+  if (!report || !(await records(scope, { id: report.contractId })).length) {
+    throw new ContractError('Laporan tidak ditemukan.', 404);
+  }
+  const reviews = await db()
+    .select()
+    .from(reportReviews)
+    .where(eq(reportReviews.reportId, id))
+    .orderBy(desc(reportReviews.createdAt));
+  return { ...report, reviews };
+}

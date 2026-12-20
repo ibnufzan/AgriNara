@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { UsersRound, ClipboardList } from 'lucide-react';
 import {
   LayoutGrid,
   FileText,
@@ -30,6 +31,14 @@ export default async function Layout({
           </div>
         </div>
         <nav aria-label="Perusahaan">
+          <Link href={root + '/partners'}>
+            <UsersRound />
+            Mitra
+          </Link>
+          <Link href={root + '/operations'}>
+            <ClipboardList />
+            Operasional
+          </Link>
           <Link href={root}>
             <LayoutGrid />
             Ringkasan
@@ -38,7 +47,7 @@ export default async function Layout({
             <FileText />
             Kontrak tani
           </Link>
-          <Link href={root + '#modal'}>
+          <Link href={root + '/escrow'}>
             <ChartPie />
             Modal virtual
           </Link>

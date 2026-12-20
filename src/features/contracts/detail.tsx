@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { ProcurementForm } from '@/features/operations/procurement-form';
+import { ReportsPanel } from '@/features/operations/report-panel';
+import { TradePanel } from '@/features/operations/trade-panel';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { detail, parcels, type Scope } from '@/server/repositories/contracts';
@@ -222,6 +225,11 @@ export async function ContractDetail({
           )}
         </section>
       ))}
+      <ReportsPanel scope={scope} contractId={id} active={active} />
+      {scope.role === 'officer' && active && (
+        <ProcurementForm scope={scope} contractId={id} />
+      )}
+      <TradePanel scope={scope} contractId={id} />
       <section className="panel">
         <h2>Riwayat kontrak</h2>
         {events.map((e, index) => (

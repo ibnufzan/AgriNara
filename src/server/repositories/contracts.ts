@@ -199,6 +199,8 @@ export async function overview(companyId: string) {
  and m.role='FIELD_OFFICER') officers,
  (select count(*) from company_suppliers p join suppliers s on s.id=p.supplier_id
  where p.company_id=${companyId} and p.partnership_status='active' and s.status='active') suppliers,
+ (select count(*) from procurement_requests r join contracts k on k.id=r.contract_id
+ where k.company_id=${companyId} and r.status='PENDING_APPROVAL') pending,
  count(*) filter(where c.status='ACTIVE') active,
  coalesce(sum(a.total_allocated),0)::text allocated,
  coalesce(sum(a.available_balance),0)::text available,

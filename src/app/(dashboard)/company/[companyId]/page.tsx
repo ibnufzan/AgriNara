@@ -87,6 +87,13 @@ export default async function Dashboard({
           </div>
         </section>
         <section className="panel">
+          <Link
+            className="text-link mb-4"
+            href={'/company/' + companyId + '/operations'}
+          >
+            {stats.pending} pengadaan menunggu persetujuan{' '}
+            <ArrowUpRight size={16} />
+          </Link>
           <h2>Target produksi</h2>
           {targets.length ? (
             targets.map((t) => (

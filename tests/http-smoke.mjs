@@ -67,6 +67,7 @@ test('production build serves public routes and protects private routes', async 
     '/partners',
     '/audit-logs',
     '/notifications',
+    '/farm-reports/' + companyId + '/attachments/' + randomUUID(),
   ]) {
     const response = await get('/api/v1' + path + '?companyId=' + companyId);
     assert.equal(response.status, 401, path);

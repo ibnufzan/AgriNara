@@ -36,6 +36,20 @@
       "when": 1797756012916,
       "tag": "0004_right_wong",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797756339520,
+      "tag": "0005_amused_logan",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797756393464,
+      "tag": "0006_private_media_buckets",
+      "breakpoints": true
     }
   ]
 }

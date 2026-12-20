@@ -5,6 +5,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
 import { contracts, farms } from '@/db/schema/contracts';
+import { reportAttachments } from '@/db/schema/report-attachments';
 import { farmReports, reportReviews } from '@/db/schema/operations';
 import { records, type Scope, type Tx } from '@/server/repositories/contracts';
 import { ContractError } from './contracts';
@@ -166,5 +167,18 @@ export async function reportDetail(scope: Scope, id: string) {
     .from(reportReviews)
     .where(eq(reportReviews.reportId, id))
     .orderBy(desc(reportReviews.createdAt));
-  return { ...report, reviews };
+  const attachments =
+    report.status === 'DRAFT' && report.authorId !== scope.userId
+      ? []
+      : await db()
+          .select({
+            id: reportAttachments.id,
+            fileType: reportAttachments.fileType,
+            fileSize: reportAttachments.fileSize,
+            createdAt: reportAttachments.createdAt,
+          })
+          .from(reportAttachments)
+          .where(eq(reportAttachments.reportId, id))
+          .orderBy(reportAttachments.createdAt);
+  return { ...report, reviews, attachments };
 }

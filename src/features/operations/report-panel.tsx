@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { reports, reportDetail } from '@/server/services/monitoring';
 import type { Scope } from '@/server/repositories/contracts';
 import { dateLabel } from '@/features/contracts/model';
@@ -100,11 +101,46 @@ export async function ReportsPanel({
 
 async function ReviewHistory({ scope, id }: { scope: Scope; id: string }) {
   const report = await reportDetail(scope, id);
-  return report.reviews.map((review) => (
-    <p key={review.id}>
-      {dateLabel(review.createdAt)} · {names[review.decision]} · {review.notes}
-    </p>
-  ));
+  return (
+    <>
+      {report.reviews.map((review) => (
+        <p key={review.id}>
+          {dateLabel(review.createdAt)} · {names[review.decision]} ·{' '}
+          {review.notes}
+        </p>
+      ))}
+      {scope.role === 'admin' && report.attachments.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-4" aria-label="Foto laporan">
+          {report.attachments.map((photo, index) => {
+            const query = new URLSearchParams({
+              companyId: scope.companyId!,
+              view: '1',
+            });
+            return (
+              <li key={photo.id}>
+                <Link
+                  className="text-link"
+                  prefetch={false}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={
+                    '/api/v1/farm-reports/' +
+                    id +
+                    '/attachments/' +
+                    photo.id +
+                    '?' +
+                    query
+                  }
+                >
+                  Lihat foto {index + 1}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
 }
 
 function ReportFields({

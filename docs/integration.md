@@ -49,7 +49,7 @@ seperti `records`, `reportDetail`, `procurementOptions` dan `fieldWeather`.
 Akun dan cakupan harus berasal dari konteks tepercaya. Hasil AI perlu
 divalidasi sebelum dibuat sebagai pengajuan. Keputusan petugas memakai
 alur persetujuan yang sama. Pengujian tahap ini mencakup alur pengajuan
-manual. Orkestrasi Gemini, lampiran foto dan peta kemitraan
+manual. Orkestrasi Gemini dan peta kemitraan
 masih tercantum sebagai pekerjaan lanjutan.
 
 ## Aktivasi petugas dan petani
@@ -67,3 +67,17 @@ akun baru. Untuk akun aktif yang mengonfirmasi workspace tambahan, kirim
 
 Penonaktifan kemitraan petani menunggu kontrak berjalan diselesaikan agar
 akses penerimaan barang dan penyelesaian saldo tetap tersedia.
+
+## Foto laporan
+
+- Unggah satu file dengan `POST /farm-reports/:id/attachments?role=farmer`.
+  Gunakan `multipart/form-data` dan nama field `file`.
+- Petani dapat mengunggah JPEG, PNG, atau WebP hingga 3 MB per file dan
+  maksimal lima foto pada laporan yang masih bisa diedit.
+- `GET /farm-reports/:id` memuat metadata lampiran untuk pengguna yang
+  berhak melihatnya. Foto dari draf hanya dapat dibuka oleh pemilik laporan.
+- `GET /farm-reports/:id/attachments/:attachmentId` mengembalikan tautan
+  5 menit setelah memeriksa akses laporan. Tambahkan `view=1` untuk membuka
+  tautan dari browser.
+- Server mengunggah dan menandatangani URL dengan `SUPABASE_SECRET_KEY`.
+  Jangan berikan key ini ke browser.

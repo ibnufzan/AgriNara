@@ -28,6 +28,11 @@ import type { Action } from '@/features/contracts/model';
 import { records, type Scope } from '@/server/repositories/contracts';
 import { ContractError, executeContract } from '@/server/services/contracts';
 import { reportAction } from '@/server/services/monitoring';
+import {
+  addReportAttachment,
+  reportAttachmentUrl,
+  type PhotoStorage,
+} from '@/server/services/report-attachments';
 import { acceptInvitation, changePartner } from '@/server/services/partners';
 import {
   changeOrder,
@@ -278,7 +283,74 @@ async function verify() {
         reportAction(other, 'VERIFIED', { notes: 'Smoke' }, report.id, tx),
         ContractError,
       );
+      const photos = new Set<string>();
+      const storage: PhotoStorage = {
+        async upload(path) {
+          photos.add(path);
+        },
+        async remove(path) {
+          photos.delete(path);
+        },
+        async readUrl(path) {
+          assert.ok(photos.has(path));
+          return 'https://example.invalid/signed-preview';
+        },
+      };
+      const provider = () => storage;
+      const png = Uint8Array.from(
+        Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+e' +
+            'l2cAAAAASUVORK5CYII=',
+          'base64',
+        ),
+      );
+      const file = new File([png], 'photo.png', { type: 'image/png' });
+      const invalid = new File(['invalid'], 'photo.png', { type: 'image/png' });
+      await assert.rejects(
+        addReportAttachment(farmer, report.id, invalid, provider, tx),
+        (error) => error instanceof ContractError && error.status === 415,
+      );
+      await assert.rejects(
+        addReportAttachment(other, report.id, file, provider, tx),
+        (error) => error instanceof ContractError && error.status === 403,
+      );
+      const attachment = await addReportAttachment(
+        farmer,
+        report.id,
+        file,
+        provider,
+        tx,
+      );
+      const signed = (scope: Scope) =>
+        reportAttachmentUrl(scope, report.id, attachment.id, provider, tx);
+      await assert.rejects(
+        signed(admin),
+        (error) => error instanceof ContractError && error.status === 404,
+      );
+      for (let i = 1; i < 5; i++)
+        await addReportAttachment(farmer, report.id, file, provider, tx);
+      await assert.rejects(
+        addReportAttachment(farmer, report.id, file, provider, tx),
+        ContractError,
+      );
+      assert.equal(photos.size, 5);
       await reportAction(farmer, 'submit', {}, report.id, tx);
+      assert.equal(
+        await signed(admin),
+        'https://example.invalid/signed-preview',
+      );
+      assert.equal(
+        await signed(officer),
+        'https://example.invalid/signed-preview',
+      );
+      await assert.rejects(
+        signed(other),
+        (error) => error instanceof ContractError && error.status === 404,
+      );
+      await assert.rejects(
+        addReportAttachment(farmer, report.id, file, provider, tx),
+        ContractError,
+      );
       await reportAction(
         officer,
         'VERIFIED',

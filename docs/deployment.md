@@ -55,3 +55,19 @@ Aktifkan kontrak, kirim laporan sebagai petani, lalu verifikasi sebagai
 petugas. Ajukan dan setujui pengadaan. Proses pesanan di kios sampai voucher
 diserahkan dan penerimaan dikonfirmasi petani. Periksa saldo dan jejak
 audit sebagai admin perusahaan.
+
+## Bucket media
+
+Migrasi menyiapkan tiga bucket Supabase Storage privat. Folder mengikuti awalan
+path objek dan muncul setelah file pertama disimpan.
+
+| Bucket | Pola folder | Batas per file |
+| --- | --- | --- |
+| `user-profile-photos` | `users/<userId>/avatar/` | 2 MB |
+| `farm-report-photos` | `<companyId>/<reportId>/` | 3 MB |
+| `workspace-media` | `companies/<companyId>/logos/`, `suppliers/<supplierId>/profiles/`, `suppliers/<supplierId>/products/<productId>/` | 3 MB |
+
+Bucket menerima JPEG, PNG, dan WebP. Uji integrasi laporan memakai pengganti
+Storage sementara. Setelah memasang `SUPABASE_SECRET_KEY`, uji unggah foto
+laporan dan buka tautannya dari dashboard pabrik. Bucket profil dan media usaha
+disiapkan untuk modul profil dan katalog.

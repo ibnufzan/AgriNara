@@ -30,3 +30,5 @@ Sesuaikan templat Confirm signup dan Reset password agar tautannya menuju:
 - [PRD](docs/prd.md)
 - [Panduan implementasi](docs/build.md)
 - [Pembagian modul](docs/development.md)
+- [Integrasi API](docs/integration.md)
+- [Pengujian dan deployment](docs/deployment.md)

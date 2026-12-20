@@ -12,7 +12,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "test:smoke": "node --test tests/http-smoke.mjs",
+    "test:supabase": "node --conditions=react-server --import tsx tests/supabase-smoke.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -36,6 +38,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "^4.2.1",
+    "tsx": "4.23.16",
     "typescript": "^5.9.3"
   }
 }

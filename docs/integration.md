@@ -1,0 +1,57 @@
+# Integrasi AgriNara
+
+## Akses API
+
+Endpoint berada di bawah `/api/v1`. Kirim JSON pada permintaan yang mengubah
+data. Gunakan sesi Supabase yang disimpan oleh aplikasi. Endpoint admin dan
+petugas menerima `companyId` dari URL lalu memeriksa keanggotaan di server.
+Gunakan `role=officer`, `role=farmer`, atau `role=supplier` jika sesuai.
+Endpoint admin menggunakan `role=admin` secara default. Angka rupiah yang
+berasal dari kolom BIGINT dikirim sebagai string desimal.
+
+| Alur | Endpoint yang tersedia |
+| --- | --- |
+| Sesi | `GET /auth/me`, `POST /auth/accept-invitation` |
+| Perusahaan | `GET /companies/current/dashboard`, `GET /partners`, `POST /partners/:action` |
+| Kontrak | `GET/POST /contracts`, `GET/PATCH /contracts/:id`, `POST /contracts/:id/:action` |
+| Rencana dan amendment | `GET /contracts/:id/crop-plan`, `GET/POST /contracts/:id/amendments`, `POST /contract-amendments/:id/:action` |
+| Monitoring | `GET/POST /farm-reports`, `GET/PATCH /farm-reports/:id`, `POST /farm-reports/:id/:action` |
+| Kios dan persediaan | `POST /company-suppliers`, `POST /company-suppliers/:id/approve`, `POST /company-suppliers/:id/deactivate`, `GET/POST /products`, `PATCH /products/:id`, `GET /inventories`, `POST /inventories/:id/adjust` |
+| Pengadaan | `GET/POST /procurement-requests`, `GET /approvals`, `POST /approvals/:id/:action` |
+| Pesanan | `GET /orders`, `GET /orders/:id`, `POST /orders/:id/:action` |
+| Voucher | `GET /vouchers`, `POST /vouchers/:orderId/handover`, `POST /vouchers/:orderId/confirm-receipt` |
+| Settlement | `GET /settlements`, `GET /settlements/:orderId` |
+| Escrow | `GET /escrow/summary`, `GET /escrow/accounts`, `GET /escrow/accounts/:id/transactions` |
+| Audit | `GET /audit-logs` |
+
+## Pengadaan dan persetujuan
+
+1. Petani membuat laporan, lalu mengirimnya dengan aksi `submit`.
+2. Petugas yang ditugaskan memutuskan laporan dengan aksi `verify`, `reject`,
+   atau `request-revision`. Keputusan menyertakan `notes`.
+3. Petugas dapat mengajukan kebutuhan menggunakan `contractId`, `reportId`,
+   `supplierId`, `rationale`, dan `items`. Setiap item API berisi
+   `productId` dan `quantity`. Formulir pengajuan saat ini menerima satu
+   produk per pengajuan.
+4. Petugas menyetujui, menolak, atau meminta revisi. Keputusan memerlukan
+   `version` dan `reason`. Versi berasal dari pengajuan yang dibaca kembali.
+   Persetujuan memeriksa hak petugas, batas persetujuan, harga, stok, saldo,
+   kontrak aktif, dan kemitraan kios dalam satu transaksi.
+5. Kios mengonfirmasi, menyiapkan, lalu menandai pesanan siap diambil.
+   Kode voucher terlihat oleh petani. Kios harus memasukkan kode tersebut
+   saat penyerahan. Kode berlaku tujuh hari setelah pesanan dikonfirmasi.
+6. Konfirmasi penerimaan dari petani menyelesaikan transaksi virtual.
+   Penolakan kios atau pembatalan sebelum penyerahan mengembalikan reservasi.
+
+Orkestrator AI dapat membaca konteks melalui layer layanan dan repositori
+seperti `records`, `reportDetail`, `procurementOptions` dan `fieldWeather`.
+Akun dan cakupan harus berasal dari konteks tepercaya. Hasil AI perlu
+divalidasi sebelum dibuat sebagai pengajuan. Keputusan petugas memakai
+alur persetujuan yang sama. Pengujian tahap ini mencakup alur pengajuan
+manual. Orkestrasi Gemini, lampiran foto, notifikasi, dan peta kemitraan
+masih tercantum sebagai pekerjaan lanjutan.
+
+Undangan dibuat sebagai tautan sekali pakai yang dibagikan admin, berlaku
+tujuh hari, dan terikat pada alamat email akun terverifikasi. Penonaktifan
+kemitraan petani menunggu kontrak berjalan diselesaikan agar akses
+penerimaan barang dan penyelesaian saldo tetap tersedia.

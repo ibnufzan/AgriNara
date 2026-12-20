@@ -74,13 +74,17 @@ export async function companyAccess(companyId: string, role: CompanyRole) {
   return member ?? null;
 }
 
+export function activeFarmer(userId: string) {
+  return db()
+    .select({ id: farmers.id })
+    .from(farmers)
+    .where(and(eq(farmers.userId, userId), eq(farmers.status, 'active')));
+}
+
 export async function workspaces(userId: string) {
   const [companyList, farmerList, supplierList] = await Promise.all([
     memberships(userId),
-    db()
-      .select({ id: farmers.id })
-      .from(farmers)
-      .where(and(eq(farmers.userId, userId), eq(farmers.status, 'active'))),
+    activeFarmer(userId),
     db()
       .select({ name: suppliers.name })
       .from(suppliers)

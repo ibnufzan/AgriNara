@@ -9,9 +9,14 @@ Gunakan `role=officer`, `role=farmer`, atau `role=supplier` jika sesuai.
 Endpoint admin menggunakan `role=admin` secara default. Angka rupiah yang
 berasal dari kolom BIGINT dikirim sebagai string desimal.
 
+Kirim `email` dan `password` sebagai JSON ke `POST /api/v1/auth/login`.
+Respons sukses menyimpan sesi di cookie dan mengembalikan
+`data.destination` dengan nilai `/workspace`. Gunakan cookie sesi yang sama
+untuk membuka ruang kerja atau memanggil `GET /api/v1/auth/me`.
+
 | Alur | Endpoint yang tersedia |
 | --- | --- |
-| Sesi | `GET /auth/me`, `POST /auth/register/company`, `POST /auth/register/supplier`, `POST /auth/accept-invitation` |
+| Sesi | `POST /auth/login`, `GET /auth/me`, `POST /auth/register/company`, `POST /auth/register/supplier`, `POST /auth/accept-invitation` |
 | Perusahaan | `GET /companies/current/dashboard`, `POST /companies/current/invitations`, `GET /partners`, `POST /partners/:action` |
 | Kontrak | `GET/POST /contracts`, `GET/PATCH /contracts/:id`, `POST /contracts/:id/:action` |
 | Rencana dan amendment | `GET /contracts/:id/crop-plan`, `GET/POST /contracts/:id/amendments`, `POST /contract-amendments/:id/:action` |

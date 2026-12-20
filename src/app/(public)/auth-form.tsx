@@ -1,12 +1,19 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { authConfig } from '@/server/auth/config';
+import { AccountAccess } from './account-access';
 
 const notices: Record<string, string> = {
   unavailable: 'Layanan akun belum dikonfigurasi.',
   invalid: 'Periksa kembali data yang Anda masukkan.',
   invalid_link: 'Tautan sudah kedaluwarsa atau tidak dapat digunakan.',
   failed: 'Permintaan belum berhasil. Coba lagi.',
+  login_limit: 'Terlalu banyak percobaan masuk. Coba lagi nanti.',
+  account_inactive: 'Akun belum aktif atau telah dinonaktifkan.',
+  email_limit:
+    'Batas pengiriman email verifikasi tercapai. Periksa kotak masuk dan folder spam. Jika belum ada email, coba daftar lagi nanti.',
+  email_restricted:
+    'Layanan email belum mengizinkan pengiriman ke alamat ini. Hubungi admin AgriNara.',
   check_email: 'Periksa email Anda untuk melanjutkan.',
   password_saved: 'Kata sandi diperbarui. Silakan masuk kembali.',
 };
@@ -18,6 +25,8 @@ export function AuthForm({
   action,
   submit,
   links,
+  description,
+  afterForm,
 }: {
   title: string;
   notice?: string;
@@ -25,28 +34,36 @@ export function AuthForm({
   action: (form: FormData) => Promise<void>;
   submit: string;
   links?: { url: string; label: string }[];
+  description?: string;
+  afterForm?: ReactNode;
 }) {
   const available = Boolean(authConfig());
   return (
-    <section className="wrap block-space reading">
-      <h1 className="headline">{title}</h1>
-      {notice && notices[notice] && <p role="status">{notices[notice]}</p>}
+    <AccountAccess>
+      <h1>{title}</h1>
+      {description && <p className="account-description">{description}</p>}
+      {notice && Object.hasOwn(notices, notice) && (
+        <p role="status">{notices[notice]}</p>
+      )}
       {available ? (
-        <form action={action} className="mt-8 grid max-w-md gap-4">
+        <form action={action} className="mt-6 grid gap-4">
           {children}
-          <button className="pill justify-self-start">{submit}</button>
+          <button className="pill">{submit}</button>
         </form>
       ) : (
         <p role="status">{notices.unavailable}</p>
       )}
-      <div className="mt-6 flex flex-wrap gap-5">
-        {links?.map(({ url, label }) => (
-          <Link className="underline underline-offset-4" key={url} href={url}>
-            {label}
-          </Link>
-        ))}
-      </div>
-    </section>
+      {links && (
+        <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm">
+          {links.map(({ url, label }) => (
+            <Link className="underline underline-offset-4" key={url} href={url}>
+              {label}
+            </Link>
+          ))}
+        </div>
+      )}
+      {afterForm}
+    </AccountAccess>
   );
 }
 

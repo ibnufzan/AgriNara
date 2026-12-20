@@ -98,6 +98,104 @@
 .site .menu-toggle {
   display: none;
 }
+.site .account-access {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  max-width: 1160px;
+  padding-block: clamp(32px, 5vw, 76px);
+}
+.account-photo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  min-height: clamp(520px, 65svh, 720px);
+}
+.account-content {
+  place-self: center;
+  width: min(100%, 460px);
+  min-width: 0;
+}
+.account-content h1 {
+  font-size: clamp(32px, 3.3vw, 46px);
+  font-weight: 550;
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+}
+.account-content label {
+  font-size: 15px;
+  gap: 7px;
+}
+.account-content input {
+  min-width: 0;
+  height: 48px;
+  font-size: 16px;
+  font-weight: 400;
+  border-color: #9aad9f;
+  border-radius: 12px;
+}
+.account-content [role='status'] {
+  margin-top: 18px;
+  background: #edf3e6;
+  padding: 14px;
+  border-radius: 12px;
+}
+.account-description,
+.account-detail,
+.account-help {
+  color: var(--muted);
+  margin-top: 12px;
+}
+.account-option {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+}
+.account-option:hover,
+.account-option:focus-visible {
+  background: #f1f9e4;
+  border-color: var(--forest);
+}
+.account-option svg:first-child {
+  box-sizing: content-box;
+  padding: 10px;
+  background: #e7f6d4;
+  border-radius: 50%;
+}
+.account-detail,
+.account-help {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.account-detail {
+  display: block;
+  margin-top: 4px;
+}
+.account-help {
+  margin-top: 20px;
+}
+.account-help strong {
+  color: var(--forest);
+  font-weight: 550;
+}
+@media (max-width: 899px) {
+  .site .account-access {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 40px 54px;
+  }
+  .account-photo {
+    display: none;
+  }
+  .account-option {
+    padding: 14px 12px;
+    gap: 10px;
+  }
+}
 .site .hero {
   position: relative;
   isolation: isolate;

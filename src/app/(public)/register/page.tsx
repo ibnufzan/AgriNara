@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { registerCompany, registerSupplier } from '@/server/auth/actions';
+import { AccountAccess, AccountOptions } from '../account-access';
 import { AuthForm, Field } from '../auth-form';
 
 export const metadata = { title: 'Daftar AgriNara' };
@@ -12,35 +13,56 @@ export default async function Page({
   const { notice, kind } = await searchParams;
   if (kind !== 'company' && kind !== 'supplier') {
     return (
-      <section className="wrap block-space reading">
-        <h1 className="headline">Daftar AgriNara</h1>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link className="pill" href="/register?kind=company">
-            Daftar perusahaan
+      <AccountAccess>
+        <h1>Daftar di AgriNara</h1>
+        <p className="account-description mb-6">
+          Pilih jenis akun sesuai usaha Anda.
+        </p>
+        <AccountOptions />
+        <p className="mt-7 text-sm">
+          Sudah punya akun?{' '}
+          <Link className="font-semibold underline underline-offset-4" href="/login">
+            Masuk
           </Link>
-          <Link className="pill" href="/register?kind=supplier">
-            Daftar kios
-          </Link>
-        </div>
-        <p>Petugas dan petani menerima tautan aktivasi dari admin perusahaan.</p>
-      </section>
+        </p>
+      </AccountAccess>
+    );
+  }
+
+  const company = kind === 'company';
+  if (notice === 'check_email') {
+    return (
+      <AccountAccess>
+        <h1>Periksa email Anda</h1>
+        <p role="status">
+          Buka tautan verifikasi di email untuk melengkapi profil{' '}
+          {company ? 'perusahaan' : 'kios'} Anda.
+        </p>
+        <Link href="/login" className="pill mt-6">Kembali ke halaman masuk</Link>
+      </AccountAccess>
     );
   }
 
   return (
     <AuthForm
-      title={kind === 'company' ? 'Daftar perusahaan' : 'Daftar kios'}
+      key={kind}
+      title={company ? 'Daftar perusahaan (pabrik)' : 'Daftar kios'}
+      description={
+        company
+          ? 'Gunakan email Anda sebagai admin perusahaan.'
+          : 'Gunakan email Anda sebagai pengelola kios.'
+      }
       notice={notice}
-      action={kind === 'company' ? registerCompany : registerSupplier}
-      submit="Daftar"
+      action={company ? registerCompany : registerSupplier}
+      submit={company ? 'Buat akun perusahaan' : 'Buat akun kios'}
       links={[
-        { url: '/login', label: 'Sudah memiliki akun?' },
-        { url: '/register', label: 'Pilih jenis akun' },
+        { url: '/register', label: 'Ganti jenis akun' },
+        { url: '/login', label: 'Sudah punya akun? Masuk' },
       ]}
     >
       <Field label="Email" name="email" type="email" autoComplete="email" />
       <Field
-        label="Kata sandi"
+        label="Kata sandi (minimal 8 karakter)"
         name="password"
         type="password"
         autoComplete="new-password"

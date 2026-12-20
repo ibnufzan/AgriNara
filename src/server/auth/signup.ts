@@ -22,6 +22,18 @@ export async function signUpPublic(role: PublicRole, input: unknown) {
     ...data,
     options: { data: { registration_kind: role } },
   });
+  if (error?.code === 'over_email_send_rate_limit') {
+    throw new ContractError(
+      'Batas pengiriman email verifikasi tercapai. Coba lagi nanti.',
+      429,
+    );
+  }
+  if (error?.code === 'email_address_not_authorized') {
+    throw new ContractError(
+      'Layanan email belum mengizinkan alamat ini. Hubungi admin AgriNara.',
+      403,
+    );
+  }
   if (error) throw new ContractError('Pendaftaran belum berhasil.', 400);
   return { verified: Boolean(result.session) };
 }

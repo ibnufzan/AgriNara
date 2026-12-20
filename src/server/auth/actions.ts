@@ -4,6 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db';
+import { ContractError } from '@/server/services/contracts';
 import {
   companies,
   companyMembers,
@@ -11,30 +12,29 @@ import {
   users,
 } from '@/db/schema/identity';
 import { signUpPublic, type PublicRole } from './signup';
+import { signIn } from './sign-in';
 import { verifiedUser } from './access';
 import { authClient } from './client';
 import { appUrl } from './config';
 
 const password = z.string().min(8).max(72);
-const credentials = z.object({
-  email: z
-    .email()
-    .max(254)
-    .transform((email) => email.toLowerCase()),
-  password: z.string().min(1).max(72),
-});
 
 function notice(path: string, code: string): never {
   redirect(path + '?notice=' + code);
 }
 
 export async function login(form: FormData) {
-  const data = credentials.safeParse(Object.fromEntries(form));
-  if (!data.success) notice('/login', 'invalid');
-  const client = await authClient();
-  if (!client) notice('/login', 'unavailable');
-  const { error } = await client.auth.signInWithPassword(data.data);
-  if (error) notice('/login', 'invalid');
+  try {
+    await signIn(Object.fromEntries(form));
+  } catch (error) {
+    if (error instanceof ContractError) {
+      if (error.status === 503) notice('/login', 'unavailable');
+      if (error.status === 429) notice('/login', 'login_limit');
+      if (error.status === 403) notice('/login', 'account_inactive');
+      if (error.status === 401) notice('/login', 'invalid');
+    }
+    notice('/login', error instanceof z.ZodError ? 'invalid' : 'failed');
+  }
   redirect('/workspace');
 }
 
@@ -42,8 +42,14 @@ async function register(kind: PublicRole, form: FormData) {
   let verified = false;
   try {
     verified = (await signUpPublic(kind, Object.fromEntries(form))).verified;
-  } catch {
-    redirect('/register?kind=' + kind + '&notice=failed');
+  } catch (error) {
+    const path = '/register?kind=' + kind + '&notice=';
+    if (error instanceof ContractError) {
+      if (error.status === 429) redirect(path + 'email_limit');
+      if (error.status === 403) redirect(path + 'email_restricted');
+      if (error.status === 503) redirect(path + 'unavailable');
+    }
+    redirect(path + (error instanceof z.ZodError ? 'invalid' : 'failed'));
   }
   if (verified) redirect('/workspace');
   redirect('/register?kind=' + kind + '&notice=check_email');

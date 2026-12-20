@@ -47,7 +47,8 @@ export async function TradePanel({
         const status = order?.status ?? request.status;
         const orderRoute = '/api/v1/orders/' + order?.id + '/';
         return (
-          <details key={request.id} className="mt-4 border-t pt-3">
+          <details id={'pengadaan-' + request.id} key={request.id}
+            className="mt-4 border-t pt-3">
             <summary>
               {number} · {supplier} · {labels[status]} · {money(request.total)}
             </summary>

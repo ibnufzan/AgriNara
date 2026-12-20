@@ -15,12 +15,15 @@ export default async function Operations({
   searchParams,
 }: {
   params: Promise<{ companyId: string }>;
-  searchParams: Promise<{ farm?: string }>;
+  searchParams: Promise<{ farm?: string; view?: string }>;
 }) {
   const { companyId } = await params;
   const { userId } = await requireCompany(companyId, 'COMPANY_ADMIN');
   const scope = { role: 'admin', companyId, userId } as const;
-  const farm = z.uuid().safeParse((await searchParams).farm);
+  const { view, farm: farmId } = await searchParams;
+  const farm = z.uuid().safeParse(farmId);
+  const monitoring = view !== 'procurement';
+  const procurement = view !== 'monitoring';
   const [{ parcels }, events, weather] = await Promise.all([
     partnerData(companyId),
     db()
@@ -34,11 +37,17 @@ export default async function Operations({
   return (
     <>
       <div className="title">
-        <h1>Monitoring dan pengadaan</h1>
+        <div>
+          <h1>{view === 'monitoring' ? 'Monitoring Budidaya' :
+            view === 'procurement' ? 'Pengadaan' : 'Monitoring dan Pengadaan'}</h1>
+          <p>{view === 'procurement' ? 'Pantau permintaan, persetujuan, dan pesanan.' :
+            'Pantau perkembangan budidaya, laporan, dan kondisi lahan petani.'}</p>
+        </div>
       </div>
-      <section className="panel">
+      {monitoring && <section className="panel">
         <h2>Cuaca kebun</h2>
         <form className="filters">
+          {view === 'monitoring' && <input type="hidden" name="view" value={view} />}
           <label>
             Pilih lahan
             <select name="farm" defaultValue={farm.data ?? ''} required>
@@ -64,9 +73,9 @@ export default async function Operations({
         <Link className="text-link mt-3" href="https://open-meteo.com/">
           Open-Meteo
         </Link>
-      </section>
-      <ReportsPanel scope={scope} />
-      <TradePanel scope={scope} />
+      </section>}
+      {monitoring && <ReportsPanel scope={scope} />}
+      {procurement && <TradePanel scope={scope} />}
       <section className="panel">
         <h2>Jejak audit</h2>
         {events.length ? (

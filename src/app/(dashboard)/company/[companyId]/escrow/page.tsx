@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Coins, LockKeyhole, Receipt, Wallet } from 'lucide-react';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
@@ -36,12 +37,35 @@ export default async function Escrow({
         .limit(100)
     : [];
   const root = '/company/' + companyId;
+  const totals = rows.reduce(
+    (sum, { account }) => ({
+      total: sum.total + account.total,
+      available: sum.available + account.available,
+      reserved: sum.reserved + account.reserved,
+      disbursed: sum.disbursed + account.disbursed,
+    }),
+    { total: 0n, available: 0n, reserved: 0n, disbursed: 0n },
+  );
+  const metrics = [
+    ['Total Modal Virtual', Coins, totals.total, 'green'],
+    ['Tersedia', Wallet, totals.available, 'green'],
+    ['Dicadangkan', LockKeyhole, totals.reserved, 'amber'],
+    ['Tersalurkan', Receipt, totals.disbursed, 'blue'],
+  ] as const;
 
   return (
     <>
       <div className="title">
-        <h1>Escrow virtual</h1>
+        <div><h1>Modal & Escrow</h1><p>Kelola alokasi modal virtual dan riwayat transaksi.</p></div>
       </div>
+      <section className="company-metrics" aria-label="Ringkasan saldo escrow">
+        {metrics.map(([label, Icon, value, tone]) => (
+          <div key={label} className={`company-metric tone-${tone}`}>
+            <span className="company-metric-icon"><Icon size={25} aria-hidden /></span>
+            <span className="company-metric-copy"><span>{label}</span><strong>{money(value)}</strong></span>
+          </div>
+        ))}
+      </section>
       <section className="panel">
         <h2>Rekening per kontrak</h2>
         {!rows.length && (

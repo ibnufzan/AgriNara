@@ -1,15 +1,12 @@
 import Link from 'next/link';
-import { Bell, UsersRound, ClipboardList } from 'lucide-react';
-import {
-  LayoutGrid,
-  FileText,
-  ChartPie,
-  History,
-  Building2,
-} from 'lucide-react';
+import { Bell, Building2, CalendarDays, ChevronDown, LogOut } from 'lucide-react';
+import { Suspense, type ReactNode } from 'react';
+import { CompanyNavigation } from '@/features/company/navigation';
+import { CompanySearch } from '@/features/company/search';
+import { logout } from '@/server/auth/actions';
 import { requireCompany } from '@/server/auth/route-access';
 import { unreadNotifications } from '@/server/services/notifications';
-import type { ReactNode } from 'react';
+import './company.css';
 
 export default async function Layout({
   params,
@@ -22,48 +19,50 @@ export default async function Layout({
   const company = await requireCompany(companyId, 'COMPANY_ADMIN');
   const root = '/company/' + companyId;
   const unread = await unreadNotifications(company.userId, companyId);
+  const today = new Date();
+  const date = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  }).format(today);
   return (
-    <div className="workspace">
-      <aside>
-        <div className="org">
-          <Building2 size={21} />
-          <div>
-            <strong>{company.companyName}</strong>
-            <small>Admin perusahaan</small>
-          </div>
+    <div className="company-shell">
+      <a className="company-skip" href="#konten-perusahaan">Lewati navigasi</a>
+      <Suspense>
+        <CompanyNavigation root={root} company={company.companyName} />
+      </Suspense>
+      <div className="company-main">
+        <header className="company-top">
+          <details className="company-account">
+            <summary className="company-select">
+              <Building2 size={23} aria-hidden />
+              <span>{company.companyName}</span>
+              <ChevronDown size={17} aria-hidden />
+            </summary>
+            <div>
+              <Link href="/workspace">Ruang kerja</Link>
+              <Link href={root + '/partners?view=settings'}>Profil perusahaan</Link>
+              <form action={logout}>
+                <button type="submit"><LogOut size={16} aria-hidden /> Keluar</button>
+              </form>
+            </div>
+          </details>
+          <CompanySearch action={root + '/contracts'} />
+          <Link
+            href={root + '/notifications'}
+            className="company-bell"
+            aria-label={unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}
+          >
+            <Bell size={22} aria-hidden />
+            {unread > 0 && <i aria-hidden />}
+          </Link>
+          <time className="company-date" dateTime={today.toISOString()}>
+            <CalendarDays size={19} aria-hidden />{date}
+          </time>
+        </header>
+        <div className="content company-content" id="konten-perusahaan" tabIndex={-1}>
+          {children}
         </div>
-        <nav aria-label="Perusahaan">
-          <Link href={root + '/partners'}>
-            <UsersRound />
-            Mitra
-          </Link>
-          <Link href={root + '/operations'}>
-            <ClipboardList />
-            Operasional
-          </Link>
-          <Link href={root}>
-            <LayoutGrid />
-            Ringkasan
-          </Link>
-          <Link href={root + '/contracts'}>
-            <FileText />
-            Kontrak tani
-          </Link>
-          <Link href={root + '/escrow'}>
-            <ChartPie />
-            Modal virtual
-          </Link>
-          <Link href={root + '/notifications'}>
-            <Bell /> Notifikasi{' '}
-            {unread > 0 && <span className="tag">{unread}</span>}
-          </Link>
-          <Link href={root + '#aktivitas'}>
-            <History />
-            Aktivitas
-          </Link>
-        </nav>
-      </aside>
-      <div className="content">{children}</div>
+      </div>
     </div>
   );
 }

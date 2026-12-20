@@ -39,8 +39,8 @@ export default async function List({
     <>
       <div className="title">
         <div>
-          <Link href={'/company/' + companyId}>Ringkasan</Link> / Kontrak tani
-          <h1>Kontrak tani</h1>
+          <h1>Kontrak Kemitraan</h1>
+          <p>Kelola kontrak budidaya bersama petani mitra.</p>
         </div>
         <Link className="primary" href={root + '/new'}>
           <Plus size={18} />

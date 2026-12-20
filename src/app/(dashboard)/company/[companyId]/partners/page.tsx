@@ -6,14 +6,31 @@ import { Input } from '@/features/operations/fields';
 
 export default async function Partners({
   params,
+  searchParams,
 }: {
   params: Promise<{ companyId: string }>;
+  searchParams: Promise<{ view?: string }>;
 }) {
   const { companyId } = await params;
   await requireCompany(companyId, 'COMPANY_ADMIN');
   const [{ company, growers, officers, parcels, kiosks }, activation] =
     await Promise.all([partnerData(companyId), managedInvitations(companyId)]);
   const now = new Date();
+  const { view } = await searchParams;
+  const screen = view === 'farmers' || view === 'officers' ||
+    view === 'suppliers' || view === 'settings' ? view : 'all';
+  const showFarmers = screen === 'all' || screen === 'farmers';
+  const showOfficers = screen === 'all' || screen === 'officers';
+  const invitations = activation.filter((item) =>
+    item.role === 'FARMER' ? showFarmers : showOfficers,
+  );
+  const headings = {
+    all: ['Mitra dan penugasan', 'Kelola petani, petugas, dan kios di ruang kerja perusahaan.'],
+    farmers: ['Petani Mitra', 'Kelola profil petani, lahan, dan petugas penanggung jawab.'],
+    officers: ['Petugas Lapangan', 'Kelola petugas, penugasan, dan batas persetujuan.'],
+    suppliers: ['Kios Mitra', 'Kelola jaringan kios penyedia sarana produksi pertanian.'],
+    settings: ['Pengaturan', 'Kelola profil perusahaan dan informasi kontak.'],
+  };
   const activationUrl =
     '/api/v1/companies/current/invitations?companyId=' + companyId;
   const api = (action: string) =>
@@ -21,12 +38,12 @@ export default async function Partners({
   return (
     <>
       <div className="title">
-        <h1>Mitra dan penugasan</h1>
+        <div><h1>{headings[screen][0]}</h1><p>{headings[screen][1]}</p></div>
       </div>
-      <section className="panel">
+      {(showFarmers || showOfficers) && <section className="panel">
         <h2>Aktivasi akun petani dan petugas</h2>
         <div className="fields">
-          <details>
+          {showFarmers && <details>
             <summary>Buat akun petani</summary>
             <OperationForm
               url={activationUrl}
@@ -37,8 +54,8 @@ export default async function Partners({
               <Input name="email" label="Email" type="email" />
               <Input name="address" label="Alamat petani" />
             </OperationForm>
-          </details>
-          <details>
+          </details>}
+          {showOfficers && <details>
             <summary>Buat akun petugas</summary>
             <OperationForm
               url={activationUrl}
@@ -48,10 +65,10 @@ export default async function Partners({
               <Input name="fullName" label="Nama lengkap" />
               <Input name="email" label="Email" type="email" />
             </OperationForm>
-          </details>
+          </details>}
         </div>
-        {!activation.length && <p className="hint">Belum ada aktivasi akun.</p>}
-        {activation.map((item) => (
+        {!invitations.length && <p className="hint">Belum ada aktivasi akun.</p>}
+        {invitations.map((item) => (
           <details className="mt-4 border-t pt-3" key={item.id}>
             <summary>
               {item.fullName} · {item.role === 'FARMER' ? 'Petani' : 'Petugas'}{' '}
@@ -74,8 +91,8 @@ export default async function Partners({
             )}
           </details>
         ))}
-      </section>
-      <section className="panel">
+      </section>}
+      {showFarmers && <section className="panel">
         <h2>Petani dan lahan</h2>
         {!growers.length && (
           <p className="hint">Belum ada akun petani yang disiapkan.</p>
@@ -162,8 +179,8 @@ export default async function Partners({
             )}
           </details>
         ))}
-      </section>
-      <section className="panel">
+      </section>}
+      {showOfficers && <section className="panel">
         <h2>Petugas lapangan</h2>
         {!officers.length && <p className="hint">Belum ada petugas aktif.</p>}
         {officers.map((officer) => (
@@ -200,8 +217,8 @@ export default async function Partners({
             </OperationForm>
           </details>
         ))}
-      </section>
-      <section className="panel">
+      </section>}
+      {(screen === 'all' || screen === 'suppliers') && <section className="panel">
         <h2>Kios mitra</h2>
         <OperationForm
           url={api('supplier-add')}
@@ -234,8 +251,8 @@ export default async function Partners({
             />
           </details>
         ))}
-      </section>
-      <section className="panel">
+      </section>}
+      {(screen === 'all' || screen === 'settings') && <section className="panel">
         <h2>Profil perusahaan</h2>
         <OperationForm url={api('profile')} label="Simpan profil">
           <div className="fields">
@@ -251,7 +268,7 @@ export default async function Partners({
             />
           </div>
         </OperationForm>
-      </section>
+      </section>}
     </>
   );
 }

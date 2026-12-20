@@ -1,21 +1,17 @@
 import { ContractDetail } from '@/features/contracts/detail';
-import { requireFarmer } from '@/server/auth/route-access';
+import { farmerContext } from '@/features/farmer/data';
 
 export default async function Page({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const account = await requireFarmer();
-  const scope = { role: 'farmer', userId: account.id } as const;
-  const root = '/farmer/dashboard/contracts';
+  const { scope } = await farmerContext();
   return (
-    <div className="standalone">
-      <ContractDetail
-        scope={scope}
-        id={(await params).id}
-        back={root.replace('/contracts', '')}
-      />
-    </div>
+    <ContractDetail
+      scope={scope}
+      id={(await params).id}
+      back="/farmer/dashboard/contracts"
+    />
   );
 }

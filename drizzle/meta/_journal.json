@@ -50,6 +50,13 @@
       "when": 1797756393464,
       "tag": "0006_private_media_buckets",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797771410605,
+      "tag": "0007_parallel_pretty_boy",
+      "breakpoints": true
     }
   ]
 }

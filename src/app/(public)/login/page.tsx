@@ -1,21 +1,32 @@
-import Link from 'next/link';
-export const metadata = { title: 'Masuk' };
-export default function Login() {
+import { login } from '@/server/auth/actions';
+import { AuthForm, Field } from '../auth-form';
+
+export const metadata = { title: 'Masuk ke AgriNara' };
+
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string }>;
+}) {
+  const { notice } = await searchParams;
   return (
-    <article className="wrap block-space reading">
-      <h1 className="headline">Masuk ke AgriNara</h1>
-      <p className="lead" role="status">
-        Layanan masuk belum terhubung. Akses akun memerlukan konfigurasi
-        autentikasi AgriNara.
-      </p>
-      <h2>Sudah menerima undangan?</h2>
-      <p>
-        Gunakan tautan dalam email undangan untuk bergabung dengan perusahaan
-        yang mengundang Anda. Jika tautan kedaluwarsa, hubungi admin perusahaan.
-      </p>
-      <Link className="pill mt-8" href="/register">
-        Lihat cara mendaftar
-      </Link>
-    </article>
+    <AuthForm
+      title="Masuk ke AgriNara"
+      notice={notice}
+      action={login}
+      submit="Masuk"
+      links={[
+        { url: '/forgot-password', label: 'Lupa kata sandi?' },
+        { url: '/register', label: 'Daftar akun' },
+      ]}
+    >
+      <Field label="Email" name="email" type="email" autoComplete="email" />
+      <Field
+        label="Kata sandi"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+      />
+    </AuthForm>
   );
 }

@@ -24,7 +24,9 @@
 
 - Run lint, type checking, and the production build before committing.
 - Check changed interfaces on desktop and mobile, including keyboard access.
-- Use English commit messages and follow the requested push destination.
+- Write English commit subjects as `type(scope): description`. Use a
+  comma-separated scope for related modules, e.g. `feat(company,contracts)`.
+  Follow the requested push destination.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

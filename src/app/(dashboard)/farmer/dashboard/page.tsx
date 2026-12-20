@@ -1,16 +1,21 @@
-import { and, eq } from 'drizzle-orm';
-import { notFound } from 'next/navigation';
-import { db } from '@/db';
-import { farmers } from '@/db/schema/identity';
 import { profile } from '@/server/auth/access';
+import { redirect } from 'next/navigation';
 
+import { ContractList } from '@/features/contracts/list';
+import { records } from '@/server/repositories/contracts';
 export default async function Page() {
   const account = await profile();
-  if (account?.status !== 'active') notFound();
-  const [record] = await db()
-    .select({ id: farmers.id })
-    .from(farmers)
-    .where(and(eq(farmers.userId, account.id), eq(farmers.status, 'active')));
-  if (!record) notFound();
-  return <h1 className="text-3xl font-semibold">Ruang kerja Petani</h1>;
+  if (account?.status !== 'active') redirect('/login');
+  const scope = { role: 'farmer', userId: account.id } as const;
+  const root = '/farmer/dashboard/contracts';
+  return (
+    <div className="standalone">
+      <div className="title">
+        <h1>Kontrak saya</h1>
+      </div>
+      <section className="panel">
+        <ContractList rows={await records(scope)} root={root} />
+      </section>
+    </div>
+  );
 }

@@ -1,0 +1,369 @@
+.desk {
+  --ink: #113e30;
+  --line: #dfe7e1;
+  --muted: #52685e;
+  min-height: 100vh;
+  background: #f5f8f5;
+  color: var(--ink);
+  font-size: 14px;
+}
+.desk .bar,
+.desk .wordmark,
+.desk .org,
+.desk nav a,
+.desk .primary,
+.desk .secondary,
+.desk .text-link,
+.desk .pair,
+.desk .title,
+.desk .filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.desk .bar {
+  height: 72px;
+  background: white;
+  padding-inline: 4%;
+  gap: 26px;
+  border-bottom: 1px solid var(--line);
+}
+.desk .wordmark {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -1px;
+}
+.desk .wordmark svg,
+.desk .text-link {
+  color: #167549;
+}
+.desk button {
+  cursor: pointer;
+}
+.desk a:hover,
+.desk button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.desk .workspace {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: calc(100vh - 72px);
+}
+.desk aside {
+  background: white;
+  padding: 32px 18px;
+  border-right: 1px solid var(--line);
+}
+.desk .org {
+  padding: 0 10px 26px;
+  overflow-wrap: anywhere;
+}
+.desk .org svg {
+  flex: none;
+}
+.desk small,
+.desk .hint {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.desk nav a {
+  padding: 13px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.desk nav a:hover {
+  background: #e9f4e8;
+  text-decoration: none;
+}
+.desk nav svg {
+  width: 19px;
+}
+.desk .content,
+.desk .standalone {
+  width: 100%;
+  max-width: 1460px;
+  margin-inline: auto;
+  min-width: 0;
+  padding: 36px clamp(22px, 3.3vw, 64px);
+}
+.desk .pair,
+.desk .title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.desk .title {
+  margin-bottom: 26px;
+}
+.desk h1 {
+  font-size: clamp(26px, 2.5vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.desk h2 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+.desk .primary,
+.desk .secondary {
+  width: fit-content;
+  padding: 11px 17px;
+  border-radius: 10px;
+  font-weight: 550;
+  justify-content: center;
+}
+.desk .primary {
+  background: #15583c;
+  color: white;
+}
+.desk .secondary {
+  border: 1px solid #abc3b5;
+  background: white;
+}
+.desk .metrics,
+.desk .overview,
+.desk .balances,
+.desk .fields {
+  display: grid;
+  gap: 18px;
+}
+.desk .metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 20px;
+}
+.desk .metrics > div,
+.desk .panel,
+.desk .funds {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  padding: 24px;
+  min-width: 0;
+}
+.desk .metrics svg {
+  color: #357456;
+  margin-bottom: 14px;
+}
+.desk .metrics strong,
+.desk .funds > strong {
+  font-size: 32px;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.desk .overview {
+  grid-template-columns: 1.45fr 1fr;
+}
+.desk .panel,
+.desk .funds {
+  margin-bottom: 20px;
+}
+.desk .funds {
+  background: #104431;
+  color: white;
+}
+.desk .funds h2 {
+  font-size: 15px;
+  font-weight: 450;
+}
+.desk .track {
+  display: flex;
+  background: #ffffff2e;
+  border-radius: 9px;
+  overflow: hidden;
+  height: 10px;
+  margin-block: 22px;
+}
+.desk .balances,
+.desk .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.desk .balances span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #e3f0e9;
+}
+.desk .balances i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.desk .balances b {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.desk .hint,
+.desk .event,
+.desk p.pair {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.desk .empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: var(--muted);
+  padding: 40px 0;
+  text-align: center;
+}
+.desk .scroll {
+  overflow: auto;
+}
+.desk table {
+  width: 100%;
+  white-space: nowrap;
+  margin-top: 18px;
+  text-align: left;
+}
+.desk :is(th, td) {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.desk th {
+  background: #f3f7f3;
+  font-size: 13px;
+  font-weight: 500;
+}
+.desk .tag {
+  display: inline-block;
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: 20px;
+  background: #eef1f3;
+}
+.desk :is(.ACTIVE, .ACCEPTED) {
+  background: #daf4df;
+  color: #11633b;
+}
+.desk :is(.PENDING_ACCEPTANCE, .SUSPENDED) {
+  background: #fff1ca;
+  color: #815007;
+}
+.desk .filters {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.desk .filters input {
+  flex: 1;
+  min-width: min(270px, 100%);
+}
+.desk :is(input, textarea, select) {
+  padding: 11px;
+  border-radius: 9px;
+  border: 1px solid #bccdc2;
+  max-width: 100%;
+  min-width: 0;
+  background: white;
+}
+.desk label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+  min-width: 0;
+}
+.desk .fields {
+  margin-block: 20px;
+}
+.desk dd {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-weight: 500;
+}
+.desk dt {
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.desk .wide {
+  grid-column: 1/-1;
+}
+.desk [role='alert'] {
+  color: #9e351c;
+  margin-block: 14px;
+}
+.desk :disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+@media (max-width: 1000px) {
+  .desk .workspace {
+    display: block;
+  }
+  .desk aside {
+    padding: 14px 5%;
+    border-bottom: 1px solid var(--line);
+  }
+  .desk .org {
+    padding: 0 0 6px;
+  }
+  .desk nav {
+    display: flex;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .desk nav a {
+    padding: 9px;
+  }
+  .desk .content {
+    padding: 24px 5%;
+  }
+}
+@media (max-width: 760px) {
+  .desk nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    white-space: normal;
+  }
+  .desk nav a {
+    padding: 10px 3px;
+    gap: 7px;
+  }
+  .desk nav svg {
+    flex: none;
+  }
+  .desk .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .desk .overview,
+  .desk .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .desk .fields {
+    row-gap: 16px;
+  }
+  .desk .bar {
+    gap: 14px;
+  }
+  .desk .panel,
+  .desk .metrics > div,
+  .desk .funds {
+    padding: 16px;
+  }
+  .desk .funds > strong {
+    font-size: 25px;
+  }
+  .desk .balances {
+    gap: 12px;
+  }
+  .desk .balances span {
+    font-size: 12px;
+  }
+  .desk .wordmark {
+    font-size: 21px;
+    gap: 4px;
+  }
+  .desk .filters input {
+    flex-basis: 100%;
+  }
+}

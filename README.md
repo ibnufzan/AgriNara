@@ -12,7 +12,7 @@ Buka http://localhost:3000.
 
 ## Supabase
 
-Salin `.env.example` ke `.env.local`. Isi URL proyek Supabase, publishable key,
+Salin `.env.example` ke `.env`. Isi URL proyek Supabase, publishable key,
 dan URL PostgreSQL. Gunakan koneksi runtime dengan mode transaksi jika perlu.
 Untuk migrasi, gunakan koneksi langsung atau pooler sesi sebagai
 `DIRECT_DATABASE_URL`.

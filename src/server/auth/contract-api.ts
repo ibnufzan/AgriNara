@@ -1,0 +1,71 @@
+import { z } from 'zod';
+import { companyAccess, profile } from './access';
+import type { Scope } from '@/server/repositories/contracts';
+import { ContractError } from '@/server/services/contracts';
+
+export async function api(
+  request: Request,
+  handler: (scope: Scope) => Promise<unknown>,
+) {
+  try {
+    const user = await profile();
+    if (!user) throw new ContractError('Silakan masuk.', 401);
+    if (user.status !== 'active')
+      throw new ContractError('Akun nonaktif.', 403);
+    const url = new URL(request.url);
+    const role = z
+      .enum(['admin', 'farmer', 'officer'])
+      .parse(url.searchParams.get('role') ?? 'admin');
+    const scope: Scope = { role, userId: user.id };
+    if (role !== 'farmer') {
+      const companyId = z.uuid().parse(url.searchParams.get('companyId'));
+      const membership = await companyAccess(
+        companyId,
+        role === 'admin' ? 'COMPANY_ADMIN' : 'FIELD_OFFICER',
+      );
+      if (!membership) throw new ContractError('Akses ditolak.', 403);
+      scope.companyId = companyId;
+    }
+    const data = await handler(scope);
+    return new Response(
+      JSON.stringify({ success: true, data }, (_, value) =>
+        typeof value === 'bigint' ? value.toString() : value,
+      ),
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'private, no-store',
+        },
+      },
+    );
+  } catch (error) {
+    const requestId = crypto.randomUUID();
+    const status =
+      error instanceof ContractError
+        ? error.status
+        : error instanceof z.ZodError || error instanceof SyntaxError
+          ? 400
+          : 500;
+    if (status === 500) console.error('Contract API error', requestId);
+    const message =
+      error instanceof ContractError
+        ? error.message
+        : status === 400
+          ? 'Periksa isian dan tanggal kontrak.'
+          : 'Data tidak dapat diproses. Coba lagi.';
+    return Response.json(
+      {
+        success: false,
+        error: { code: 'CONTRACT_' + status, message },
+        requestId,
+      },
+      { status },
+    );
+  }
+}
+
+export async function body(request: Request) {
+  if (!request.headers.get('content-type')?.startsWith('application/json'))
+    throw new ContractError('Gunakan JSON.', 415);
+  return z.record(z.string(), z.unknown()).parse(await request.json());
+}

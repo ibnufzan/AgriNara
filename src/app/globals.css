@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+
+:root { color-scheme: light; }
+body { background: #f8faf7; color: #153127; font-family: system-ui, sans-serif; }
+:focus-visible { outline: 3px solid #15803d; outline-offset: 4px; }

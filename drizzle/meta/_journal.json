@@ -29,6 +29,13 @@
       "when": 1797743494360,
       "tag": "0003_plain_mattie_franklin",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797756012916,
+      "tag": "0004_right_wong",
+      "breakpoints": true
     }
   ]
 }

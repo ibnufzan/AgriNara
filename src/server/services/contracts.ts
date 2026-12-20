@@ -1,3 +1,4 @@
+import { notify } from './notifications';
 import { desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
@@ -223,15 +224,13 @@ export async function executeContract(
       check(row.status === 'ACTIVE' && !pending);
       const changes = material.parse(input);
       const reason = z.string().trim().min(1).max(1000).parse(input.reason);
-      await tx
-        .insert(amendments)
-        .values({
-          contractId: key,
-          changes,
-          reason,
-          version: (change?.version ?? 0) + 1,
-          proposedBy: scope.userId,
-        });
+      await tx.insert(amendments).values({
+        contractId: key,
+        changes,
+        reason,
+        version: (change?.version ?? 0) + 1,
+        proposedBy: scope.userId,
+      });
       details = { changes, reason };
     } else if (
       action === 'accept-amendment' ||
@@ -310,6 +309,14 @@ export async function executeContract(
       }
       await update(patch);
       details = { from: row.status, to: status };
+      const context = {
+        companyId: row.companyId,
+        id: key,
+        farmerId: row.farmerId,
+      };
+      if (action === 'send') await notify(tx, 'contract.sent', context);
+      if (action === 'accept') await notify(tx, 'contract.accepted', context);
+      if (action === 'activate') await notify(tx, 'contract.active', context);
     }
     id = key;
   }

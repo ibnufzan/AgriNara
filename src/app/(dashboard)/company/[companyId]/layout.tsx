@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { UsersRound, ClipboardList } from 'lucide-react';
+import { Bell, UsersRound, ClipboardList } from 'lucide-react';
 import {
   LayoutGrid,
   FileText,
@@ -8,6 +8,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { requireCompany } from '@/server/auth/route-access';
+import { unreadNotifications } from '@/server/services/notifications';
 import type { ReactNode } from 'react';
 
 export default async function Layout({
@@ -20,6 +21,7 @@ export default async function Layout({
   const { companyId } = await params;
   const company = await requireCompany(companyId, 'COMPANY_ADMIN');
   const root = '/company/' + companyId;
+  const unread = await unreadNotifications(company.userId, companyId);
   return (
     <div className="workspace">
       <aside>
@@ -50,6 +52,10 @@ export default async function Layout({
           <Link href={root + '/escrow'}>
             <ChartPie />
             Modal virtual
+          </Link>
+          <Link href={root + '/notifications'}>
+            <Bell /> Notifikasi{' '}
+            {unread > 0 && <span className="tag">{unread}</span>}
           </Link>
           <Link href={root + '#aktivitas'}>
             <History />

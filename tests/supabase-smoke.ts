@@ -18,6 +18,11 @@ import {
   suppliers,
   users,
 } from '@/db/schema/identity';
+import { notifications } from '@/db/schema/notifications';
+import {
+  markNotificationsRead,
+  unreadNotifications,
+} from '@/server/services/notifications';
 import { orders, productStock } from '@/db/schema/operations';
 import type { Action } from '@/features/contracts/model';
 import { records, type Scope } from '@/server/repositories/contracts';
@@ -404,6 +409,51 @@ async function verify() {
         .from(ledger)
         .where(eq(ledger.accountId, account.id));
       assert.equal(entries.length, 7);
+      const inbox = await tx
+        .select()
+        .from(notifications)
+        .where(eq(notifications.companyId, companyId));
+      const voucherNotice = inbox.find((item) => item.kind === 'voucher.ready');
+      assert.equal(voucherNotice?.recipientId, farmer.userId);
+      assert.ok(voucherNotice);
+      assert.equal(
+        voucherNotice.href,
+        '/farmer/dashboard/contracts/' + contractId,
+      );
+      assert.equal(
+        await markNotificationsRead(admin.userId, { id: voucherNotice.id }, tx),
+        0,
+      );
+      assert.equal(
+        await markNotificationsRead(
+          farmer.userId,
+          {
+            id: voucherNotice.id,
+            companyId: foreignId,
+          },
+          tx,
+        ),
+        0,
+      );
+      assert.equal(
+        await markNotificationsRead(
+          farmer.userId,
+          { id: voucherNotice.id },
+          tx,
+        ),
+        1,
+      );
+      assert.equal(
+        await markNotificationsRead(
+          farmer.userId,
+          { id: voucherNotice.id },
+          tx,
+        ),
+        0,
+      );
+      assert.ok(await unreadNotifications(admin.userId, companyId, tx));
+      assert.ok(await markNotificationsRead(admin.userId, { companyId }, tx));
+      assert.equal(await unreadNotifications(admin.userId, companyId, tx), 0);
       await assert.rejects(
         tx.transaction(async (savepoint) => {
           await savepoint.delete(ledger).where(eq(ledger.id, entries[0].id));

@@ -1,3 +1,4 @@
+import { notify } from './notifications';
 import 'server-only';
 
 import { createHash, randomBytes } from 'node:crypto';
@@ -372,7 +373,13 @@ export async function changePartner(
         })
         .onConflictDoNothing()
         .returning({ id: companySuppliers.id });
-      if (partner) await record('supplier.add', partner.id);
+      if (partner) {
+        await record('supplier.add', partner.id);
+        await notify(tx, 'supplier.invited', {
+          companyId,
+          supplierId: supplier.id,
+        });
+      }
       return {};
     }
 
@@ -397,6 +404,12 @@ export async function changePartner(
         .returning();
       if (!row) throw new ContractError('Kemitraan kios tidak ditemukan.', 404);
       await record('supplier.' + status, id);
+      if (status === 'active') {
+        await notify(tx, 'supplier.approved', {
+          companyId,
+          supplierId: row.supplierId,
+        });
+      }
       return {};
     }
     throw new ContractError('Tindakan tidak ditemukan.', 404);

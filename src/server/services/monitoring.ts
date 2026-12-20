@@ -1,3 +1,4 @@
+import { notify } from './notifications';
 import 'server-only';
 
 import { and, desc, eq, inArray } from 'drizzle-orm';
@@ -53,6 +54,11 @@ export async function reportAction(
       { of: contracts },
     );
     if (!contract) throw new ContractError('Laporan tidak ditemukan.', 404);
+    const context = {
+      companyId: contract.companyId,
+      id: contractId,
+      farmerId: contract.farmerId,
+    };
 
     if (
       operation === 'create' ||
@@ -77,6 +83,11 @@ export async function reportAction(
           .set({ status: 'SUBMITTED', submittedAt: new Date() })
           .where(eq(farmReports.id, existing.id))
           .returning();
+        await notify(
+          tx,
+          report.risk === 'HIGH' ? 'report.high_risk' : 'report.submitted',
+          context,
+        );
         return report;
       }
       const data = z
@@ -131,6 +142,13 @@ export async function reportAction(
       decision,
       notes: notes.parse(record.notes),
     });
+    const event =
+      decision === 'VERIFIED'
+        ? 'report.verified'
+        : decision === 'REJECTED'
+          ? 'report.rejected'
+          : 'report.revised';
+    await notify(tx, event, context);
     return report;
   });
 }

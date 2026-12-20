@@ -23,6 +23,7 @@ berasal dari kolom BIGINT dikirim sebagai string desimal.
 | Settlement | `GET /settlements`, `GET /settlements/:orderId` |
 | Escrow | `GET /escrow/summary`, `GET /escrow/accounts`, `GET /escrow/accounts/:id/transactions` |
 | Audit | `GET /audit-logs` |
+| Notifikasi | `GET /notifications`, `POST /notifications/:id/read`, `POST /notifications/read-all` |
 
 ## Pengadaan dan persetujuan
 
@@ -48,7 +49,7 @@ seperti `records`, `reportDetail`, `procurementOptions` dan `fieldWeather`.
 Akun dan cakupan harus berasal dari konteks tepercaya. Hasil AI perlu
 divalidasi sebelum dibuat sebagai pengajuan. Keputusan petugas memakai
 alur persetujuan yang sama. Pengujian tahap ini mencakup alur pengajuan
-manual. Orkestrasi Gemini, lampiran foto, notifikasi, dan peta kemitraan
+manual. Orkestrasi Gemini, lampiran foto dan peta kemitraan
 masih tercantum sebagai pekerjaan lanjutan.
 
 ## Aktivasi petugas dan petani

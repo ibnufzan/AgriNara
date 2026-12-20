@@ -1,3 +1,4 @@
+import { notify } from './notifications';
 import 'server-only';
 
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -253,6 +254,11 @@ export async function createProcurement(
       action: 'procurement.create',
       targetId: row.id,
     });
+    await notify(tx, 'procurement.pending', {
+      companyId: contract.companyId,
+      id: contract.id,
+      farmerId: contract.farmerId,
+    });
     return row;
   });
 }
@@ -438,6 +444,20 @@ export async function decideProcurement(
       action: 'procurement.' + decision.toLowerCase(),
       targetId: id,
     });
+    const context = {
+      companyId: contract.companyId,
+      id: contract.id,
+      farmerId: contract.farmerId,
+      supplierId: request.supplierId,
+    };
+    const event =
+      decision === 'APPROVED'
+        ? 'procurement.approved'
+        : decision === 'REJECTED'
+          ? 'procurement.rejected'
+          : 'procurement.revision';
+    await notify(tx, event, context);
+    if (decision === 'APPROVED') await notify(tx, 'order.created', context);
     return { id, status: decision };
   });
 }
@@ -539,6 +559,19 @@ export async function changeOrder(
       action: 'order.' + operation,
       targetId: order.id,
     });
+    const context = {
+      companyId: contract.companyId,
+      id: contract.id,
+      farmerId: contract.farmerId,
+      supplierId: request.supplierId,
+    };
+    if (operation === 'confirm') {
+      await notify(tx, 'order.confirmed', context);
+      await notify(tx, 'voucher.ready', context);
+    }
+    if (operation === 'handover') await notify(tx, 'order.handover', context);
+    if (operation === 'confirm-receipt')
+      await notify(tx, 'order.settled', context);
     return scope.role === 'farmer' ? next : { ...next, voucher: null };
   });
 }

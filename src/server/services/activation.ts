@@ -1,3 +1,4 @@
+import { notify } from './notifications';
 import 'server-only';
 
 import { createHash, randomBytes } from 'node:crypto';
@@ -448,6 +449,7 @@ export async function finishActivation(
     if (account.activationPending && password) {
       await provider.setFirstPassword(account.id, password);
     }
+    await notify(tx, 'activation.accepted', { companyId: invite.companyId });
     return { email: account.email, first: account.activationPending };
   });
 }

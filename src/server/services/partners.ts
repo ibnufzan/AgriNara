@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
 import { assignments, contracts, farms } from '@/db/schema/contracts';
@@ -22,6 +22,14 @@ import { ContractError } from './contracts';
 type Admin = { companyId: string; userId: string };
 const text = z.string().trim().min(1).max(250);
 const uuid = z.uuid();
+function pendingOfficer(companyId: string) {
+  return sql<boolean>`exists (
+    select 1 from invitations i where i.company_id=${companyId}
+    and i.target_user_id=${companyMembers.userId}
+    and i.target_role='FIELD_OFFICER' and i.accepted_at is null and i.revoked_at is null
+  )`;
+}
+
 const hash = (token: string) =>
   createHash('sha256').update(token).digest('hex');
 const companyFields = z.object({
@@ -61,6 +69,7 @@ export async function partnerData(companyId: string) {
         name: users.fullName,
         email: users.email,
         status: companyMembers.status,
+        pending: pendingOfficer(companyId),
         approvalLimit: companyMembers.approvalLimit,
       })
       .from(companyMembers)
@@ -162,6 +171,9 @@ export async function changePartner(
       if (!partner) throw new ContractError('Petani tidak ditemukan.', 404);
 
       if (operation === 'farmer-status') {
+        if (partner.partnershipStatus === 'pending') {
+          throw new ContractError('Petani masih menunggu aktivasi email.');
+        }
         const { status } = z
           .object({ status: z.enum(['active', 'inactive']) })
           .parse(input);
@@ -206,7 +218,7 @@ export async function changePartner(
         await record('farmer.' + status, farmerId);
         return {};
       }
-      if (partner.partnershipStatus !== 'active') {
+      if (partner.partnershipStatus === 'inactive') {
         throw new ContractError('Kemitraan petani belum aktif.');
       }
 
@@ -250,8 +262,13 @@ export async function changePartner(
               eq(companyMembers.id, officerId),
               eq(companyMembers.companyId, companyId),
               eq(companyMembers.role, 'FIELD_OFFICER'),
-              eq(companyMembers.status, 'active'),
-              eq(users.status, 'active'),
+              or(
+                and(
+                  eq(companyMembers.status, 'active'),
+                  eq(users.status, 'active'),
+                ),
+                pendingOfficer(companyId),
+              ),
             ),
           );
         if (!officer)
@@ -286,6 +303,19 @@ export async function changePartner(
           limit: z.string().regex(/^\d{0,15}$/),
         })
         .parse(input);
+      const [member] = await tx
+        .select({ pending: pendingOfficer(companyId) })
+        .from(companyMembers)
+        .where(
+          and(
+            eq(companyMembers.id, memberId),
+            eq(companyMembers.companyId, companyId),
+            eq(companyMembers.role, 'FIELD_OFFICER'),
+          ),
+        );
+      if (member?.pending && status === 'active') {
+        throw new ContractError('Petugas masih menunggu aktivasi email.');
+      }
       const [officer] = await tx
         .update(companyMembers)
         .set({
@@ -301,7 +331,7 @@ export async function changePartner(
         )
         .returning();
       if (!officer) throw new ContractError('Petugas tidak ditemukan.', 404);
-      if (status === 'inactive') {
+      if (status === 'inactive' && !member?.pending) {
         await tx
           .update(assignments)
           .set({ endedAt: new Date() })
@@ -395,6 +425,8 @@ export async function acceptInvitation(
         and(
           eq(invitations.tokenHash, hash(token)),
           eq(invitations.email, email),
+          isNull(invitations.targetUserId),
+          isNull(invitations.revokedAt),
           eq(companies.status, 'active'),
           isNull(invitations.acceptedAt),
           gt(invitations.expiresAt, new Date()),

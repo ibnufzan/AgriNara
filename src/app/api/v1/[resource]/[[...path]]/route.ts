@@ -138,7 +138,7 @@ export async function POST(request: Request, { params }: Context) {
     const { resource, path = [] } = await params;
     const [key, action] = path;
     const input = await body(request);
-    if (resource === 'partners' && key)
+    if (resource === 'partners' && key && key !== 'invite')
       return changePartner(admin(scope), key, input);
     if (resource === 'company-suppliers') {
       return key && ['approve', 'deactivate'].includes(action)

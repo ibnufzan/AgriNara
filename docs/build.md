@@ -510,7 +510,7 @@ Landing page mencakup:
 - Human-in-the-Loop.
 - Manfaat platform.
 - FAQ.
-- Call-to-action.
+- CTA utama **Mulai kelola kontrak**, yang mengarah ke registrasi perusahaan.
 - Footer.
 
 Gunakan visual pertanian yang relevan dan berkualitas.
@@ -526,17 +526,18 @@ Apabila menggunakan data ilustratif, beri label yang jelas.
 Implementasikan:
 
 - Login.
-- Registrasi sesuai aturan onboarding.
+- Registrasi mandiri Perusahaan dan Kios dengan verifikasi email.
 - Forgot password.
 - Reset password.
-- Invitation acceptance apabila diperlukan.
-- Account verification apabila diperlukan.
+- Halaman aktivasi dari tautan email untuk Petugas Lapangan dan Petani,
+  dengan formulir penetapan kata sandi pertama.
 - Unauthorized page.
 - Session expired handling.
 
-Arahkan pengguna ke dashboard sesuai role setelah berhasil login.
-
-Jangan menyediakan registrasi bebas untuk role petugas lapangan tanpa mekanisme penugasan atau undangan perusahaan.
+Arahkan pengguna aktif ke dashboard sesuai role setelah login. Formulir dan
+endpoint registrasi publik hanya mendukung Perusahaan dan Kios. Tentukan role
+di server berdasarkan jalur registrasi. Arahkan petugas atau petani dengan akun
+yang belum aktif ke alur aktivasi.
 
 ---
 
@@ -592,6 +593,7 @@ Kontrak aktif tidak boleh dihapus secara sembarangan apabila telah memiliki tran
 Implementasikan:
 
 - Daftar petani.
+- Formulir **Buat akun petani**, status aktivasi, dan aksi kirim ulang tautan.
 - Detail petani.
 - Informasi lahan.
 - Kontrak aktif.
@@ -606,7 +608,7 @@ Implementasikan:
 Implementasikan:
 
 - Daftar petugas.
-- Undangan atau pembuatan akun melalui mekanisme yang aman.
+- Formulir **Buat akun petugas**, status aktivasi, dan aksi kirim ulang tautan.
 - Detail petugas.
 - Penugasan petani.
 - Perubahan penugasan.
@@ -676,6 +678,7 @@ Implementasikan:
 - Ketersediaan persediaan.
 - Riwayat pengadaan.
 - Pengelolaan hubungan kemitraan.
+- Pemilihan kios yang sudah terdaftar dan persetujuan kemitraan.
 
 ### 13.9 Aktivitas AI
 
@@ -1035,21 +1038,34 @@ Implementasikan alur bisnis end-to-end berikut.
 
 ### Stage 1 — Company Onboarding
 
-Perusahaan membuat atau memperoleh akun, melengkapi profil, dan menyiapkan organisasi.
+Perusahaan pangan mendaftar mandiri, memverifikasi email, melengkapi profil,
+dan membuat workspace perusahaan. Pengguna memperoleh role Company Admin.
 
 ### Stage 2 — Partnership Setup
 
-Perusahaan menambahkan petugas, petani, lahan, dan kios mitra.
+Company Admin membuat akun petugas dan petani dari dashboard, mencatat lahan,
+dan menyiapkan penugasan petani kepada petugas. Petugas dan petani mengaktifkan
+akun melalui tautan email untuk menetapkan kata sandi. Penugasan dapat disiapkan
+sebelum aktivasi. Akses petugas mengikuti penugasan setelah akun dan
+keanggotaannya aktif.
+
+Kios mendaftar mandiri dan melengkapi profil usahanya. Company Admin memilih
+kios yang sudah terdaftar dan menyetujui kemitraan. Kios baru dapat menerima
+pengadaan perusahaan setelah kemitraan aktif.
 
 ### Stage 3 — Contract Creation
 
 Perusahaan membuat kontrak yang mencakup komoditas, lahan, periode, rencana budidaya, petani, petugas, dan modal virtual.
 
+Admin mengirimkan kontrak kepada setiap petani. Petani masuk untuk meninjau
+dan menyetujui kontraknya sendiri.
+
 ### Stage 4 — Contract Activation
 
-Sistem memvalidasi kelengkapan kontrak dan mengaktifkan kontrak.
-
-Sistem mencatat alokasi modal virtual melalui escrow ledger.
+Setelah petani menyetujui kontrak, Company Admin meminta aktivasi. Server
+memvalidasi kewenangan admin, kepemilikan tenant, persetujuan petani, dan
+kelengkapan kontrak. Sistem mengaktifkan kontrak dan mencatat alokasi modal
+virtual pada escrow ledger dalam satu transaksi.
 
 ### Stage 5 — Farm Monitoring
 
@@ -1671,9 +1687,11 @@ Jika voucher kedaluwarsa atau pesanan dibatalkan, jalankan proses pembatalan dan
 
 Implementasikan in-app notification yang tersimpan pada database.
 
+Kirim tautan aktivasi akun petugas dan petani melalui email, termasuk saat
+admin meminta pengiriman ulang.
+
 Notifikasi dapat dipicu oleh:
 
-- Undangan akun.
 - Kontrak diaktifkan.
 - Laporan dikirim.
 - Laporan diverifikasi.
@@ -1719,11 +1737,16 @@ Sebagai cakupan implementasi, database harus dapat merepresentasikan entitas ber
 - profiles
 - companies
 - company_members
+- invitations
 - field_officers
 - farmers
 - kiosks
 - company_kiosks
 - field_assignments
+
+Gunakan data tautan aktivasi untuk melacak email tujuan, role, tenant, masa
+berlaku, dan waktu penggunaan. Simpan status aktivasi akun secara terpisah
+dari status keanggotaan, kemitraan, dan penugasan.
 
 ### 28.2 Contract Farming
 
@@ -1811,10 +1834,14 @@ Contoh cakupan API:
 
 ### Authentication and Account
 
-- GET /api/auth/me
-- POST /api/auth/logout
-- GET /api/profile
-- PATCH /api/profile
+- `POST /api/v1/auth/register/company`
+- `POST /api/v1/auth/register/supplier`
+- `POST /api/v1/auth/accept-invitation` untuk menuntaskan aktivasi akun atau
+  mengonfirmasi hubungan baru bagi akun yang sudah ada.
+- `GET /api/v1/auth/me`
+- `POST /api/v1/auth/logout`
+- `GET /api/v1/profile`
+- `PATCH /api/v1/profile`
 
 Gunakan mekanisme autentikasi Supabase yang sesuai. Jangan menduplikasi seluruh sistem autentikasi tanpa kebutuhan.
 
@@ -1823,11 +1850,13 @@ Gunakan mekanisme autentikasi Supabase yang sesuai. Jangan menduplikasi seluruh 
 - GET /api/companies
 - GET /api/companies/[id]
 - PATCH /api/companies/[id]
+- `POST /api/v1/companies/current/invitations` untuk menyiapkan akun atau
+  hubungan workspace petugas atau petani dan mengirim tautan aktivasi. Hanya
+  Company Admin aktif di workspace terkait yang dapat memanggil endpoint ini.
 
 ### Field Officers
 
 - GET /api/field-officers
-- POST /api/field-officers/invite
 - GET /api/field-officers/[id]
 - POST /api/field-assignments
 - PATCH /api/field-assignments/[id]
@@ -1835,7 +1864,6 @@ Gunakan mekanisme autentikasi Supabase yang sesuai. Jangan menduplikasi seluruh 
 ### Farmers and Farms
 
 - GET /api/farmers
-- POST /api/farmers
 - GET /api/farmers/[id]
 - GET /api/farms
 - POST /api/farms
@@ -2272,9 +2300,23 @@ Implementasikan session management sesuai dokumentasi resmi Supabase dan Next.js
 - Logout.
 - Session verification.
 - Password reset.
-- Account verification apabila diperlukan.
+- Verifikasi email untuk registrasi mandiri dan aktivasi berbasis tautan email untuk akun yang dibuat perusahaan.
 - Protected routes.
 - Role-based redirection.
+
+Gunakan Supabase Auth untuk mengelola identitas dan kata sandi. Buat akun dari
+layanan server setelah memeriksa session, role, keanggotaan aktif, dan tenant
+Company Admin. Simpan tenant, role tujuan, dan email pada record yang dibuat
+server. Jika email cocok dengan akun yang sudah ada dan role sesuai, pakai
+identitas yang sama dan minta pengguna mengonfirmasi hubungan baru tanpa
+mengganti kata sandinya.
+
+Validasi email tujuan, masa berlaku, dan status penggunaan tautan di server.
+Kirim ulang tautan hanya selama akses masih tertunda, lalu batalkan tautan lama.
+Konsumsi tautan dan aktifkan akses workspace secara atomik di database aplikasi.
+Pastikan percobaan ulang setelah kegagalan dapat melanjutkan akun yang sudah
+dibuat di Supabase tanpa menggandakan identitas atau keanggotaan. Hindari
+mencatat kata sandi dan token mentah di log atau audit trail.
 
 ### 34.2 Authorization
 
@@ -2706,7 +2748,10 @@ Gunakan Playwright untuk menguji alur pengguna.
 Skenario minimum:
 
 - Login keempat role.
+- Registrasi mandiri Perusahaan dan Kios, pembuatan akun satu petugas dan tiga petani oleh perusahaan, dan aktivasi oleh masing-masing pemilik akun.
+- Penugasan ketiga petani ke petugas dan penautan kios yang sudah terdaftar.
 - Pembuatan kontrak.
+- Persetujuan kontrak oleh petani dan aktivasi oleh Company Admin dengan alokasi modal escrow virtual.
 - Pengiriman laporan petani.
 - Verifikasi laporan.
 - Pemicu AI.
@@ -2725,6 +2770,10 @@ Uji:
 
 - Akses tanpa login.
 - Akses role yang salah.
+- Registrasi publik untuk role petugas atau petani ditolak.
+- Pembuatan akun oleh non-admin atau admin dari tenant lain ditolak.
+- Tautan aktivasi kedaluwarsa, tergantikan, sudah digunakan, atau tidak cocok dengan email tujuan ditolak.
+- Akun yang belum diaktifkan tidak dapat mengakses dashboard atau API operasional.
 - Akses data perusahaan lain.
 - Akses petani yang tidak ditugaskan.
 - Manipulasi ID melalui URL.
@@ -2802,6 +2851,7 @@ Lakukan pengembangan berdasarkan dependency berikut.
 - Database relations.
 - Migrations.
 - Authentication.
+- Registrasi mandiri Perusahaan dan Kios serta aktivasi akun Petugas Lapangan dan Petani yang dibuat oleh Company Admin.
 - Profile synchronization.
 - Role-Based Access Control.
 - Tenant isolation.
@@ -3172,6 +3222,8 @@ Aplikasi AgriNara dianggap siap untuk demonstrasi apabila:
 
 - Landing page berfungsi.
 - Empat role dapat login.
+- Perusahaan dan kios dapat mendaftar mandiri. Company Admin dapat membuat akun petugas dan petani, lalu pengguna mengaktifkan akunnya lewat email.
+- Company Admin dapat menugaskan petani ke petugas dan menjalin kemitraan dengan kios terdaftar.
 - Setiap role memiliki dashboard sesuai kewenangan.
 - Perusahaan dapat mengelola kemitraan.
 - Perusahaan dapat membuat kontrak.

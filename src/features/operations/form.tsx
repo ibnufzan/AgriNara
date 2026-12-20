@@ -27,6 +27,7 @@ export function OperationForm({
   const [error, setError] = useState('');
   const [link, setLink] = useState('');
   const [saved, setSaved] = useState(false);
+  const [mail, setMail] = useState<boolean>();
 
   return (
     <form
@@ -51,6 +52,7 @@ export function OperationForm({
         setError('');
         setLink('');
         setSaved(false);
+        setMail(undefined);
         try {
           const response = await fetch(url, {
             method,
@@ -63,8 +65,14 @@ export function OperationForm({
           else {
             setLink(result.data?.url ?? '');
             setSaved(true);
-            if (destination) router.replace(destination);
-            else router.refresh();
+            if (typeof result.data?.sent === 'boolean')
+              setMail(result.data.sent);
+            if (destination) {
+              const next = result.data?.destination;
+              router.replace(
+                next === '/login' || next === '/workspace' ? next : destination,
+              );
+            } else router.refresh();
           }
         } catch {
           setError('Koneksi gagal. Periksa data sebelum mencoba kembali.');
@@ -78,7 +86,15 @@ export function OperationForm({
         {busy ? 'Menyimpan…' : label}
       </button>
       {error && <p role="alert">{error}</p>}
-      {saved && !link && <p role="status">Perubahan tersimpan.</p>}
+      {saved && !link && (
+        <p role="status">
+          {mail === true
+            ? 'Email aktivasi dikirim.'
+            : mail === false
+              ? 'Akun disiapkan. Email gagal dikirim. Gunakan kirim ulang.'
+              : 'Perubahan tersimpan.'}
+        </p>
+      )}
       {link && (
         <label>
           Tautan undangan (salin dan bagikan ke penerima)

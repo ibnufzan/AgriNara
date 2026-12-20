@@ -11,8 +11,8 @@ berasal dari kolom BIGINT dikirim sebagai string desimal.
 
 | Alur | Endpoint yang tersedia |
 | --- | --- |
-| Sesi | `GET /auth/me`, `POST /auth/accept-invitation` |
-| Perusahaan | `GET /companies/current/dashboard`, `GET /partners`, `POST /partners/:action` |
+| Sesi | `GET /auth/me`, `POST /auth/register/company`, `POST /auth/register/supplier`, `POST /auth/accept-invitation` |
+| Perusahaan | `GET /companies/current/dashboard`, `POST /companies/current/invitations`, `GET /partners`, `POST /partners/:action` |
 | Kontrak | `GET/POST /contracts`, `GET/PATCH /contracts/:id`, `POST /contracts/:id/:action` |
 | Rencana dan amendment | `GET /contracts/:id/crop-plan`, `GET/POST /contracts/:id/amendments`, `POST /contract-amendments/:id/:action` |
 | Monitoring | `GET/POST /farm-reports`, `GET/PATCH /farm-reports/:id`, `POST /farm-reports/:id/:action` |
@@ -51,7 +51,18 @@ alur persetujuan yang sama. Pengujian tahap ini mencakup alur pengajuan
 manual. Orkestrasi Gemini, lampiran foto, notifikasi, dan peta kemitraan
 masih tercantum sebagai pekerjaan lanjutan.
 
-Undangan dibuat sebagai tautan sekali pakai yang dibagikan admin, berlaku
-tujuh hari, dan terikat pada alamat email akun terverifikasi. Penonaktifan
-kemitraan petani menunggu kontrak berjalan diselesaikan agar akses
-penerimaan barang dan penyelesaian saldo tetap tersedia.
+## Aktivasi petugas dan petani
+
+Panggil `POST /companies/current/invitations?companyId=<id>` dengan `role`
+(`FIELD_OFFICER` atau `FARMER`), `email`, dan `fullName`. Untuk petani,
+sertakan `address`. Sistem menyiapkan hubungan workspace berstatus tertunda
+dan mengirim tautan sekali pakai ke penerima. Respons memuat `id` dan
+`sent`. Untuk mengirim ulang, kirim `resendId` ke endpoint yang sama.
+Tautan baru berlaku 24 jam dan membatalkan tautan sebelumnya.
+
+`POST /auth/accept-invitation` menerima `token` dan kata sandi pertama untuk
+akun baru. Untuk akun aktif yang mengonfirmasi workspace tambahan, kirim
+`token` setelah masuk dengan email tujuan.
+
+Penonaktifan kemitraan petani menunggu kontrak berjalan diselesaikan agar
+akses penerimaan barang dan penyelesaian saldo tetap tersedia.

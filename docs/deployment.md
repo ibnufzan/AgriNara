@@ -12,13 +12,16 @@ npm run build
 npm run typecheck
 npm run test:smoke
 npm run test:supabase
+npm run test:activation
 ```
 
 Uji HTTP membuka port loopback sementara dan menutupnya setelah selesai.
 Uji Supabase memakai `DATABASE_URL` dan membutuhkan schema yang sudah
 dimigrasikan. Uji membuat perusahaan dan akun sintetis dalam transaksi yang
 di-rollback, termasuk setelah pemeriksaan gagal. Uji tidak mengirim email.
-Jalankan pada proyek pengembangan atau staging.
+Jalankan pada proyek pengembangan atau staging. Uji aktivasi memakai
+pengganti pengiriman email dan Auth Admin. Uji pengiriman email ke alamat
+yang Anda kendalikan setelah konfigurasi Resend siap.
 
 ## Konfigurasi Vercel dan Supabase
 
@@ -35,14 +38,17 @@ Jalankan pada proyek pengembangan atau staging.
    [Supabase Postgres connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
 4. Setel Site URL dan redirect Supabase Auth untuk domain yang dipakai.
    Terapkan templat konfirmasi email dan reset kata sandi di README.
-5. Pada URL deployment, periksa halaman publik serta alur login dan pemulihan
+5. Tambahkan `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, dan
+   `ACTIVATION_EMAIL_FROM` untuk email aktivasi.
+6. Pada URL deployment, periksa halaman publik serta alur login dan pemulihan
    kata sandi dengan akun uji. Uji undangan sebagai petani dan petugas,
    persetujuan kontrak, verifikasi laporan, dan penyerahan pesanan.
 
 ## Skenario demo
 
-Buat akun admin perusahaan dan kios pada proyek pengembangan. Undang satu
-petani dan satu petugas lewat menu Mitra. Tambahkan lahan, tetapkan petugas
+Buat akun admin perusahaan dan kios pada proyek pengembangan. Buat satu akun
+petani dan satu akun petugas lewat menu Mitra dan buka email aktivasi masing-masing.
+Tambahkan lahan, tetapkan petugas
 dan batas persetujuannya, lalu aktifkan kemitraan kios. Tambahkan satu
 produk dengan stok cukup. Buat satu kontrak dan minta petani menerimanya.
 Aktifkan kontrak, kirim laporan sebagai petani, lalu verifikasi sebagai

@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   jsonb,
   numeric,
   pgEnum,
@@ -44,6 +45,7 @@ export const users = pgTable('users', {
   phone: text('phone'),
   avatarUrl: text('avatar_url'),
   status: accountStatus('status').notNull().default('active'),
+  activationPending: boolean('activation_pending').notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }).enableRLS();

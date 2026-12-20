@@ -372,7 +372,7 @@ AgriNara berperan sebagai penyedia platform yang mengintegrasikan ketiga hubunga
 
 ## 7.1 Company Onboarding
 
-1. Perusahaan melakukan registrasi.
+1. Perusahaan pangan (pabrik) melakukan registrasi mandiri.
 2. Pengguna memverifikasi email.
 3. Pengguna melengkapi profil perusahaan.
 4. Sistem membuat workspace perusahaan.
@@ -381,27 +381,32 @@ AgriNara berperan sebagai penyedia platform yang mengintegrasikan ketiga hubunga
 
 ## 7.2 Field Officer Onboarding
 
-1. Admin mengundang petugas lapangan.
-2. Sistem mengirimkan undangan.
-3. Petugas menerima undangan dan membuat akun.
-4. Sistem menghubungkan petugas dengan perusahaan.
-5. Admin menugaskan petani kepada petugas.
-6. Petugas dapat mengakses data petani binaan.
+1. Admin membuat akun petugas lapangan dari dashboard perusahaan.
+2. Sistem menyiapkan keanggotaan petugas di workspace perusahaan dan mengirim
+   tautan aktivasi ke email petugas.
+3. Petugas membuka tautan, menetapkan kata sandi sendiri, lalu masuk.
+4. Admin menugaskan petani binaan kepada petugas. Penugasan dapat disiapkan
+   sebelum akun aktif.
+5. Petugas memperoleh akses ke data petani binaan setelah akun, keanggotaan,
+   dan penugasan aktif.
 
 ## 7.3 Farmer Onboarding
 
-1. Admin mengundang calon petani mitra.
-2. Petani membuat atau mengaktifkan akun.
-3. Petani melengkapi profil.
-4. Data lahan pertanian dimasukkan.
-5. Admin memeriksa kelengkapan data.
-6. Petani terdaftar sebagai mitra perusahaan.
+1. Admin membuat akun petani dari dashboard dan menautkannya ke workspace
+   perusahaan.
+2. Sistem mengirim tautan aktivasi. Petani menetapkan kata sandi sendiri lalu
+   masuk.
+3. Admin dan petani melengkapi profil dan data lahan sesuai kewenangannya.
+   Admin memeriksa kelengkapan data sebelum membuat kontrak.
+4. Petani meninjau dan menyetujui kontrak yang dikirim perusahaan. Kegiatan
+   budidaya dengan modal escrow virtual dimulai setelah admin mengaktifkan
+   kontrak.
 
 ## 7.4 Supplier Onboarding
 
-1. Kios melakukan registrasi atau menerima undangan.
+1. Kios melakukan registrasi mandiri dan memverifikasi email.
 2. Kios melengkapi profil usaha dan lokasi.
-3. Perusahaan memeriksa informasi kios.
+3. Perusahaan memilih kios yang sudah terdaftar dan memeriksa informasi usahanya.
 4. Perusahaan menyetujui kemitraan.
 5. Kios memasukkan katalog, harga, dan stok.
 6. Kios menjadi kandidat pengadaan dalam jaringan perusahaan.
@@ -420,6 +425,16 @@ AgriNara berperan sebagai penyedia platform yang mengintegrasikan ketiga hubunga
 10. Admin mengaktifkan kontrak setelah seluruh persyaratan terpenuhi.
 11. Sistem membuat escrow account virtual.
 12. Sistem mengaktifkan jadwal budidaya.
+
+### Contoh alur awal
+
+Dalam contoh simulasi, PT Pangan Nusantara mendaftar, membuat akun satu
+petugas dan tiga petani, lalu menugaskan ketiga petani kepada petugas tersebut.
+Perusahaan menjalin kemitraan dengan kios yang sudah terdaftar dan menyiapkan
+satu kontrak untuk setiap petani. Ketiga petani mengaktifkan akun, masuk, dan
+menyetujui kontraknya masing-masing. Admin mengaktifkan kontrak dan sistem
+mencatat alokasi modal escrow virtual. AI Agent mulai membantu operasional
+ketika pemicu yang sesuai terjadi, seperti verifikasi laporan budidaya.
 
 ## 7.6 Farm Monitoring
 
@@ -507,7 +522,7 @@ Pembayaran hasil panen sungguhan tidak diproses oleh MVP AgriNara.
 - Tentang Kami.
 - FAQ.
 - Login.
-- Register.
+- Daftar perusahaan atau kios.
 - Kebijakan Privasi.
 - Syarat dan Ketentuan.
 
@@ -582,7 +597,7 @@ Komponen:
 - Human-in-the-Loop explanation.
 - Product dashboard preview.
 - FAQ.
-- Call-to-action.
+- CTA utama **Mulai kelola kontrak**, yang mengarah ke registrasi perusahaan.
 - Footer.
 
 Functional requirements:
@@ -591,7 +606,7 @@ Functional requirements:
 |---|---|---|
 | PUB-01 | Pengunjung dapat melihat informasi produk. | P0 |
 | PUB-02 | Pengunjung dapat memahami alur kemitraan. | P0 |
-| PUB-03 | Pengunjung dapat membuka halaman login dan registrasi. | P0 |
+| PUB-03 | Pengunjung dapat membuka halaman login dan registrasi perusahaan atau kios. | P0 |
 | PUB-04 | Pengunjung dapat melihat manfaat setiap role. | P1 |
 | PUB-05 | Pengunjung dapat membuka FAQ. | P1 |
 | PUB-06 | Website mendukung tampilan mobile dan desktop. | P0 |
@@ -621,10 +636,9 @@ Testimoni hanya boleh ditampilkan apabila berasal dari pengguna nyata atau diber
 ## 10.1 Authentication Features
 
 - Login menggunakan email dan password.
-- Registrasi perusahaan.
-- Registrasi kios.
-- Registrasi petani melalui undangan.
-- Registrasi petugas melalui undangan.
+- Registrasi mandiri perusahaan dan kios.
+- Pembuatan akun petugas dan petani oleh Company Admin melalui dashboard.
+- Aktivasi akun petugas dan petani lewat tautan email untuk menetapkan kata sandi pertama.
 - Email verification.
 - Forgot password.
 - Reset password.
@@ -635,15 +649,22 @@ Testimoni hanya boleh ditampilkan apabila berasal dari pengguna nyata atau diber
 
 ## 10.2 Registration Policy
 
-Company Admin dapat membuat workspace perusahaan melalui registrasi.
+| Role | Mekanisme pendaftaran |
+|---|---|
+| Perusahaan (Company Admin) | Registrasi mandiri dan pembuatan workspace perusahaan. |
+| Petugas Lapangan (Field Officer) | Akun dibuat oleh Company Admin dan ditautkan ke workspace perusahaan. |
+| Petani (Farmer) | Akun dibuat oleh Company Admin dan ditautkan ke workspace perusahaan sebagai calon mitra. |
+| Kios (Supplier) | Registrasi mandiri. Kios menerima pengadaan setelah kemitraan dengan perusahaan aktif. |
 
-Field Officer hanya dapat bergabung melalui undangan perusahaan.
+Registrasi publik hanya menerima Perusahaan dan Kios. Company Admin dengan
+keanggotaan aktif hanya dapat menyiapkan akun dan hubungan di workspace yang ia
+kelola. Jika alamat email sudah memiliki akun dengan role yang sesuai, pengguna
+mengonfirmasi hubungan baru lewat tautan dan tetap memakai kata sandinya.
 
-Farmer bergabung melalui undangan atau proses persetujuan kemitraan perusahaan.
-
-Supplier dapat melakukan registrasi, tetapi hanya dapat menerima pengadaan dari perusahaan yang telah menyetujui kemitraannya.
-
-Pengguna tidak dapat memperoleh role Company Admin atau Field Officer hanya dengan mengubah nilai role dari frontend.
+MVP memakai tautan aktivasi sekali pakai dengan masa berlaku terbatas untuk akun
+baru. Akses operasional tersedia sesuai role dan hubungan workspace setelah
+aktivasi selesai. Admin dapat mengirim ulang tautan untuk akun yang masih
+menunggu aktivasi. Tautan sebelumnya menjadi tidak berlaku.
 
 ## 10.3 Functional Requirements
 
@@ -652,8 +673,8 @@ Pengguna tidak dapat memperoleh role Company Admin atau Field Officer hanya deng
 | AUTH-01 | Pengguna dapat login dengan kredensial valid. | P0 |
 | AUTH-02 | Sistem menolak kredensial tidak valid. | P0 |
 | AUTH-03 | Sistem mengarahkan pengguna ke dashboard sesuai role. | P0 |
-| AUTH-04 | Admin dapat mengundang petugas dan petani. | P0 |
-| AUTH-05 | Sistem memvalidasi token undangan. | P0 |
+| AUTH-04 | Admin dapat membuat akun petugas dan petani di workspace perusahaan serta mengirim ulang tautan aktivasi. | P0 |
+| AUTH-05 | Sistem memvalidasi tautan aktivasi dan mengizinkan pemilik email menetapkan kata sandi pertama. | P0 |
 | AUTH-06 | Pengguna dapat melakukan reset password. | P1 |
 | AUTH-07 | Sistem membatasi akses berdasarkan role dan workspace. | P0 |
 | AUTH-08 | Akun nonaktif tidak dapat menjalankan tindakan operasional. | P0 |
@@ -726,7 +747,7 @@ Kontrak aktif tidak dapat diubah secara sepihak pada bagian material seperti alo
 Fitur:
 
 - Daftar petani.
-- Tambah atau undang petani.
+- Buat akun petani, lihat status aktivasi, dan kirim ulang tautan aktivasi.
 - Detail profil petani.
 - Informasi lahan.
 - Kontrak aktif.
@@ -741,7 +762,7 @@ Fitur:
 Fitur:
 
 - Daftar petugas.
-- Undang petugas.
+- Buat akun petugas, lihat status aktivasi, dan kirim ulang tautan aktivasi.
 - Detail profil.
 - Penugasan petani.
 - Pemindahan penugasan.
@@ -895,7 +916,7 @@ Fitur:
 | ID | Requirement | Priority |
 |---|---|---|
 | CMP-01 | Admin dapat mengelola profil perusahaan. | P0 |
-| CMP-02 | Admin dapat mengundang petugas dan petani. | P0 |
+| CMP-02 | Admin dapat membuat akun petugas dan petani serta mengelola aktivasinya. | P0 |
 | CMP-03 | Admin dapat menugaskan petani kepada petugas. | P0 |
 | CMP-04 | Admin dapat membuat dan mengaktifkan kontrak. | P0 |
 | CMP-05 | Admin dapat mengalokasikan modal virtual. | P0 |
@@ -1985,8 +2006,8 @@ Virtual settlement merupakan pencatatan kewajiban pembayaran yang disimulasikan 
 
 | Event | Recipient |
 |---|---|
-| Undangan petugas | Field Officer |
-| Undangan kemitraan | Farmer atau Supplier |
+| Tautan aktivasi akun | Field Officer atau Farmer |
+| Undangan kemitraan kios | Supplier yang sudah terdaftar |
 | Kontrak baru | Farmer |
 | Kontrak disetujui | Company Admin |
 | Kontrak aktif | Farmer dan Field Officer |
@@ -2256,7 +2277,7 @@ Rancangan awal terdiri dari 34 tabel aplikasi. Tabel internal Supabase Auth dan 
 | 1 | users | Profil pengguna |
 | 2 | companies | Data perusahaan |
 | 3 | company_members | Keanggotaan admin dan petugas |
-| 4 | invitations | Undangan pengguna |
+| 4 | invitations | Tautan aktivasi akun dan konfirmasi hubungan workspace |
 | 5 | farmers | Profil petani |
 | 6 | company_farmers | Kemitraan perusahaan dan petani |
 | 7 | farms | Data lahan |
@@ -2340,6 +2361,11 @@ Password dan kredensial autentikasi dikelola oleh Supabase Auth, bukan disimpan 
 Unique constraint: company_id dan user_id.
 
 ### 24.3.4 invitations
+
+Simpan status tautan secara terpisah dari status akun dan status kemitraan.
+Tautan merujuk pada email, role, dan perusahaan yang ditentukan saat admin
+menyiapkan akses. Saat tautan diterima, catat waktu penggunaan dan selesaikan
+aktivasi akses workspace tanpa membuat pengguna ganda.
 
 | Field | Type | Constraint |
 |---|---|---|
@@ -2980,10 +3006,13 @@ Error response:
 | POST | /auth/logout | Authenticated |
 | POST | /auth/forgot-password | Public |
 | POST | /auth/reset-password | Authorized token |
-| POST | /auth/accept-invitation | Authorized token |
+| POST | /auth/accept-invitation | Tautan aktivasi yang valid untuk email tujuan |
 | GET | /auth/me | Authenticated |
 
 Autentikasi utama menggunakan Supabase Auth. Endpoint aplikasi berfungsi sebagai integration layer sesuai kebutuhan.
+
+Kedua endpoint registrasi publik menetapkan role di server. Endpoint penerimaan
+tautan menyelesaikan aktivasi atau konfirmasi hubungan yang disiapkan admin.
 
 ## 25.5 Company API
 
@@ -2997,6 +3026,11 @@ Autentikasi utama menggunakan Supabase Auth. Endpoint aplikasi berfungsi sebagai
 | PATCH | /companies/current/members/:id |
 | GET | /companies/current/policies |
 | PATCH | /companies/current/policies |
+
+`POST /companies/current/invitations` digunakan oleh Company Admin aktif untuk
+menyiapkan akun atau hubungan workspace bagi petugas dan petani serta mengirim
+tautan aktivasi. Pengiriman ulang untuk akses yang masih tertunda membatalkan
+tautan lama.
 
 ## 25.6 Farmer and Assignment API
 
@@ -3411,6 +3445,9 @@ Nama environment variable Supabase dapat disesuaikan dengan jenis API key dan ve
 - Session dikelola secara aman.
 - Email verification diterapkan.
 - Password reset menggunakan token yang valid.
+- Tautan aktivasi terikat pada email, role, dan workspace, berlaku terbatas,
+  dan hanya dapat digunakan sekali. Tolak penggunaan ulang dan akses
+  operasional sebelum aktivasi selesai.
 - Akun nonaktif dibatasi.
 - Kredensial tidak disimpan dalam database aplikasi.
 
@@ -3887,7 +3924,10 @@ Menguji:
 
 ## 34.3 End-to-End Testing
 
-Menggunakan Playwright untuk menguji:
+Gunakan Playwright untuk menguji registrasi mandiri Perusahaan dan Kios,
+pembuatan akun Petugas Lapangan dan Petani oleh Company Admin, aktivasi melalui
+email, penugasan petani, dan penautan kios yang sudah terdaftar. Lanjutkan
+dengan alur kontrak berikut.
 
 1. Login Company Admin.
 2. Pembuatan kontrak.
@@ -3957,7 +3997,7 @@ Pengujian mencakup navigasi, tabel, form, dashboard, upload foto, approval, dan 
 
 | ID | Scenario | Expected Result |
 |---|---|---|
-| AC-01 | Pengguna login dengan kredensial valid. | Dashboard sesuai role ditampilkan. |
+| AC-01 | Pengguna aktif login dengan kredensial valid. | Dashboard sesuai role ditampilkan. |
 | AC-02 | Pengguna mengakses halaman role lain. | Akses ditolak. |
 | AC-03 | Admin membuat kontrak valid. | Kontrak tersimpan sebagai draft. |
 | AC-04 | Petani menyetujui kontrak. | Status kontrak berubah menjadi accepted. |
@@ -3984,6 +4024,9 @@ Pengujian mencakup navigasi, tabel, form, dashboard, upload foto, approval, dan 
 | AC-25 | Dua pengadaan menggunakan saldo yang sama secara bersamaan. | Sistem mencegah saldo negatif. |
 | AC-26 | Admin membuka AI Command Center. | Status agent dan tool logs tersedia. |
 | AC-27 | Pengguna membuka aplikasi melalui mobile. | Fitur utama tetap dapat digunakan. |
+| AC-28 | Pengunjung membuka registrasi publik atau mengirim request registrasi untuk role petugas atau petani. | Registrasi publik tersedia untuk Perusahaan dan Kios. Permintaan untuk role petugas atau petani ditolak. |
+| AC-29 | Admin membuat akun petugas atau petani, lalu pengguna membuka tautan aktivasi. | Pengguna menetapkan kata sandi dan masuk ke workspace sesuai role. Tautan kedaluwarsa, tergantikan, atau sudah dipakai ditolak. |
+| AC-30 | Admin menautkan kios terdaftar ke perusahaan. | Kios dapat menerima pengadaan setelah kemitraan aktif. |
 
 ---
 
@@ -4082,6 +4125,7 @@ Skenario demonstrasi harus menunjukkan kemampuan AI yang nyata dan tidak hanya b
 Fitur wajib versi kompetisi:
 
 - Authentication.
+- Registrasi mandiri perusahaan dan kios serta pembuatan dan aktivasi akun petugas dan petani oleh perusahaan.
 - Empat role pengguna.
 - Role-Based Access Control.
 - Tenant isolation.

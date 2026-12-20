@@ -1,0 +1,27 @@
+import 'server-only';
+
+import { z } from 'zod';
+import { authClient } from './client';
+import { ContractError } from '@/server/services/contracts';
+
+const credentials = z.object({
+  email: z
+    .email()
+    .max(254)
+    .transform((value) => value.toLowerCase()),
+  password: z.string().min(8).max(72),
+});
+export type PublicRole = 'company' | 'supplier';
+
+export async function signUpPublic(role: PublicRole, input: unknown) {
+  const data = credentials.parse(input);
+  const client = await authClient();
+  if (!client)
+    throw new ContractError('Layanan akun belum dikonfigurasi.', 503);
+  const { data: result, error } = await client.auth.signUp({
+    ...data,
+    options: { data: { registration_kind: role } },
+  });
+  if (error) throw new ContractError('Pendaftaran belum berhasil.', 400);
+  return { verified: Boolean(result.session) };
+}

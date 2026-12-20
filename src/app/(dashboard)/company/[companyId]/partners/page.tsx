@@ -1,4 +1,5 @@
 import { requireCompany } from '@/server/auth/route-access';
+import { managedInvitations } from '@/server/services/activation';
 import { partnerData } from '@/server/services/partners';
 import { OperationForm } from '@/features/operations/form';
 import { Input } from '@/features/operations/fields';
@@ -10,8 +11,11 @@ export default async function Partners({
 }) {
   const { companyId } = await params;
   await requireCompany(companyId, 'COMPANY_ADMIN');
-  const { company, growers, officers, parcels, kiosks } =
-    await partnerData(companyId);
+  const [{ company, growers, officers, parcels, kiosks }, activation] =
+    await Promise.all([partnerData(companyId), managedInvitations(companyId)]);
+  const now = new Date();
+  const activationUrl =
+    '/api/v1/companies/current/invitations?companyId=' + companyId;
   const api = (action: string) =>
     '/api/v1/partners/' + action + '?companyId=' + companyId;
   return (
@@ -20,30 +24,71 @@ export default async function Partners({
         <h1>Mitra dan penugasan</h1>
       </div>
       <section className="panel">
-        <h2>Undang petani atau petugas</h2>
-        <OperationForm url={api('invite')} label="Buat tautan undangan">
-          <div className="fields">
-            <Input name="email" label="Email penerima" type="email" />
-            <label>
-              Peran
-              <select name="role">
-                <option value="FARMER">Petani</option>
-                <option value="FIELD_OFFICER">Petugas</option>
-              </select>
-            </label>
-          </div>
-        </OperationForm>
+        <h2>Aktivasi akun petani dan petugas</h2>
+        <div className="fields">
+          <details>
+            <summary>Buat akun petani</summary>
+            <OperationForm
+              url={activationUrl}
+              label="Buat akun dan kirim email"
+              fixed={{ role: 'FARMER' }}
+            >
+              <Input name="fullName" label="Nama lengkap" />
+              <Input name="email" label="Email" type="email" />
+              <Input name="address" label="Alamat petani" />
+            </OperationForm>
+          </details>
+          <details>
+            <summary>Buat akun petugas</summary>
+            <OperationForm
+              url={activationUrl}
+              label="Buat akun dan kirim email"
+              fixed={{ role: 'FIELD_OFFICER' }}
+            >
+              <Input name="fullName" label="Nama lengkap" />
+              <Input name="email" label="Email" type="email" />
+            </OperationForm>
+          </details>
+        </div>
+        {!activation.length && <p className="hint">Belum ada aktivasi akun.</p>}
+        {activation.map((item) => (
+          <details className="mt-4 border-t pt-3" key={item.id}>
+            <summary>
+              {item.fullName} · {item.role === 'FARMER' ? 'Petani' : 'Petugas'}{' '}
+              ·{' '}
+              {item.acceptedAt
+                ? 'Aktif'
+                : item.expiresAt < now
+                  ? 'Tautan kedaluwarsa'
+                  : item.sentAt
+                    ? 'Menunggu konfirmasi'
+                    : 'Email belum terkirim'}
+            </summary>
+            <p className="mt-3">{item.email}</p>
+            {!item.acceptedAt && (
+              <OperationForm
+                url={activationUrl}
+                label="Kirim ulang email aktivasi"
+                fixed={{ resendId: item.id }}
+              />
+            )}
+          </details>
+        ))}
       </section>
       <section className="panel">
         <h2>Petani dan lahan</h2>
         {!growers.length && (
-          <p className="hint">Belum ada petani yang menerima undangan.</p>
+          <p className="hint">Belum ada akun petani yang disiapkan.</p>
         )}
         {growers.map((farmer) => (
           <details key={farmer.id} className="mt-4 border-t pt-3">
             <summary>
               {farmer.name} ·{' '}
-              {farmer.status === 'active' ? 'Aktif' : 'Nonaktif'}
+              {farmer.status === 'active'
+                ? 'Aktif'
+                : farmer.status === 'pending'
+                  ? 'Menunggu aktivasi'
+                  : 'Nonaktif'}
             </summary>
             <p className="mt-3">{farmer.address}</p>
             <ul className="mt-3">
@@ -55,7 +100,7 @@ export default async function Partners({
                   </li>
                 ))}
             </ul>
-            {farmer.status === 'active' && (
+            {farmer.status !== 'inactive' && (
               <>
                 <OperationForm
                   url={api('assign')}
@@ -70,7 +115,10 @@ export default async function Partners({
                     >
                       <option value="">Belum ditugaskan</option>
                       {officers
-                        .filter((officer) => officer.status === 'active')
+                        .filter(
+                          (officer) =>
+                            officer.status === 'active' || officer.pending,
+                        )
                         .map((officer) => (
                           <option key={officer.id} value={officer.id}>
                             {officer.name}
@@ -97,19 +145,21 @@ export default async function Partners({
                 </details>
               </>
             )}
-            <OperationForm
-              url={api('farmer-status')}
-              label={
-                farmer.status === 'active'
-                  ? 'Nonaktifkan kemitraan'
-                  : 'Aktifkan kemitraan'
-              }
-              fixed={{
-                farmerId: farmer.id,
-                status: farmer.status === 'active' ? 'inactive' : 'active',
-              }}
-              confirm="Ubah status kemitraan petani?"
-            />
+            {farmer.status !== 'pending' && (
+              <OperationForm
+                url={api('farmer-status')}
+                label={
+                  farmer.status === 'active'
+                    ? 'Nonaktifkan kemitraan'
+                    : 'Aktifkan kemitraan'
+                }
+                fixed={{
+                  farmerId: farmer.id,
+                  status: farmer.status === 'active' ? 'inactive' : 'active',
+                }}
+                confirm="Ubah status kemitraan petani?"
+              />
+            )}
           </details>
         ))}
       </section>

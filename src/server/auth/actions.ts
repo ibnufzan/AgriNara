@@ -1,6 +1,6 @@
 'use server';
 
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db';
@@ -10,6 +10,7 @@ import {
   suppliers,
   users,
 } from '@/db/schema/identity';
+import { signUpPublic, type PublicRole } from './signup';
 import { verifiedUser } from './access';
 import { authClient } from './client';
 import { appUrl } from './config';
@@ -37,17 +38,23 @@ export async function login(form: FormData) {
   redirect('/workspace');
 }
 
-export async function register(form: FormData) {
-  const data = credentials
-    .extend({ password })
-    .safeParse(Object.fromEntries(form));
-  if (!data.success) notice('/register', 'invalid');
-  const client = await authClient();
-  if (!client) notice('/register', 'unavailable');
-  const { data: result, error } = await client.auth.signUp(data.data);
-  if (error) notice('/register', 'failed');
-  if (result.session) redirect('/workspace');
-  notice('/register', 'check_email');
+async function register(kind: PublicRole, form: FormData) {
+  let verified = false;
+  try {
+    verified = (await signUpPublic(kind, Object.fromEntries(form))).verified;
+  } catch {
+    redirect('/register?kind=' + kind + '&notice=failed');
+  }
+  if (verified) redirect('/workspace');
+  redirect('/register?kind=' + kind + '&notice=check_email');
+}
+
+export async function registerCompany(form: FormData) {
+  return register('company', form);
+}
+
+export async function registerSupplier(form: FormData) {
+  return register('supplier', form);
 }
 
 export async function forgot(form: FormData) {
@@ -112,6 +119,17 @@ export async function onboard(form: FormData) {
   const email = identity.email.toLowerCase();
   const input = data.data;
   await db().transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${email}, 0))`,
+    );
+    const [existing] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, identity.id));
+    if (existing || identity.app_metadata.agrinara_managed_activation) return;
+    const kind = identity.user_metadata.registration_kind;
+    if ((kind === 'company' || kind === 'supplier') && input.kind !== kind)
+      return;
     await tx
       .insert(users)
       .values({

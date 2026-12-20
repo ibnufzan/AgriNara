@@ -28,8 +28,8 @@ export default function Home() {
               pengadaan untuk petani mitra dalam satu platform.
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <Link className="pill" href="/register">
-                Mulai kemitraan <ArrowUpRight size={20} />
+              <Link className="pill" href="/register?kind=company">
+                Mulai kelola kontrak <ArrowUpRight size={20} />
               </Link>
               <a className="pill outline-pill" href="#cara-kerja">
                 <CirclePlay size={19} /> Lihat cara kerja

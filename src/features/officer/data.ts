@@ -20,21 +20,38 @@ import {
   unreadNotifications,
 } from '@/server/services/notifications';
 import { tradeRows } from '@/server/services/procurement';
+import { cachedRead } from '@/server/read-cache';
 
 const cachedOfficerRecords = cache((companyId: string, userId: string) =>
-  records({ role: 'officer', companyId, userId }),
+  cachedRead(`officer:records:${companyId}:${userId}`, () =>
+    records({ role: 'officer', companyId, userId }),
+  ),
 );
 const cachedOfficerReports = cache((companyId: string, userId: string) =>
-  reports({ role: 'officer', companyId, userId }),
+  cachedRead(`officer:reports:${companyId}:${userId}`, async () => {
+    const contractList = await cachedOfficerRecords(companyId, userId);
+    const ids = contractList.map((row) => row.id);
+    if (!ids.length) return [];
+    return reports({ role: 'officer', companyId, userId }, undefined, ids);
+  }),
 );
 const cachedOfficerTrades = cache((companyId: string, userId: string) =>
-  tradeRows({ role: 'officer', companyId, userId }),
+  cachedRead(`officer:trades:${companyId}:${userId}`, async () => {
+    const contractList = await cachedOfficerRecords(companyId, userId);
+    const ids = contractList.map((row) => row.id);
+    if (!ids.length) return [];
+    return tradeRows({ role: 'officer', companyId, userId }, ids);
+  }),
 );
 const cachedOfficerNotifications = cache((userId: string, companyId: string) =>
-  listNotifications(userId, companyId),
+  cachedRead(`officer:notifications:${companyId}:${userId}`, () =>
+    listNotifications(userId, companyId),
+  ),
 );
 const cachedOfficerUnread = cache((userId: string, companyId: string) =>
-  unreadNotifications(userId, companyId),
+  cachedRead(`officer:unread:${companyId}:${userId}`, () =>
+    unreadNotifications(userId, companyId),
+  ),
 );
 
 export function officerContractsList(scope: Scope) {
@@ -121,7 +138,8 @@ export type OfficerAgentInsight = {
 };
 
 const loadOfficerInsights = cache(
-  async (companyId: string, userId: string): Promise<OfficerAgentInsight[]> => {
+  (companyId: string, userId: string): Promise<OfficerAgentInsight[]> =>
+    cachedRead(`officer:insights:${companyId}:${userId}`, async () => {
     const contractList = await cachedOfficerRecords(companyId, userId);
   if (!contractList.length) return [];
 
@@ -191,13 +209,15 @@ const loadOfficerInsights = cache(
       })),
     };
   });
-});
+  }),
+);
 
 export function officerAgentInsights(scope: Scope) {
   return loadOfficerInsights(scope.companyId ?? '', scope.userId);
 }
 
-const loadOfficerSummary = cache(async (companyId: string, userId: string) => {
+const loadOfficerSummary = cache((companyId: string, userId: string) =>
+  cachedRead(`officer:summary:${companyId}:${userId}`, async () => {
   const nowMs = Date.now();
   const contractList = await cachedOfficerRecords(companyId, userId);
   const contractIds = contractList.map((row) => row.id);
@@ -265,7 +285,8 @@ const loadOfficerSummary = cache(async (companyId: string, userId: string) => {
       returned,
     },
   };
-});
+  }),
+);
 
 export function officerSummaryData(scope: Scope) {
   return loadOfficerSummary(scope.companyId ?? '', scope.userId);
@@ -284,7 +305,8 @@ export type ActivityItem = {
 };
 
 const loadOfficerActivity = cache(
-  async (companyId: string, userId: string): Promise<ActivityItem[]> => {
+  (companyId: string, userId: string): Promise<ActivityItem[]> =>
+    cachedRead(`officer:activity:${companyId}:${userId}`, async () => {
     const contractList = await cachedOfficerRecords(companyId, userId);
   const contractIds = contractList.map((row) => row.id);
   if (!contractIds.length) return [];
@@ -356,34 +378,37 @@ const loadOfficerActivity = cache(
   return combined.sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
   );
-});
+  }),
+);
 
 export function officerActivityData(scope: Scope) {
   return loadOfficerActivity(scope.companyId ?? '', scope.userId);
 }
 
 export const officerMemberDetails = cache(
-  async (companyId: string, userId: string) => {
-  const [row] = await db()
-    .select({
-      approvalLimit: companyMembers.approvalLimit,
-      status: companyMembers.status,
-      joinedAt: companyMembers.joinedAt,
-      fullName: users.fullName,
-      email: users.email,
-      phone: users.phone,
-    })
-    .from(companyMembers)
-    .innerJoin(users, eq(users.id, companyMembers.userId))
-    .where(
-      and(
-        eq(companyMembers.companyId, companyId),
-        eq(companyMembers.userId, userId),
-        eq(companyMembers.role, 'FIELD_OFFICER'),
-      ),
-    );
-  return row ?? null;
-});
+  (companyId: string, userId: string) =>
+    cachedRead(`officer:member:${companyId}:${userId}`, async () => {
+      const [row] = await db()
+        .select({
+          approvalLimit: companyMembers.approvalLimit,
+          status: companyMembers.status,
+          joinedAt: companyMembers.joinedAt,
+          fullName: users.fullName,
+          email: users.email,
+          phone: users.phone,
+        })
+        .from(companyMembers)
+        .innerJoin(users, eq(users.id, companyMembers.userId))
+        .where(
+          and(
+            eq(companyMembers.companyId, companyId),
+            eq(companyMembers.userId, userId),
+            eq(companyMembers.role, 'FIELD_OFFICER'),
+          ),
+        );
+      return row ?? null;
+    }),
+);
 
 export function attachmentViewHref(
   reportId: string,

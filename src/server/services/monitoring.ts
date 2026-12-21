@@ -13,20 +13,21 @@ import { runProcurementAgent } from '@/server/agent/orchestrator';
 
 const notes = z.string().trim().min(1).max(4000);
 
-export async function reports(scope: Scope, contractId?: string) {
-  const allowed = await records(scope, { id: contractId });
-  if (!allowed.length) return [];
+export async function reports(
+  scope: Scope,
+  contractId?: string,
+  prefetchedContractIds?: string[],
+) {
+  const contractIds =
+    prefetchedContractIds ??
+    (await records(scope, { id: contractId })).map((row) => row.id);
+  if (!contractIds.length) return [];
   return db()
     .select({ report: farmReports, farm: farms.name, number: contracts.number })
     .from(farmReports)
     .innerJoin(contracts, eq(contracts.id, farmReports.contractId))
     .innerJoin(farms, eq(farms.id, contracts.farmId))
-    .where(
-      inArray(
-        farmReports.contractId,
-        allowed.map((row) => row.id),
-      ),
-    )
+    .where(inArray(farmReports.contractId, contractIds))
     .orderBy(desc(farmReports.createdAt))
     .limit(100);
 }

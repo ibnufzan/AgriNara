@@ -12,6 +12,7 @@ import { CompanyNavigation } from '@/features/company/navigation';
 import { CompanySearch } from '@/features/company/search';
 import { logout } from '@/server/auth/actions';
 import { requireCompany } from '@/server/auth/route-access';
+import { cachedRead } from '@/server/read-cache';
 import { unreadNotifications } from '@/server/services/notifications';
 import './company.css';
 
@@ -25,7 +26,10 @@ export default async function Layout({
   const { companyId } = await params;
   const company = await requireCompany(companyId, 'COMPANY_ADMIN');
   const root = '/company/' + companyId;
-  const unread = await unreadNotifications(company.userId, companyId);
+  const unread = await cachedRead(
+    `company:unread:${companyId}:${company.userId}`,
+    () => unreadNotifications(company.userId, companyId),
+  );
   const today = new Date();
   const date = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',

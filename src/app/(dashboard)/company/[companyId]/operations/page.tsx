@@ -11,6 +11,7 @@ import {
 import { dateLabel } from '@/features/contracts/model';
 import { ReportsPanel } from '@/features/operations/report-panel';
 import { requireCompany } from '@/server/auth/route-access';
+import { cachedRead } from '@/server/read-cache';
 import { tradeRows } from '@/server/services/procurement';
 import { fieldWeather } from '@/server/services/weather';
 
@@ -32,13 +33,19 @@ export default async function Operations({
 
   const [monitoringFarms, trades, events, weather] = await Promise.all([
     isMonitoring ? companyMonitoringData(companyId) : Promise.resolve([]),
-    isProcurement ? tradeRows(scope) : Promise.resolve([]),
-    db()
-      .select()
-      .from(audit)
-      .where(eq(audit.companyId, companyId))
-      .orderBy(desc(audit.createdAt))
-      .limit(15),
+    isProcurement
+      ? cachedRead(`company:trades:${companyId}`, () => tradeRows(scope))
+      : Promise.resolve([]),
+    isMonitoring
+      ? cachedRead(`company:audit:${companyId}`, () =>
+          db()
+            .select()
+            .from(audit)
+            .where(eq(audit.companyId, companyId))
+            .orderBy(desc(audit.createdAt))
+            .limit(15),
+        )
+      : Promise.resolve([]),
     isMonitoring && farm.success ? fieldWeather(companyId, farm.data) : null,
   ]);
 

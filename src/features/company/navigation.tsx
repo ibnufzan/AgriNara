@@ -7,6 +7,7 @@ import {
   BarChart3, Building2, ChevronRight, CircleHelp, Coins, FileText, HardHat,
   House, Leaf, Menu, Settings, ShoppingCart, Sparkles, Store, UsersRound, X,
 } from 'lucide-react';
+import { useFastNav } from '@/features/operations/use-fast-nav';
 
 const groups = [
   ['Utama', [['Ringkasan', '', House]]],
@@ -41,10 +42,25 @@ export function CompanyNavigation({
   const pathname = usePathname();
   const view = useSearchParams().get('view');
   const [open, setOpen] = useState(false);
+  const currentFull = view ? `${pathname}?view=${view}` : pathname;
+  const allHrefs = groups.flatMap(([, links]) =>
+    links.map(([, target]) => root + target),
+  );
+  const { warm, markNavigating } = useFastNav(currentFull, allHrefs);
+  const [pendingTarget, setPendingTarget] = useState<{
+    from: string;
+    target: string;
+  } | null>(null);
+  const activeFull =
+    pendingTarget && pendingTarget.from === currentFull
+      ? pendingTarget.target
+      : currentFull;
+  const [activePathname, activeQueryView] = activeFull.split('?view=');
+
   return (
     <aside className="company-sidebar">
       <div className="company-brand-row">
-        <Link href={root} className="company-brand" aria-label="Beranda AgriNara">
+        <Link href={root} prefetch className="company-brand" aria-label="Beranda AgriNara">
           <span className="company-brand-mark" aria-hidden /> AgriNara
         </Link>
         <button
@@ -73,17 +89,33 @@ export function CompanyNavigation({
           <div key={name} className="company-nav-group">
             {name && <p>{name}</p>}
             {links.map(([label, target, Icon]) => {
+              const href = root + target;
               const [page, queryView] = target.split('?view=');
               const active = queryView
-                ? pathname === root + page && view === queryView
-                : pathname === root + page ||
-                  Boolean(page && pathname.startsWith(root + page + '/'));
+                ? activePathname === root + page &&
+                  (activeQueryView === queryView ||
+                    (!activeQueryView &&
+                      ((page === '/partners' && queryView === 'farmers') ||
+                        (page === '/operations' &&
+                          queryView === 'monitoring'))))
+                : activePathname === root + page ||
+                  Boolean(page && activePathname.startsWith(root + page + '/'));
               return (
                 <Link
                   key={target}
-                  href={root + target}
+                  href={href}
+                  prefetch
                   aria-current={active ? 'page' : undefined}
-                  onClick={() => setOpen(false)}
+                  onMouseEnter={() => warm(href)}
+                  onFocus={() => warm(href)}
+                  onTouchStart={() => warm(href)}
+                  onClick={() => {
+                    if (href !== currentFull) {
+                      setPendingTarget({ from: currentFull, target: href });
+                      markNavigating(href);
+                    }
+                    setOpen(false);
+                  }}
                 >
                   <Icon aria-hidden /><span>{label}</span>
                 </Link>
@@ -96,8 +128,18 @@ export function CompanyNavigation({
       <Link
         className="company-sidebar-org"
         href={root + '/partners?view=settings'}
+        prefetch
         aria-label={'Buka profil perusahaan ' + company}
-        onClick={() => setOpen(false)}
+        onMouseEnter={() => warm(root + '/partners?view=settings')}
+        onFocus={() => warm(root + '/partners?view=settings')}
+        onClick={() => {
+          const href = root + '/partners?view=settings';
+          if (href !== currentFull) {
+            setPendingTarget({ from: currentFull, target: href });
+            markNavigating(href);
+          }
+          setOpen(false);
+        }}
       >
         <span className="company-sidebar-org-icon">
           <Building2 size={24} aria-hidden />

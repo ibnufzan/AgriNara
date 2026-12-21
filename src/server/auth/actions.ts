@@ -16,6 +16,7 @@ import { signIn } from './sign-in';
 import { resolveWorkspaceDestination, verifiedUser } from './access';
 import { authClient } from './client';
 import { appUrl } from './config';
+import { invalidateReadCache } from '@/server/read-cache';
 
 const password = z.string().min(8).max(72);
 
@@ -92,6 +93,7 @@ export async function reset(form: FormData) {
 export async function logout() {
   const client = await authClient();
   await client?.auth.signOut({ scope: 'local' });
+  invalidateReadCache();
   redirect('/login');
 }
 
@@ -191,5 +193,6 @@ export async function onboard(form: FormData) {
       role: 'COMPANY_ADMIN',
     });
   });
+  invalidateReadCache();
   redirect(await resolveWorkspaceDestination(identity.id));
 }

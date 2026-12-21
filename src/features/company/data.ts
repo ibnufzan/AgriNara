@@ -19,15 +19,25 @@ import { listAgentRuns } from '@/server/agent/state-manager';
 import { overview, type Scope } from '@/server/repositories/contracts';
 import { listNotifications } from '@/server/services/notifications';
 import { tradeRows } from '@/server/services/procurement';
+import { cachedRead } from '@/server/read-cache';
+
+let agentRunsTableReady = false;
 
 export async function companyAgentRuns(companyId: string, limit: number) {
-  const [schema] = await db().execute<{ ready: boolean }>(sql`
-    select to_regclass('public.agent_runs') is not null as ready
-  `);
-  return schema.ready ? listAgentRuns({ companyId, limit }) : null;
+  return cachedRead(`company:agent-runs:${companyId}:${limit}`, async () => {
+    if (!agentRunsTableReady) {
+      const [schema] = await db().execute<{ ready: boolean }>(sql`
+        select to_regclass('public.agent_runs') is not null as ready
+      `);
+      if (!schema?.ready) return null;
+      agentRunsTableReady = true;
+    }
+    return listAgentRuns({ companyId, limit });
+  });
 }
 
 export async function companyDashboard(companyId: string, userId: string) {
+  return cachedRead(`company:dashboard:${companyId}:${userId}`, async () => {
   const scope: Scope = { role: 'admin', companyId, userId };
   const [summary, stages, capital, parcels, runs, trade, inbox] =
     await Promise.all([
@@ -91,9 +101,11 @@ export async function companyDashboard(companyId: string, userId: string) {
       listNotifications(userId, companyId),
     ]);
   return { ...summary, stages, capital, parcels, runs, trade, inbox };
+  });
 }
 
 export async function companyContractCounts(companyId: string) {
+  return cachedRead(`company:contract-counts:${companyId}`, async () => {
   const rows = await db()
     .select({
       status: contracts.status,
@@ -117,9 +129,11 @@ export async function companyContractCounts(companyId: string) {
     draft: byStatus.DRAFT ?? 0,
     byStatus,
   };
+  });
 }
 
 export async function companyPartnerMetrics(companyId: string) {
+  return cachedRead(`company:partner-metrics:${companyId}`, async () => {
   const [farmerCrops, supplierStock, supplierRequests] = await Promise.all([
     db()
       .select({
@@ -196,9 +210,11 @@ export async function companyPartnerMetrics(companyId: string) {
     totalLowStock,
     totalOpenRequests,
   };
+  });
 }
 
 export async function companyMonitoringData(companyId: string) {
+  return cachedRead(`company:monitoring:${companyId}`, async () => {
   const rows = await db().execute<{
     farmId: string;
     farmName: string;
@@ -255,12 +271,16 @@ export async function companyMonitoringData(companyId: string) {
   `);
 
   return Array.from(rows);
+  });
 }
 
 export async function companyEscrowData(
   companyId: string,
   selectedAccountId?: string,
 ) {
+  return cachedRead(
+    `company:escrow:${companyId}:${selectedAccountId ?? 'all'}`,
+    async () => {
   const [accountRows, recentTransactions] = await Promise.all([
     db()
       .select({
@@ -308,9 +328,12 @@ export async function companyEscrowData(
     : [];
 
   return { accountRows, recentTransactions, selected, selectedEvents };
+    },
+  );
 }
 
 export async function companyAiCenterData(companyId: string) {
+  return cachedRead(`company:ai-center:${companyId}`, async () => {
   const [runs, activeContracts] = await Promise.all([
     companyAgentRuns(companyId, 60),
     db()
@@ -423,9 +446,11 @@ export async function companyAiCenterData(companyId: string) {
     },
     activeContracts,
   };
+  });
 }
 
 export async function companyReportCounts(companyId: string) {
+  return cachedRead(`company:report-counts:${companyId}`, async () => {
   const [counts, aiRuns] = await Promise.all([
     db().execute<{
       contracts: number;
@@ -457,29 +482,34 @@ export async function companyReportCounts(companyId: string) {
     }),
     agentRuns: aiRuns?.length ?? 0,
   };
+  });
 }
 
 export async function companySupplierDirectory(companyId: string) {
-  return db()
-    .select({
-      id: companySuppliers.id,
-      supplierId: suppliers.id,
-      name: suppliers.name,
-      address: suppliers.address,
-      phone: suppliers.phone,
-      status: companySuppliers.partnershipStatus,
-    })
-    .from(companySuppliers)
-    .innerJoin(suppliers, eq(suppliers.id, companySuppliers.supplierId))
-    .where(eq(companySuppliers.companyId, companyId))
-    .orderBy(suppliers.name);
+  return cachedRead(`company:supplier-directory:${companyId}`, () =>
+    db()
+      .select({
+        id: companySuppliers.id,
+        supplierId: suppliers.id,
+        name: suppliers.name,
+        address: suppliers.address,
+        phone: suppliers.phone,
+        status: companySuppliers.partnershipStatus,
+      })
+      .from(companySuppliers)
+      .innerJoin(suppliers, eq(suppliers.id, companySuppliers.supplierId))
+      .where(eq(companySuppliers.companyId, companyId))
+      .orderBy(suppliers.name),
+  );
 }
 
 export async function companyFarmReportsCount(companyId: string) {
-  const [row] = await db()
-    .select({ total: sql<number>`count(*)::integer` })
-    .from(farmReports)
-    .innerJoin(contracts, eq(contracts.id, farmReports.contractId))
-    .where(eq(contracts.companyId, companyId));
-  return row?.total ?? 0;
+  return cachedRead(`company:farm-reports-count:${companyId}`, async () => {
+    const [row] = await db()
+      .select({ total: sql<number>`count(*)::integer` })
+      .from(farmReports)
+      .innerJoin(contracts, eq(contracts.id, farmReports.contractId))
+      .where(eq(contracts.companyId, companyId));
+    return row?.total ?? 0;
+  });
 }

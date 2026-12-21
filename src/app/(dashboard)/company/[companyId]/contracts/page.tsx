@@ -11,6 +11,7 @@ import { contractStatus } from '@/db/schema/contracts';
 import { companyContractCounts } from '@/features/company/data';
 import { statusNames } from '@/features/contracts/model';
 import { requireCompany } from '@/server/auth/route-access';
+import { cachedRead } from '@/server/read-cache';
 import { records } from '@/server/repositories/contracts';
 
 const PAGE_SIZE = 10;
@@ -54,7 +55,10 @@ export default async function ContractsPage({
     z.coerce.number().int().min(1).max(100000).safeParse(query.page).data ?? 1;
 
   const [allMatched, counts] = await Promise.all([
-    records({ role: 'admin', companyId, userId }, { q, status }),
+    cachedRead(
+      `company:contracts:${companyId}:${status ?? 'all'}:${q}`,
+      () => records({ role: 'admin', companyId, userId }, { q, status }),
+    ),
     companyContractCounts(companyId),
   ]);
 

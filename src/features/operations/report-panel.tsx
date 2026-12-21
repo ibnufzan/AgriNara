@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { reports, reportDetail } from '@/server/services/monitoring';
+import { reports, reportDetailsBatch } from '@/server/services/monitoring';
+import { cachedRead } from '@/server/read-cache';
 import type { Scope } from '@/server/repositories/contracts';
 import { dateLabel } from '@/features/contracts/model';
 import { OperationForm } from './form';
@@ -29,7 +30,17 @@ export async function ReportsPanel({
       ...(scope.companyId ? { companyId: scope.companyId } : {}),
     });
   const route = '/api/v1/farm-reports';
-  const rows = await reports(scope, contractId);
+  const { rows, details } = await cachedRead(
+    `reports-panel:${scope.role}:${scope.companyId ?? 'none'}:${scope.userId}:${contractId ?? 'all'}`,
+    async () => {
+      const list = await reports(scope, contractId);
+      const batch = await reportDetailsBatch(
+        scope,
+        list.map(({ report }) => report),
+      );
+      return { rows: list, details: batch };
+    },
+  );
   return (
     <section className="panel">
       <h2>Laporan kebun</h2>
@@ -46,7 +57,7 @@ export async function ReportsPanel({
         </details>
       )}
       {!rows.length && <p className="hint">Belum ada laporan perkembangan.</p>}
-      {rows.map(({ report, farm, number }) => (
+      {rows.map(({ report, farm, number }, index) => (
         <details key={report.id} className="mt-4 border-t pt-3">
           <summary>
             {report.stage} · {farm} · {names[report.status]}
@@ -57,7 +68,10 @@ export async function ReportsPanel({
               report.risk}
           </p>
           <p className="my-2 whitespace-pre-wrap break-words">{report.notes}</p>
-          <ReviewHistory scope={scope} id={report.id} />
+          <ReviewHistory
+            scope={scope}
+            report={details[index]}
+          />
           {scope.role === 'farmer' &&
             active &&
             ['DRAFT', 'REVISION_REQUESTED'].includes(report.status) && (
@@ -99,8 +113,13 @@ export async function ReportsPanel({
   );
 }
 
-async function ReviewHistory({ scope, id }: { scope: Scope; id: string }) {
-  const report = await reportDetail(scope, id);
+function ReviewHistory({
+  scope,
+  report,
+}: {
+  scope: Scope;
+  report: Awaited<ReturnType<typeof reportDetailsBatch>>[number];
+}) {
   return (
     <>
       {report.reviews.map((review) => (
@@ -125,7 +144,7 @@ async function ReviewHistory({ scope, id }: { scope: Scope; id: string }) {
                   rel="noopener noreferrer"
                   href={
                     '/api/v1/farm-reports/' +
-                    id +
+                    report.id +
                     '/attachments/' +
                     photo.id +
                     '?' +

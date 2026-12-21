@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '@/db';
 import { farmers, suppliers, users } from '@/db/schema/identity';
 import { profile } from '@/server/auth/access';
+import { invalidateReadCache } from '@/server/read-cache';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 
@@ -176,6 +177,8 @@ export async function PATCH(request: Request) {
 
     return { nextUser, nextFarmer, nextSupplier };
   });
+
+  invalidateReadCache();
 
   return Response.json(
     {

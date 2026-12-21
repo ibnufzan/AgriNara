@@ -45,14 +45,20 @@ function requireRule(
   if (!condition) throw new ContractError(message, status);
 }
 
-export async function tradeRows(scope: TradeScope) {
-  const filter =
-    scope.role === 'supplier'
-      ? eq(procurement.supplierId, scope.supplierId)
-      : inArray(
-          procurement.contractId,
-          (await records(scope)).map((row) => row.id),
-        );
+export async function tradeRows(
+  scope: TradeScope,
+  prefetchedContractIds?: string[],
+) {
+  let filter;
+  if (scope.role === 'supplier') {
+    filter = eq(procurement.supplierId, scope.supplierId);
+  } else {
+    const contractIds =
+      prefetchedContractIds ??
+      (await records(scope)).map((row) => row.id);
+    if (!contractIds.length) return [];
+    filter = inArray(procurement.contractId, contractIds);
+  }
   const rows = await db()
     .select({
       request: procurement,

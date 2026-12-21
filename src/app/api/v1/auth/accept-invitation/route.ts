@@ -6,6 +6,7 @@ import { body } from '@/server/auth/contract-api';
 import { finishActivation, tokenDetails } from '@/server/services/activation';
 import { acceptInvitation } from '@/server/services/partners';
 import { ContractError } from '@/server/services/contracts';
+import { invalidateReadCache } from '@/server/read-cache';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
 
     if (invite.managed) {
       const result = await finishActivation(input, actor, activationProvider());
+      invalidateReadCache();
       if (result.first) {
         const client = await authClient();
         const login = await client?.auth.signInWithPassword({
@@ -48,6 +50,7 @@ export async function POST(request: Request) {
     } else {
       if (!actor) throw new ContractError('Masuk dengan email undangan.', 401);
       await acceptInvitation(actor, input);
+      invalidateReadCache();
     }
     const destination = actor
       ? await resolveWorkspaceDestination(actor.id)

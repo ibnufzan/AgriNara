@@ -11,6 +11,8 @@ import {
   users,
 } from '@/db/schema/identity';
 import { authClient } from './client';
+import { cachedSupabaseJwks } from './jwks';
+import { cachedRead } from '@/server/read-cache';
 
 export type CompanyRole = 'COMPANY_ADMIN' | 'FIELD_OFFICER';
 
@@ -24,7 +26,11 @@ export const verifiedUser = cache(async () => {
 const verifiedSessionUserId = cache(async () => {
   const client = await authClient();
   if (!client) return null;
-  const { data, error } = await client.auth.getClaims();
+  const jwks = await cachedSupabaseJwks();
+  const { data, error } = await client.auth.getClaims(
+    undefined,
+    jwks ? { jwks } : undefined,
+  );
   const claims = !error ? data?.claims : null;
   if (
     typeof claims?.sub === 'string' &&
@@ -39,61 +45,87 @@ const verifiedSessionUserId = cache(async () => {
 export const profile = cache(async () => {
   const userId = await verifiedSessionUserId();
   if (!userId) return null;
-  const [account] = await db()
-    .select()
-    .from(users)
-    .where(eq(users.id, userId));
-  return account ?? null;
+  return cachedRead(
+    `auth:user:${userId}`,
+    async () => {
+      const [account] = await db()
+        .select()
+        .from(users)
+        .where(eq(users.id, userId));
+      return account ?? null;
+    },
+    15_000,
+  );
 });
 
 export async function memberships(userId: string) {
-  return db()
-    .select({
-      memberId: companyMembers.id,
-      companyId: companies.id,
-      name: companies.name,
-      role: companyMembers.role,
-    })
-    .from(companyMembers)
-    .innerJoin(companies, eq(companies.id, companyMembers.companyId))
-    .where(
-      and(
-        eq(companyMembers.userId, userId),
-        eq(companyMembers.status, 'active'),
-        eq(companies.status, 'active'),
-      ),
-    );
+  return cachedRead(
+    `auth:memberships:${userId}`,
+    () =>
+      db()
+        .select({
+          memberId: companyMembers.id,
+          companyId: companies.id,
+          name: companies.name,
+          role: companyMembers.role,
+        })
+        .from(companyMembers)
+        .innerJoin(companies, eq(companies.id, companyMembers.companyId))
+        .where(
+          and(
+            eq(companyMembers.userId, userId),
+            eq(companyMembers.status, 'active'),
+            eq(companies.status, 'active'),
+          ),
+        ),
+    15_000,
+  );
 }
 
-export async function companyAccess(companyId: string, role: CompanyRole) {
-  const account = await profile();
-  if (account?.status !== 'active') return null;
-  const [member] = await db()
-    .select({
-      memberId: companyMembers.id,
-      companyId: companies.id,
-      companyName: companies.name,
-      userId: companyMembers.userId,
-    })
-    .from(companyMembers)
-    .innerJoin(companies, eq(companies.id, companyMembers.companyId))
-    .where(
-      and(
-        eq(companyMembers.userId, account.id),
-        eq(companyMembers.companyId, companyId),
-        eq(companyMembers.role, role),
-        eq(companyMembers.status, 'active'),
-        eq(companies.status, 'active'),
-      ),
+export const companyAccess = cache(
+  async (companyId: string, role: CompanyRole) => {
+    const userId = await verifiedSessionUserId();
+    if (!userId) return null;
+    return cachedRead(
+      `auth:company-access:${companyId}:${role}:${userId}`,
+      async () => {
+        const [member] = await db()
+          .select({
+            memberId: companyMembers.id,
+            companyId: companies.id,
+            companyName: companies.name,
+            userId: companyMembers.userId,
+          })
+          .from(companyMembers)
+          .innerJoin(companies, eq(companies.id, companyMembers.companyId))
+          .innerJoin(users, eq(users.id, companyMembers.userId))
+          .where(
+            and(
+              eq(companyMembers.userId, userId),
+              eq(companyMembers.companyId, companyId),
+              eq(companyMembers.role, role),
+              eq(companyMembers.status, 'active'),
+              eq(companies.status, 'active'),
+              eq(users.status, 'active'),
+            ),
+          );
+        return member ?? null;
+      },
+      15_000,
     );
-  return member ?? null;
-}
+  },
+);
 
 export function activeFarmer(userId: string) {
-  return db()
-    .select({ id: farmers.id })
-    .from(farmers)
-    .where(and(eq(farmers.userId, userId), eq(farmers.status, 'active')));
+  return cachedRead(
+    `auth:farmer:${userId}`,
+    () =>
+      db()
+        .select({ id: farmers.id })
+        .from(farmers)
+        .where(and(eq(farmers.userId, userId), eq(farmers.status, 'active'))),
+    15_000,
+  );
 }
 
 export async function workspaces(userId: string) {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { profile } from '@/server/auth/access';
+import { invalidateReadCache } from '@/server/read-cache';
 import {
   listNotifications,
   markNotificationsRead,
@@ -51,5 +52,6 @@ export async function POST(request: Request, { params }: Context) {
     id: all ? undefined : id.data,
     companyId: scope.companyId,
   });
+  invalidateReadCache();
   return Response.json({ success: true, data: { changed } }, { headers });
 }

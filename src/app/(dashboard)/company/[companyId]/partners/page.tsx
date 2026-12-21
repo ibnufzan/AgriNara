@@ -15,6 +15,7 @@ import {
 import { profile } from '@/server/auth/access';
 import { requireCompany } from '@/server/auth/route-access';
 import { managedInvitations } from '@/server/services/activation';
+import { cachedRead } from '@/server/read-cache';
 import { unreadNotifications } from '@/server/services/notifications';
 import { partnerData } from '@/server/services/partners';
 
@@ -44,12 +45,16 @@ export default async function Partners({
     account,
     unreadCount,
   ] = await Promise.all([
-    partnerData(companyId),
-    managedInvitations(companyId),
+    cachedRead(`company:partners:${companyId}`, () => partnerData(companyId)),
+    cachedRead(`company:invitations:${companyId}`, () =>
+      managedInvitations(companyId),
+    ),
     companyPartnerMetrics(companyId),
     companySupplierDirectory(companyId),
     profile(),
-    unreadNotifications(userId, companyId),
+    cachedRead(`company:unread:${companyId}:${userId}`, () =>
+      unreadNotifications(userId, companyId),
+    ),
   ]);
 
   const now = new Date();

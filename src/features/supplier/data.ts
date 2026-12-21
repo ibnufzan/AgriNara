@@ -23,6 +23,7 @@ import {
   tradeRows,
   type SupplierScope,
 } from '@/server/services/procurement';
+import { cachedRead } from '@/server/read-cache';
 
 export const LOW_STOCK_THRESHOLD = 5;
 
@@ -45,51 +46,66 @@ export const supplierContext = cache(async () => {
   const account = await profile();
   if (account?.status !== 'active') redirect('/login');
 
-  const active = await activeSupplier(account.id);
-  if (!active) notFound();
+  const resolved = await cachedRead(`supplier:context:${account.id}`, async () => {
+    const active = await activeSupplier(account.id);
+    if (!active) return null;
 
-  const [supplier] = await db()
-    .select()
-    .from(suppliers)
-    .where(eq(suppliers.id, active.id));
-  if (!supplier) notFound();
+    const [[supplier], partnerships] = await Promise.all([
+      db().select().from(suppliers).where(eq(suppliers.id, active.id)),
+      db()
+        .select({
+          id: companySuppliers.id,
+          companyId: companies.id,
+          companyName: companies.name,
+          industry: companies.industry,
+          address: companies.address,
+          partnershipStatus: companySuppliers.partnershipStatus,
+          approvedAt: companySuppliers.approvedAt,
+          createdAt: companySuppliers.createdAt,
+        })
+        .from(companySuppliers)
+        .innerJoin(companies, eq(companies.id, companySuppliers.companyId))
+        .where(eq(companySuppliers.supplierId, active.id))
+        .orderBy(desc(companySuppliers.createdAt)),
+    ]);
 
-  const partnerships = await db()
-    .select({
-      id: companySuppliers.id,
-      companyId: companies.id,
-      companyName: companies.name,
-      industry: companies.industry,
-      address: companies.address,
-      partnershipStatus: companySuppliers.partnershipStatus,
-      approvedAt: companySuppliers.approvedAt,
-      createdAt: companySuppliers.createdAt,
-    })
-    .from(companySuppliers)
-    .innerJoin(companies, eq(companies.id, companySuppliers.companyId))
-    .where(eq(companySuppliers.supplierId, active.id))
-    .orderBy(desc(companySuppliers.createdAt));
+    if (!supplier) return null;
+    return { supplier, partnerships };
+  });
+
+  if (!resolved) notFound();
 
   const scope: SupplierScope = {
     role: 'supplier',
     userId: account.id,
-    supplierId: supplier.id,
+    supplierId: resolved.supplier.id,
   };
 
-  return { account, supplier, partnerships, scope };
+  return {
+    account,
+    supplier: resolved.supplier,
+    partnerships: resolved.partnerships,
+    scope,
+  };
 });
 
 const cachedSupplierTrades = cache((userId: string, supplierId: string) =>
-  tradeRows({ role: 'supplier', userId, supplierId }),
+  cachedRead(`supplier:trades:${supplierId}`, () =>
+    tradeRows({ role: 'supplier', userId, supplierId }),
+  ),
 );
 const cachedSupplierCatalog = cache((userId: string, supplierId: string) =>
-  supplierCatalog({ role: 'supplier', userId, supplierId }),
+  cachedRead(`supplier:catalog:${supplierId}`, () =>
+    supplierCatalog({ role: 'supplier', userId, supplierId }),
+  ),
 );
 const cachedSupplierNotifications = cache((userId: string) =>
-  listNotifications(userId),
+  cachedRead(`supplier:notifications:${userId}`, () =>
+    listNotifications(userId),
+  ),
 );
 const cachedSupplierUnread = cache((userId: string) =>
-  unreadNotifications(userId),
+  cachedRead(`supplier:unread:${userId}`, () => unreadNotifications(userId)),
 );
 
 export function supplierCatalogList(scope: SupplierScope) {
@@ -144,8 +160,8 @@ export type SupplierOrderMeta = {
   variety: string | null;
 };
 
-const loadSupplierDashboardData = cache(
-  async (userId: string, supplierId: string) => {
+const loadSupplierDashboardData = cache((userId: string, supplierId: string) =>
+  cachedRead(`supplier:dashboard:${supplierId}`, async () => {
     const [rows, catalog, notificationItems, unreadCount] = await Promise.all([
       cachedSupplierTrades(userId, supplierId),
       cachedSupplierCatalog(userId, supplierId),
@@ -239,7 +255,8 @@ const loadSupplierDashboardData = cache(
       cancelledOrRejectedTotal,
     },
   };
-});
+  }),
+);
 
 export function supplierDashboardData(scope: SupplierScope) {
   return loadSupplierDashboardData(scope.userId, scope.supplierId);

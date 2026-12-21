@@ -22,6 +22,7 @@ import {
   unreadNotifications,
 } from '@/server/services/notifications';
 import { tradeRows } from '@/server/services/procurement';
+import { cachedRead } from '@/server/read-cache';
 
 export const CULTIVATION_PHASES = [
   'Persiapan',
@@ -32,19 +33,31 @@ export const CULTIVATION_PHASES = [
 ] as const;
 
 const cachedFarmerRecords = cache((userId: string) =>
-  records({ role: 'farmer', userId }),
+  cachedRead(`farmer:records:${userId}`, () =>
+    records({ role: 'farmer', userId }),
+  ),
 );
 const cachedFarmerReports = cache((userId: string) =>
-  reports({ role: 'farmer', userId }),
+  cachedRead(`farmer:reports:${userId}`, async () => {
+    const contractList = await cachedFarmerRecords(userId);
+    const ids = contractList.map((row) => row.id);
+    if (!ids.length) return [];
+    return reports({ role: 'farmer', userId }, undefined, ids);
+  }),
 );
 const cachedFarmerTrades = cache((userId: string) =>
-  tradeRows({ role: 'farmer', userId }),
+  cachedRead(`farmer:trades:${userId}`, async () => {
+    const contractList = await cachedFarmerRecords(userId);
+    const ids = contractList.map((row) => row.id);
+    if (!ids.length) return [];
+    return tradeRows({ role: 'farmer', userId }, ids);
+  }),
 );
 const cachedFarmerNotifications = cache((userId: string) =>
-  listNotifications(userId),
+  cachedRead(`farmer:notifications:${userId}`, () => listNotifications(userId)),
 );
 const cachedFarmerUnread = cache((userId: string) =>
-  unreadNotifications(userId),
+  cachedRead(`farmer:unread:${userId}`, () => unreadNotifications(userId)),
 );
 
 export function farmerContractsList(scope: Scope) {
@@ -70,12 +83,15 @@ export function farmerUnreadCount(scope: Scope) {
 
 export const farmerContext = cache(async () => {
   const account = await requireFarmer();
-  const [farmerProfile] = await db()
-    .select()
-    .from(farmers)
-    .where(eq(farmers.userId, account.id));
+  const farmerProfile = await cachedRead(`farmer:profile:${account.id}`, async () => {
+    const [row] = await db()
+      .select()
+      .from(farmers)
+      .where(eq(farmers.userId, account.id));
+    return row ?? null;
+  });
   const scope: Scope = { role: 'farmer', userId: account.id };
-  return { account, farmerProfile: farmerProfile ?? null, scope };
+  return { account, farmerProfile, scope };
 });
 
 const loadFarmerCounts = cache(async (userId: string) => {
@@ -289,7 +305,8 @@ export function derivePhaseInfo(
   };
 }
 
-const loadFarmerDashboardData = cache(async (userId: string) => {
+const loadFarmerDashboardData = cache((userId: string) =>
+  cachedRead(`farmer:dashboard:${userId}`, async () => {
   const nowMs = Date.now();
   const todayLabel = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
@@ -306,6 +323,7 @@ const loadFarmerDashboardData = cache(async (userId: string) => {
     reportRows,
     tradeList,
     escrowRows,
+    ledgerRows,
     planRows,
     agentRows,
     notificationItems,
@@ -322,6 +340,18 @@ const loadFarmerDashboardData = cache(async (userId: string) => {
           .from(accounts)
           .innerJoin(contracts, eq(contracts.id, accounts.contractId))
           .where(inArray(accounts.contractId, contractIds))
+      : Promise.resolve([]),
+    contractIds.length
+      ? db()
+          .select({
+            entry: ledger,
+            accountId: ledger.accountId,
+          })
+          .from(ledger)
+          .innerJoin(accounts, eq(accounts.id, ledger.accountId))
+          .where(inArray(accounts.contractId, contractIds))
+          .orderBy(desc(ledger.createdAt))
+          .limit(100)
       : Promise.resolve([]),
     contractIds.length
       ? db()
@@ -348,30 +378,16 @@ const loadFarmerDashboardData = cache(async (userId: string) => {
     cachedFarmerUnread(userId),
   ]);
 
-  const accountIds = escrowRows.map((row) => row.account.id);
   const reportIds = reportRows.slice(0, 6).map((row) => row.report.id);
 
-  const [ledgerRows, latestAttachments] = await Promise.all([
-    accountIds.length
-      ? db()
-          .select({
-            entry: ledger,
-            accountId: ledger.accountId,
-          })
-          .from(ledger)
-          .where(inArray(ledger.accountId, accountIds))
-          .orderBy(desc(ledger.createdAt))
-          .limit(100)
-      : Promise.resolve([]),
-    reportIds.length
-      ? db()
-          .select()
-          .from(reportAttachments)
-          .where(inArray(reportAttachments.reportId, reportIds))
-          .orderBy(desc(reportAttachments.createdAt))
-          .limit(6)
-      : Promise.resolve([]),
-  ]);
+  const latestAttachments = reportIds.length
+    ? await db()
+        .select()
+        .from(reportAttachments)
+        .where(inArray(reportAttachments.reportId, reportIds))
+        .orderBy(desc(reportAttachments.createdAt))
+        .limit(6)
+    : [];
 
   let allocated = 0n;
   let available = 0n;
@@ -433,7 +449,8 @@ const loadFarmerDashboardData = cache(async (userId: string) => {
       returned,
     },
   };
-});
+  }),
+);
 
 export function farmerDashboardData(scope: Scope) {
   return loadFarmerDashboardData(scope.userId);

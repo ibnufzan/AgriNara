@@ -1,5 +1,12 @@
 import Link from 'next/link';
-import { ChevronRight, Sprout } from 'lucide-react';
+import { and, eq, inArray } from 'drizzle-orm';
+import { ChevronRight, MapPin, Sprout } from 'lucide-react';
+import {
+  PartnershipMap,
+  type MapFarmMarker,
+} from '@/components/maps/partnership-map';
+import { db } from '@/db';
+import { farms } from '@/db/schema/contracts';
 import { dateLabel } from '@/features/contracts/model';
 import { RiskBadge } from '@/features/officer/badges';
 import { officerContext, officerSummaryData } from '@/features/officer/data';
@@ -22,6 +29,19 @@ export default async function OfficerMonitoringPage({
     (c) => cropFilter === 'Semua' || c.crop === cropFilter,
   );
 
+  const farmIds = Array.from(new Set(filtered.map((c) => c.farmId)));
+  const farmCoords = farmIds.length
+    ? await db()
+        .select({
+          id: farms.id,
+          latitude: farms.latitude,
+          longitude: farms.longitude,
+        })
+        .from(farms)
+        .where(and(eq(farms.companyId, companyId), inArray(farms.id, farmIds)))
+    : [];
+  const coordByFarmId = new Map(farmCoords.map((row) => [row.id, row]));
+
   const latestReportByContract = new Map<
     string,
     (typeof reports)[number]['report']
@@ -34,13 +54,33 @@ export default async function OfficerMonitoringPage({
 
   const root = `/officer/${companyId}`;
 
+  const mapMarkers: MapFarmMarker[] = filtered
+    .map((c) => {
+      const coord = coordByFarmId.get(c.farmId);
+      if (!coord) return null;
+      const lat = Number(coord.latitude);
+      const lng = Number(coord.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      const latest = latestReportByContract.get(c.id);
+      return {
+        id: c.id,
+        name: `${c.farm} - ${c.crop}`,
+        latitude: lat,
+        longitude: lng,
+        subtitle: `Petani: ${c.farmer} · ${c.address}`,
+        badge: latest ? latest.stage : 'Belum ada laporan',
+        href: `${root}/contracts/${c.id}`,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
   return (
     <>
       <div className="title">
         <div>
           <h1>Monitoring Budidaya</h1>
           <p className="mt-1 text-sm text-[#3b4a58]">
-            Pantau perkembangan, kondisi, dan laporan budidaya petani binaan.
+            Pantau perkembangan, kondisi, dan lokasi lahan petani binaan.
           </p>
         </div>
       </div>
@@ -70,6 +110,26 @@ export default async function OfficerMonitoringPage({
             );
           })}
         </div>
+      )}
+
+      {mapMarkers.length > 0 && (
+        <section className="panel">
+          <div className="mb-3 flex items-start gap-2.5">
+            <MapPin
+              size={20}
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-[#08a630]"
+            />
+            <div>
+              <h2>Peta Lahan Binaan</h2>
+              <small className="mt-0.5 block text-[#3b4a58]">
+                Sebaran koordinat lahan petani yang ditugaskan kepada Anda
+                (OpenStreetMap).
+              </small>
+            </div>
+          </div>
+          <PartnershipMap farms={mapMarkers} heightClass="h-[300px]" />
+        </section>
       )}
 
       {!filtered.length ? (
@@ -109,8 +169,9 @@ export default async function OfficerMonitoringPage({
                     )}
                   </div>
                   <p className="mt-1 text-xs text-[#3b4a58]">
-                    Petani: <strong className="text-[#101719]">{c.farmer}</strong>{' '}
-                    · {c.address} · Target panen {dateLabel(c.harvest)}
+                    Petani:{' '}
+                    <strong className="text-[#101719]">{c.farmer}</strong> ·{' '}
+                    {c.address} · Target panen {dateLabel(c.harvest)}
                   </p>
                   <div className="mt-3 flex items-center gap-3">
                     <span className="text-xs text-[#3b4a58]">Pertumbuhan</span>

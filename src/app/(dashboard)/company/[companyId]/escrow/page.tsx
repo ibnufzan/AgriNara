@@ -14,6 +14,7 @@ import { requireCompany } from '@/server/auth/route-access';
 
 const txKindLabels: Record<string, string> = {
   ALLOCATE: 'Alokasi Modal',
+  ALLOCATION: 'Alokasi Modal',
   TOP_UP: 'Top Up Modal',
   RESERVE: 'Reservasi Pengadaan',
   DISBURSE: 'Pencairan Pengadaan',

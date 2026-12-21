@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/v1/internal/cron/monitoring",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/expire-resources",
+      "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/reconcile-workflows",
+      "schedule": "0 1 * * *"
+    }
+  ]
+}

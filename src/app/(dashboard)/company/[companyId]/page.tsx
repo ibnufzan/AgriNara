@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PartnershipMap } from '@/components/maps/partnership-map';
 import { companyDashboard } from '@/features/company/data';
 import {
   actionNames,
@@ -222,29 +223,20 @@ export default async function Dashboard({
     )
     .slice(0, 3);
 
-  const lats = parcels.map((f) => Number(f.latitude));
-  const lngs = parcels.map((f) => Number(f.longitude));
-  const minLat = lats.length ? Math.min(...lats) : 0;
-  const maxLat = lats.length ? Math.max(...lats) : 0;
-  const minLng = lngs.length ? Math.min(...lngs) : 0;
-  const maxLng = lngs.length ? Math.max(...lngs) : 0;
-
-  function pinStyle(
-    farm: { latitude: string; longitude: string },
-    index: number,
-  ) {
-    const lat = Number(farm.latitude);
-    const lng = Number(farm.longitude);
-    const left =
-      maxLng > minLng
-        ? 18 + ((lng - minLng) / (maxLng - minLng)) * 60
-        : 24 + ((index * 24) % 52);
-    const top =
-      maxLat > minLat
-        ? 76 - ((lat - minLat) / (maxLat - minLat)) * 52
-        : 28 + ((index * 22) % 44);
-    return { left: `${left}%`, top: `${top}%` };
-  }
+  const mapMarkers = parcels
+    .filter(
+      (farm) =>
+        Number.isFinite(Number(farm.latitude)) &&
+        Number.isFinite(Number(farm.longitude)),
+    )
+    .map((farm) => ({
+      id: farm.id,
+      name: farm.name,
+      latitude: Number(farm.latitude),
+      longitude: Number(farm.longitude),
+      subtitle: `${farm.latitude}, ${farm.longitude}`,
+      href: `${root}/operations?view=monitoring&farm=${farm.id}`,
+    }));
 
   const aiSubtitle = runs?.length
     ? `${runs.length} rekomendasi & analisis terbaru untuk ditinjau.`
@@ -448,40 +440,25 @@ export default async function Dashboard({
         <Card
           icon={MapPin}
           title="Peta Lahan Kemitraan"
-          subtitle="Sebaran lahan petani mitra."
+          subtitle="Sebaran lahan petani mitra (OpenStreetMap)."
+          action={
+            <Link
+              href={`${root}/operations?view=monitoring`}
+              aria-label="Perluas peta lahan kemitraan"
+              className="company-chip-link"
+            >
+              <Maximize2 size={14} aria-hidden="true" />
+            </Link>
+          }
         >
-          <div className="company-map-card">
-            {parcels.length ? (
-              <>
-                {parcels.map((farm, index) => (
-                  <Link
-                    key={farm.id}
-                    href={`${root}/operations?view=monitoring&farm=${farm.id}`}
-                    style={pinStyle(farm, index)}
-                    title={farm.name}
-                    aria-label={`Buka monitoring ${farm.name}`}
-                    className="company-map-pin"
-                  >
-                    <Leaf size={14} aria-hidden="true" />
-                  </Link>
-                ))}
-                <Link
-                  href={`${root}/operations?view=monitoring`}
-                  aria-label="Perluas peta lahan kemitraan"
-                  className="company-map-expand"
-                >
-                  <Maximize2 size={15} aria-hidden="true" />
-                </Link>
-                <div className="company-map-footer">
-                  <span className="tabular-nums">
-                    {parcels.length} lahan aktif
-                  </span>
-                  <Link href={`${root}/operations?view=monitoring`}>
-                    Buka Monitoring
-                  </Link>
-                </div>
-              </>
-            ) : (
+          {mapMarkers.length ? (
+            <PartnershipMap
+              farms={mapMarkers}
+              heightClass="h-[208px]"
+              compact
+            />
+          ) : (
+            <div className="company-map-card">
               <div className="company-map-empty">
                 <MapPin size={24} aria-hidden="true" />
                 <strong>Belum ada lokasi lahan</strong>
@@ -489,8 +466,8 @@ export default async function Dashboard({
                   Tambah lahan mitra
                 </Link>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </Card>
 
         {/* 5. Pengadaan Aktif */}

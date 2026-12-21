@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { VoucherQrScanner } from './qr-scanner';
 
 async function sendJson(
   url: string,
@@ -251,7 +252,17 @@ export function VoucherHandoverForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+    <form onSubmit={onSubmit} className="mt-3 space-y-3" noValidate>
+      <VoucherQrScanner
+        onDetected={(detected) => {
+          setCode(detected);
+          setError(null);
+          setNotice(
+            'QR voucher terbaca. Periksa kode lalu klik Validasi dan serahkan.',
+          );
+        }}
+      />
+
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1 space-y-1.5">
           <label

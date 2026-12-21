@@ -3,18 +3,20 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
+  AlertTriangle,
   ChevronRight,
   CloudRain,
   Droplets,
   ExternalLink,
   FlaskConical,
   Leaf,
-  MapPin,
   Package,
   Sprout,
   Thermometer,
 } from 'lucide-react';
+import { PartnershipMap } from '@/components/maps/partnership-map';
 import { OperationForm } from '@/features/operations/form';
+import type { FieldWeatherReport } from '@/server/services/weather';
 
 export type MonitoringFarmItem = {
   farmId: string;
@@ -33,12 +35,7 @@ export type MonitoringFarmItem = {
   reportDate: string | null;
 };
 
-export type WeatherSnapshot = {
-  farm: string;
-  temperature_2m: number;
-  relative_humidity_2m: number;
-  precipitation: number;
-} | null;
+export type WeatherSnapshot = FieldWeatherReport | null;
 
 export type ProcurementViewItem = {
   id: string;
@@ -119,27 +116,23 @@ export function MonitoringView({
     filtered[0] ??
     null;
 
-  // Normalize coordinates into safe 18%-82% pin positions on the map panel
-  const lats = filtered.map((f) => Number(f.latitude));
-  const lngs = filtered.map((f) => Number(f.longitude));
-  const minLat = lats.length ? Math.min(...lats) : 0;
-  const maxLat = lats.length ? Math.max(...lats) : 0;
-  const minLng = lngs.length ? Math.min(...lngs) : 0;
-  const maxLng = lngs.length ? Math.max(...lngs) : 0;
-
-  function pinPosition(item: MonitoringFarmItem, index: number) {
-    const lat = Number(item.latitude);
-    const lng = Number(item.longitude);
-    const x =
-      maxLng > minLng
-        ? 18 + ((lng - minLng) / (maxLng - minLng)) * 64
-        : 28 + ((index * 23) % 48);
-    const y =
-      maxLat > minLat
-        ? 80 - ((lat - minLat) / (maxLat - minLat)) * 60
-        : 28 + ((index * 19) % 44);
-    return { left: `${x}%`, top: `${y}%` };
-  }
+  const mapMarkers = filtered
+    .filter(
+      (item) =>
+        Number.isFinite(Number(item.latitude)) &&
+        Number.isFinite(Number(item.longitude)),
+    )
+    .map((item) => ({
+      id: item.farmId,
+      name: item.farmName,
+      latitude: Number(item.latitude),
+      longitude: Number(item.longitude),
+      subtitle: `${item.farmerName} · ${item.crop ?? 'Belum berkontrak'} (${Number(item.area).toLocaleString('id-ID', { maximumFractionDigits: 2 })} Ha)`,
+      badge: item.stage ?? 'Belum lapor',
+      href: item.contractId
+        ? `/company/${companyId}/contracts/${item.contractId}`
+        : undefined,
+    }));
 
   return (
     <section className="panel">
@@ -268,92 +261,68 @@ export function MonitoringView({
             </div>
           )}
 
-          {/* Right: Visual Farmland Map & Weather Card matching Screen #5 */}
+          {/* Right: Live Leaflet + OpenStreetMap Map & Multi-Day Weather Card */}
           <div className="space-y-3">
-            <div className="company-map-stage">
-              {/* Interactive Farm Pins */}
-              {filtered.map((item, index) => {
-                const pos = pinPosition(item, index);
-                const isSelected = activeFarm?.farmId === item.farmId;
-                return (
-                  <button
-                    key={item.farmId}
-                    type="button"
-                    onClick={() => setActiveFarmId(item.farmId)}
-                    style={pos}
-                    aria-label={`Pilih lokasi ${item.farmName}`}
-                    className={
-                      'absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 p-2 shadow-md transition-transform ' +
-                      (isSelected
-                        ? 'z-10 scale-115 border-white bg-[#28a141] text-white'
-                        : 'border-white/90 bg-white/90 text-[#08752a] hover:scale-105')
-                    }
-                  >
-                    <MapPin size={16} aria-hidden="true" />
-                  </button>
-                );
-              })}
+            <PartnershipMap
+              farms={mapMarkers}
+              selectedId={activeFarm?.farmId ?? null}
+              onSelect={(id) => setActiveFarmId(id)}
+              heightClass={mode === 'map' ? 'h-[420px]' : 'h-[320px]'}
+            />
 
-              {/* Top-right OpenStreetMap external link */}
-              {activeFarm && (
-                <a
-                  href={`https://www.openstreetmap.org/?mlat=${activeFarm.latitude}&mlon=${activeFarm.longitude}#map=15/${activeFarm.latitude}/${activeFarm.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Buka lokasi ${activeFarm.farmName} di OpenStreetMap`}
-                  className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#08752a] shadow-sm hover:bg-white"
-                >
-                  <ExternalLink size={16} aria-hidden="true" />
-                </a>
-              )}
-
-              {/* Bottom Selected Farm Overlay */}
-              {activeFarm && (
-                <div className="absolute inset-x-3 bottom-3 rounded-xl border border-white/25 bg-[#042d1d]/88 p-3.5 text-white backdrop-blur-xs">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <strong className="block truncate text-sm font-bold">
-                        {activeFarm.farmName}
-                      </strong>
-                      <p className="mt-0.5 text-xs text-[#d6efe0]">
-                        {activeFarm.farmerName} · {activeFarm.address}
-                      </p>
-                      <p className="mt-1 text-[11px] text-[#bfe2cd] tabular-nums">
-                        Koordinat: {activeFarm.latitude}, {activeFarm.longitude}{' '}
-                        ·{' '}
-                        {Number(activeFarm.area).toLocaleString('id-ID', {
-                          maximumFractionDigits: 2,
-                        })}{' '}
-                        Ha
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {activeFarm.contractId && (
-                        <Link
-                          href={`/company/${companyId}/contracts/${activeFarm.contractId}`}
-                          className="inline-flex min-h-[34px] items-center rounded-lg bg-[#28a141] px-2.5 text-xs font-semibold text-white hover:bg-[#1e8a35] hover:no-underline"
-                        >
-                          Kontrak
-                        </Link>
-                      )}
+            {activeFarm && (
+              <div className="rounded-2xl border border-[#dce5f0] bg-[#f8fbf9] p-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <strong className="block truncate text-sm font-bold text-[#101719]">
+                      {activeFarm.farmName}
+                    </strong>
+                    <p className="mt-0.5 text-xs text-[#3b4a58]">
+                      {activeFarm.farmerName} · {activeFarm.address}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#3b4a58] tabular-nums">
+                      Koordinat: {activeFarm.latitude}, {activeFarm.longitude} ·{' '}
+                      {Number(activeFarm.area).toLocaleString('id-ID', {
+                        maximumFractionDigits: 2,
+                      })}{' '}
+                      Ha
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeFarm.contractId && (
                       <Link
-                        href={`/company/${companyId}/operations?view=monitoring&farm=${activeFarm.farmId}`}
-                        className="inline-flex min-h-[34px] items-center rounded-lg border border-white/30 bg-white/15 px-2.5 text-xs font-semibold text-white hover:bg-white/25 hover:no-underline"
+                        href={`/company/${companyId}/contracts/${activeFarm.contractId}`}
+                        className="primary !min-h-[34px] !px-3 text-xs"
                       >
-                        Cek Cuaca
+                        Kontrak
                       </Link>
-                    </div>
+                    )}
+                    <Link
+                      href={`/company/${companyId}/operations?view=monitoring&farm=${activeFarm.farmId}`}
+                      className="secondary !min-h-[34px] !px-3 text-xs"
+                    >
+                      Cek Cuaca
+                    </Link>
+                    <a
+                      href={`https://www.openstreetmap.org/?mlat=${activeFarm.latitude}&mlon=${activeFarm.longitude}#map=15/${activeFarm.latitude}/${activeFarm.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Buka lokasi ${activeFarm.farmName} di OpenStreetMap`}
+                      className="secondary !min-h-[34px] !px-2.5 text-xs"
+                    >
+                      <ExternalLink size={14} aria-hidden="true" />
+                    </a>
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
-            {/* Real Weather Snapshot (Open-Meteo) */}
+            {/* Real Open-Meteo Current + 5-Day Forecast */}
             {weather && (
               <div className="rounded-2xl border border-[#cce9d4] bg-[#f3fbf5] p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-xs font-bold text-[#08752a]">
-                    Cuaca Lahan · {weather.farm}
+                    Prakiraan Cuaca · {weather.farm}
                   </strong>
                   <a
                     href="https://open-meteo.com/"
@@ -364,6 +333,18 @@ export function MonitoringView({
                     Open-Meteo
                   </a>
                 </div>
+
+                {weather.alertSummary && (
+                  <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-[#f5dfa6] bg-[#fff8e6] px-3 py-2 text-xs font-semibold text-[#8a5300]">
+                    <AlertTriangle
+                      size={15}
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0"
+                    />
+                    <span>{weather.alertSummary}</span>
+                  </div>
+                )}
+
                 <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
                   <div className="rounded-xl border border-[#dceee1] bg-white px-2.5 py-2">
                     <span className="inline-flex items-center gap-1 text-[#3b4a58]">
@@ -390,6 +371,35 @@ export function MonitoringView({
                     </strong>
                   </div>
                 </div>
+
+                {weather.daily.length > 0 && (
+                  <div className="mt-3 grid grid-cols-5 gap-1.5 text-center text-[11px]">
+                    {weather.daily.slice(0, 5).map((day) => {
+                      const dayLabel = new Intl.DateTimeFormat('id-ID', {
+                        weekday: 'short',
+                        day: 'numeric',
+                        timeZone: 'Asia/Jakarta',
+                      }).format(new Date(day.date + 'T00:00:00+07:00'));
+                      return (
+                        <div
+                          key={day.date}
+                          className="rounded-xl border border-[#dceee1] bg-white px-1.5 py-2"
+                        >
+                          <span className="block font-semibold text-[#3b4a58]">
+                            {dayLabel}
+                          </span>
+                          <strong className="mt-0.5 block text-xs text-[#101719] tabular-nums">
+                            {Math.round(day.tempMax)}° /{' '}
+                            {Math.round(day.tempMin)}°
+                          </strong>
+                          <span className="mt-0.5 block text-[10px] text-[#08752a] tabular-nums">
+                            {day.precipitationSum.toFixed(1)} mm
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Check, Copy, QrCode, Search, Sprout, X } from 'lucide-react';
+import { Check, Copy, Download, QrCode, Search, Sprout, X } from 'lucide-react';
+import QRCode from 'qrcode';
 
 export type FarmOption = {
   contractId: string;
@@ -100,45 +101,6 @@ export function FarmerSearch() {
   );
 }
 
-function qrMatrixFromCode(code: string): boolean[][] {
-  const size = 21;
-  const grid: boolean[][] = Array.from({ length: size }, () =>
-    Array.from({ length: size }, () => false),
-  );
-
-  const drawFinder = (top: number, left: number) => {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        const edge = r === 0 || r === 6 || c === 0 || c === 6;
-        const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        grid[top + r][left + c] = edge || inner;
-      }
-    }
-  };
-  drawFinder(0, 0);
-  drawFinder(0, size - 7);
-  drawFinder(size - 7, 0);
-
-  let seed = 2166136261;
-  for (let i = 0; i < code.length; i++) {
-    seed ^= code.charCodeAt(i);
-    seed = Math.imul(seed, 16777619);
-  }
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const inTopLeft = r < 8 && c < 8;
-      const inTopRight = r < 8 && c >= size - 8;
-      const inBottomLeft = r >= size - 8 && c < 8;
-      if (inTopLeft || inTopRight || inBottomLeft) continue;
-      seed ^= seed << 13;
-      seed ^= seed >>> 17;
-      seed ^= seed << 5;
-      grid[r][c] = (seed & 1) === 1;
-    }
-  }
-  return grid;
-}
-
 export function VoucherQrModal({
   code,
   title,
@@ -152,12 +114,27 @@ export function VoucherQrModal({
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [qrUrl, setQrUrl] = useState<string>('');
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
+    let cancelled = false;
+    QRCode.toDataURL(code, {
+      width: 240,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#033724', light: '#ffffff' },
+    })
+      .then((url) => {
+        if (!cancelled) setQrUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrUrl('');
+      });
+
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setOpen(false);
@@ -165,8 +142,11 @@ export function VoucherQrModal({
       }
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open]);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, code]);
 
   async function copyCode() {
     try {
@@ -177,8 +157,6 @@ export function VoucherQrModal({
       setCopied(false);
     }
   }
-
-  const matrix = qrMatrixFromCode(code);
 
   return (
     <>
@@ -228,36 +206,26 @@ export function VoucherQrModal({
             </div>
 
             <div className="my-5 flex flex-col items-center gap-4">
-              <div className="rounded-2xl border border-[#dce5f0] bg-[#f4f8fb] p-4">
-                <svg
-                  width="168"
-                  height="168"
-                  viewBox="0 0 21 21"
-                  shapeRendering="crispEdges"
-                  role="img"
-                  aria-label="Kode visual voucher pengambilan"
-                >
-                  <rect width="21" height="21" fill="#ffffff" />
-                  {matrix.map((row, r) =>
-                    row.map((on, c) =>
-                      on ? (
-                        <rect
-                          key={`${r}-${c}`}
-                          x={c}
-                          y={r}
-                          width="1"
-                          height="1"
-                          fill="#033724"
-                        />
-                      ) : null,
-                    ),
-                  )}
-                </svg>
+              <div className="rounded-2xl border border-[#dce5f0] bg-white p-3 shadow-xs">
+                {qrUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={qrUrl}
+                    alt={`QR code voucher ${code}`}
+                    width={200}
+                    height={200}
+                    className="block h-[200px] w-[200px]"
+                  />
+                ) : (
+                  <div className="flex h-[200px] w-[200px] items-center justify-center text-xs text-[#3b4a58]">
+                    Menyiapkan QR…
+                  </div>
+                )}
               </div>
 
               <div className="w-full rounded-xl border border-[#c6e5cd] bg-[#edf9f0] p-3 text-center">
                 <small className="mb-1 text-[#3b4a58]">
-                  Kode UUID voucher (tunjukkan ke kasir kios)
+                  Kode UUID voucher (pindai QR atau tunjukkan ke kasir kios)
                 </small>
                 <code className="block break-all text-sm font-semibold text-[#101719] tabular-nums">
                   {code}
@@ -270,20 +238,32 @@ export function VoucherQrModal({
                 </small>
               )}
 
-              <button
-                type="button"
-                onClick={copyCode}
-                className="primary min-h-[44px] w-full cursor-pointer"
-              >
-                {copied ? (
-                  <Check size={16} aria-hidden="true" />
-                ) : (
-                  <Copy size={16} aria-hidden="true" />
+              <div className="flex w-full flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={copyCode}
+                  className="primary min-h-[44px] flex-1 cursor-pointer"
+                >
+                  {copied ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Copy size={16} aria-hidden="true" />
+                  )}
+                  <span>
+                    {copied ? 'Kode berhasil disalin' : 'Salin kode'}
+                  </span>
+                </button>
+                {qrUrl && (
+                  <a
+                    href={qrUrl}
+                    download={`voucher-${code.slice(0, 8)}.png`}
+                    className="secondary min-h-[44px] cursor-pointer hover:no-underline"
+                  >
+                    <Download size={16} aria-hidden="true" />
+                    <span>Unduh QR</span>
+                  </a>
                 )}
-                <span>
-                  {copied ? 'Kode berhasil disalin' : 'Salin kode voucher'}
-                </span>
-              </button>
+              </div>
             </div>
           </div>
         </div>

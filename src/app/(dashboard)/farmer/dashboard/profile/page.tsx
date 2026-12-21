@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import { Bell, ShieldCheck, UserRound } from 'lucide-react';
-import { farmerContext, farmerDashboardData } from '@/features/farmer/data';
+import {
+  farmerContext,
+  farmerContractsList,
+  farmerUnreadCount,
+} from '@/features/farmer/data';
 import { ProfileEditForm } from '@/features/operations/profile-form';
 
 type SettingsSection = 'profile' | 'security' | 'notifications';
@@ -11,7 +15,10 @@ export default async function FarmerProfilePage({
   searchParams: Promise<{ section?: string }>;
 }) {
   const { account, farmerProfile, scope } = await farmerContext();
-  const { contracts, unreadCount } = await farmerDashboardData(scope);
+  const [contracts, unreadCount] = await Promise.all([
+    farmerContractsList(scope),
+    farmerUnreadCount(scope),
+  ]);
 
   const rawSection = (await searchParams).section;
   const activeSection: SettingsSection =

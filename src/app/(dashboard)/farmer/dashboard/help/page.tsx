@@ -1,4 +1,4 @@
-import { farmerContext, farmerDashboardData } from '@/features/farmer/data';
+import { farmerContext, farmerContractsList } from '@/features/farmer/data';
 import { HelpCenterClient } from '@/features/farmer/help-client';
 
 export default async function FarmerHelpPage({
@@ -7,7 +7,7 @@ export default async function FarmerHelpPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { scope } = await farmerContext();
-  const { contracts } = await farmerDashboardData(scope);
+  const contracts = await farmerContractsList(scope);
 
   const initialQuery = (await searchParams).q ?? '';
   const activeContract =

@@ -7,11 +7,14 @@ import {
   Settings,
 } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
-import { farmerContext, farmerCounts } from '@/features/farmer/data';
+import {
+  farmerContext,
+  farmerContractsList,
+  farmerCounts,
+} from '@/features/farmer/data';
 import { FarmerNav } from '@/features/farmer/nav';
 import { FarmerFarmPicker, FarmerSearch } from '@/features/farmer/ui';
 import { logout } from '@/server/auth/actions';
-import { records } from '@/server/repositories/contracts';
 import './farmer.css';
 
 export default async function FarmerLayout({
@@ -22,7 +25,7 @@ export default async function FarmerLayout({
   const { account, scope } = await farmerContext();
   const [counts, contractList] = await Promise.all([
     farmerCounts(scope),
-    records(scope),
+    farmerContractsList(scope),
   ]);
 
   const farms = contractList.map((c) => ({

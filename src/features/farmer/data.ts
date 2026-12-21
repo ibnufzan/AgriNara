@@ -31,6 +31,30 @@ export const CULTIVATION_PHASES = [
   'Panen',
 ] as const;
 
+const cachedFarmerRecords = cache((userId: string) =>
+  records({ role: 'farmer', userId }),
+);
+const cachedFarmerReports = cache((userId: string) =>
+  reports({ role: 'farmer', userId }),
+);
+const cachedFarmerTrades = cache((userId: string) =>
+  tradeRows({ role: 'farmer', userId }),
+);
+const cachedFarmerNotifications = cache((userId: string) =>
+  listNotifications(userId),
+);
+const cachedFarmerUnread = cache((userId: string) =>
+  unreadNotifications(userId),
+);
+
+export function farmerContractsList(scope: Scope) {
+  return cachedFarmerRecords(scope.userId);
+}
+
+export function farmerUnreadCount(scope: Scope) {
+  return cachedFarmerUnread(scope.userId);
+}
+
 export const farmerContext = cache(async () => {
   const account = await requireFarmer();
   const [farmerProfile] = await db()
@@ -41,10 +65,10 @@ export const farmerContext = cache(async () => {
   return { account, farmerProfile: farmerProfile ?? null, scope };
 });
 
-export async function farmerCounts(scope: Scope) {
+const loadFarmerCounts = cache(async (userId: string) => {
   const [contractList, unread] = await Promise.all([
-    records(scope),
-    unreadNotifications(scope.userId),
+    cachedFarmerRecords(userId),
+    cachedFarmerUnread(userId),
   ]);
   if (!contractList.length) {
     return {
@@ -55,8 +79,8 @@ export async function farmerCounts(scope: Scope) {
     };
   }
   const [reportRows, tradeList] = await Promise.all([
-    reports(scope),
-    tradeRows(scope),
+    cachedFarmerReports(userId),
+    cachedFarmerTrades(userId),
   ]);
   return {
     pendingContracts: contractList.filter(
@@ -74,6 +98,10 @@ export async function farmerCounts(scope: Scope) {
     ).length,
     unreadNotifications: unread,
   };
+});
+
+export function farmerCounts(scope: Scope) {
+  return loadFarmerCounts(scope.userId);
 }
 
 const forecastSchema = z.object({
@@ -144,7 +172,7 @@ export async function farmerWeatherForecast(
   try {
     const response = await fetch(url, {
       next: { revalidate: 900 },
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(1500),
     });
     if (!response.ok) return null;
     const parsed = forecastSchema.safeParse(await response.json());
@@ -248,7 +276,7 @@ export function derivePhaseInfo(
   };
 }
 
-export async function farmerDashboardData(scope: Scope) {
+const loadFarmerDashboardData = cache(async (userId: string) => {
   const nowMs = Date.now();
   const todayLabel = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
@@ -258,7 +286,7 @@ export async function farmerDashboardData(scope: Scope) {
     timeZone: 'Asia/Jakarta',
   }).format(new Date(nowMs));
 
-  const contractList = await records(scope);
+  const contractList = await cachedFarmerRecords(userId);
   const contractIds = contractList.map((row) => row.id);
 
   const [
@@ -270,8 +298,8 @@ export async function farmerDashboardData(scope: Scope) {
     notificationItems,
     unreadCount,
   ] = await Promise.all([
-    contractIds.length ? reports(scope) : Promise.resolve([]),
-    contractIds.length ? tradeRows(scope) : Promise.resolve([]),
+    contractIds.length ? cachedFarmerReports(userId) : Promise.resolve([]),
+    contractIds.length ? cachedFarmerTrades(userId) : Promise.resolve([]),
     contractIds.length
       ? db()
           .select({
@@ -303,8 +331,8 @@ export async function farmerDashboardData(scope: Scope) {
           .orderBy(desc(agentRuns.createdAt))
           .limit(6)
       : Promise.resolve([]),
-    listNotifications(scope.userId),
-    unreadNotifications(scope.userId),
+    cachedFarmerNotifications(userId),
+    cachedFarmerUnread(userId),
   ]);
 
   const accountIds = escrowRows.map((row) => row.account.id);
@@ -392,6 +420,10 @@ export async function farmerDashboardData(scope: Scope) {
       returned,
     },
   };
+});
+
+export function farmerDashboardData(scope: Scope) {
+  return loadFarmerDashboardData(scope.userId);
 }
 
 export function farmerAttachmentHref(reportId: string, attachmentId: string) {

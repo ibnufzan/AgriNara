@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Bell, LayoutGrid, ShieldCheck, Store } from 'lucide-react';
 import { PartnershipStatusBadge } from '@/features/supplier/badges';
-import { supplierContext, supplierDashboardData } from '@/features/supplier/data';
+import { supplierContext, supplierCounts } from '@/features/supplier/data';
 import { ProfileEditForm } from '@/features/operations/profile-form';
 
 type SettingsSection = 'profile' | 'security' | 'notifications' | 'integrations';
@@ -12,7 +12,7 @@ export default async function SupplierProfilePage({
   searchParams: Promise<{ section?: string }>;
 }) {
   const { account, supplier, partnerships, scope } = await supplierContext();
-  const { unreadCount } = await supplierDashboardData(scope);
+  const { unreadNotifications: unreadCount } = await supplierCounts(scope);
 
   const rawSection = (await searchParams).section;
   const activeSection: SettingsSection =

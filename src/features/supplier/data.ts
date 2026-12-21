@@ -79,11 +79,24 @@ export const supplierContext = cache(async () => {
   return { account, supplier, partnerships, scope };
 });
 
-export async function supplierCounts(scope: SupplierScope) {
+const cachedSupplierTrades = cache((userId: string, supplierId: string) =>
+  tradeRows({ role: 'supplier', userId, supplierId }),
+);
+const cachedSupplierCatalog = cache((userId: string, supplierId: string) =>
+  supplierCatalog({ role: 'supplier', userId, supplierId }),
+);
+const cachedSupplierNotifications = cache((userId: string) =>
+  listNotifications(userId),
+);
+const cachedSupplierUnread = cache((userId: string) =>
+  unreadNotifications(userId),
+);
+
+const loadSupplierCounts = cache(async (userId: string, supplierId: string) => {
   const [rows, catalog, unread] = await Promise.all([
-    tradeRows(scope),
-    supplierCatalog(scope),
-    unreadNotifications(scope.userId),
+    cachedSupplierTrades(userId, supplierId),
+    cachedSupplierCatalog(userId, supplierId),
+    cachedSupplierUnread(userId),
   ]);
 
   let pendingConfirmation = 0;
@@ -114,6 +127,10 @@ export async function supplierCounts(scope: SupplierScope) {
     lowStockCount,
     unreadNotifications: unread,
   };
+});
+
+export function supplierCounts(scope: SupplierScope) {
+  return loadSupplierCounts(scope.userId, scope.supplierId);
 }
 
 export type SupplierOrderMeta = {
@@ -123,13 +140,14 @@ export type SupplierOrderMeta = {
   variety: string | null;
 };
 
-export async function supplierDashboardData(scope: SupplierScope) {
-  const [rows, catalog, notificationItems, unreadCount] = await Promise.all([
-    tradeRows(scope),
-    supplierCatalog(scope),
-    listNotifications(scope.userId),
-    unreadNotifications(scope.userId),
-  ]);
+const loadSupplierDashboardData = cache(
+  async (userId: string, supplierId: string) => {
+    const [rows, catalog, notificationItems, unreadCount] = await Promise.all([
+      cachedSupplierTrades(userId, supplierId),
+      cachedSupplierCatalog(userId, supplierId),
+      cachedSupplierNotifications(userId),
+      cachedSupplierUnread(userId),
+    ]);
 
   const withOrders = rows.filter(
     (
@@ -217,4 +235,8 @@ export async function supplierDashboardData(scope: SupplierScope) {
       cancelledOrRejectedTotal,
     },
   };
+});
+
+export function supplierDashboardData(scope: SupplierScope) {
+  return loadSupplierDashboardData(scope.userId, scope.supplierId);
 }

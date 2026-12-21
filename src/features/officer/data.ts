@@ -21,6 +21,22 @@ import {
 } from '@/server/services/notifications';
 import { tradeRows } from '@/server/services/procurement';
 
+const cachedOfficerRecords = cache((companyId: string, userId: string) =>
+  records({ role: 'officer', companyId, userId }),
+);
+const cachedOfficerReports = cache((companyId: string, userId: string) =>
+  reports({ role: 'officer', companyId, userId }),
+);
+const cachedOfficerTrades = cache((companyId: string, userId: string) =>
+  tradeRows({ role: 'officer', companyId, userId }),
+);
+const cachedOfficerNotifications = cache((userId: string, companyId: string) =>
+  listNotifications(userId, companyId),
+);
+const cachedOfficerUnread = cache((userId: string, companyId: string) =>
+  unreadNotifications(userId, companyId),
+);
+
 export const officerContext = cache(async (companyId: string) => {
   const membership = await requireCompany(companyId, 'FIELD_OFFICER');
   const scope: Scope = {
@@ -31,15 +47,17 @@ export const officerContext = cache(async (companyId: string) => {
   return { membership, scope };
 });
 
-export async function officerCounts(scope: Scope) {
-  const contractList = await records(scope);
-  const unread = await unreadNotifications(scope.userId, scope.companyId);
+const loadOfficerCounts = cache(async (companyId: string, userId: string) => {
+  const [contractList, unread] = await Promise.all([
+    cachedOfficerRecords(companyId, userId),
+    cachedOfficerUnread(userId, companyId),
+  ]);
   if (!contractList.length) {
     return { pendingReports: 0, pendingApprovals: 0, unreadNotifications: unread };
   }
   const [reportRows, tradeList] = await Promise.all([
-    reports(scope),
-    tradeRows(scope),
+    cachedOfficerReports(companyId, userId),
+    cachedOfficerTrades(companyId, userId),
   ]);
   return {
     pendingReports: reportRows.filter(
@@ -50,6 +68,10 @@ export async function officerCounts(scope: Scope) {
     ).length,
     unreadNotifications: unread,
   };
+});
+
+export function officerCounts(scope: Scope) {
+  return loadOfficerCounts(scope.companyId ?? '', scope.userId);
 }
 
 export function computeContractProgress(
@@ -86,10 +108,9 @@ export type OfficerAgentInsight = {
   }>;
 };
 
-export async function officerAgentInsights(
-  scope: Scope,
-): Promise<OfficerAgentInsight[]> {
-  const contractList = await records(scope);
+const loadOfficerInsights = cache(
+  async (companyId: string, userId: string): Promise<OfficerAgentInsight[]> => {
+    const contractList = await cachedOfficerRecords(companyId, userId);
   if (!contractList.length) return [];
 
   const contractIds = contractList.map((c) => c.id);
@@ -158,11 +179,15 @@ export async function officerAgentInsights(
       })),
     };
   });
+});
+
+export function officerAgentInsights(scope: Scope) {
+  return loadOfficerInsights(scope.companyId ?? '', scope.userId);
 }
 
-export async function officerSummaryData(scope: Scope) {
+const loadOfficerSummary = cache(async (companyId: string, userId: string) => {
   const nowMs = Date.now();
-  const contractList = await records(scope);
+  const contractList = await cachedOfficerRecords(companyId, userId);
   const contractIds = contractList.map((row) => row.id);
   const [
     reportRows,
@@ -172,17 +197,21 @@ export async function officerSummaryData(scope: Scope) {
     unreadCount,
     insights,
   ] = await Promise.all([
-    contractIds.length ? reports(scope) : Promise.resolve([]),
-    contractIds.length ? tradeRows(scope) : Promise.resolve([]),
+    contractIds.length
+      ? cachedOfficerReports(companyId, userId)
+      : Promise.resolve([]),
+    contractIds.length
+      ? cachedOfficerTrades(companyId, userId)
+      : Promise.resolve([]),
     contractIds.length
       ? db()
           .select()
           .from(accounts)
           .where(inArray(accounts.contractId, contractIds))
       : Promise.resolve([]),
-    listNotifications(scope.userId, scope.companyId),
-    unreadNotifications(scope.userId, scope.companyId),
-    officerAgentInsights(scope),
+    cachedOfficerNotifications(userId, companyId),
+    cachedOfficerUnread(userId, companyId),
+    loadOfficerInsights(companyId, userId),
   ]);
 
   let allocated = 0n;
@@ -224,6 +253,10 @@ export async function officerSummaryData(scope: Scope) {
       returned,
     },
   };
+});
+
+export function officerSummaryData(scope: Scope) {
+  return loadOfficerSummary(scope.companyId ?? '', scope.userId);
 }
 
 export type ActivityItem = {
@@ -238,10 +271,9 @@ export type ActivityItem = {
   createdAt: Date;
 };
 
-export async function officerActivityData(
-  scope: Scope,
-): Promise<ActivityItem[]> {
-  const contractList = await records(scope);
+const loadOfficerActivity = cache(
+  async (companyId: string, userId: string): Promise<ActivityItem[]> => {
+    const contractList = await cachedOfficerRecords(companyId, userId);
   const contractIds = contractList.map((row) => row.id);
   if (!contractIds.length) return [];
 
@@ -312,9 +344,14 @@ export async function officerActivityData(
   return combined.sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
   );
+});
+
+export function officerActivityData(scope: Scope) {
+  return loadOfficerActivity(scope.companyId ?? '', scope.userId);
 }
 
-export async function officerMemberDetails(companyId: string, userId: string) {
+export const officerMemberDetails = cache(
+  async (companyId: string, userId: string) => {
   const [row] = await db()
     .select({
       approvalLimit: companyMembers.approvalLimit,
@@ -334,7 +371,7 @@ export async function officerMemberDetails(companyId: string, userId: string) {
       ),
     );
   return row ?? null;
-}
+});
 
 export function attachmentViewHref(
   reportId: string,

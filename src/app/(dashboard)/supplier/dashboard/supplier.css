@@ -604,6 +604,77 @@
   margin-bottom: 16px;
 }
 
+.supplier-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.supplier-grid-2:last-child {
+  margin-bottom: 0;
+}
+
+.desk .supplier-content .supplier-grid-2 > .panel {
+  margin-bottom: 0;
+}
+
+.supplier-card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.supplier-card-head svg {
+  color: #08a630;
+  flex: none;
+}
+
+.supplier-ringkasan-list {
+  display: grid;
+  gap: 10px;
+}
+
+.desk .supplier-ringkasan-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f7faf8;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.desk .supplier-ringkasan-item:hover {
+  border-color: #bfe8c7;
+  background: #edf9f0;
+  text-decoration: none;
+}
+
+.desk .supplier-ringkasan-item.warn {
+  background: #fbfcfd;
+}
+
+.desk .supplier-ringkasan-item.warn:hover {
+  border-color: #f6dfaf;
+  background: #fff9eb;
+}
+
+.supplier-ringkasan-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
 .desk .supplier-content th {
   background: #f2f7f4;
   color: var(--muted);
@@ -623,6 +694,9 @@
 @media (max-width: 1080px) {
   .supplier-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .supplier-grid-2 {
+    grid-template-columns: 1fr;
   }
 }
 

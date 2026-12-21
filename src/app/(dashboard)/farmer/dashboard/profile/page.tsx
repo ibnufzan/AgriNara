@@ -1,13 +1,26 @@
-import { farmerContext } from '@/features/farmer/data';
-import { records } from '@/server/repositories/contracts';
+import Link from 'next/link';
+import { Bell, ShieldCheck, UserRound } from 'lucide-react';
+import { farmerContext, farmerDashboardData } from '@/features/farmer/data';
 
-export default async function FarmerProfilePage() {
-  const { account, scope } = await farmerContext();
-  const contractList = await records(scope);
+type SettingsSection = 'profile' | 'security' | 'notifications';
+
+export default async function FarmerProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string }>;
+}) {
+  const { account, farmerProfile, scope } = await farmerContext();
+  const { contracts, unreadCount } = await farmerDashboardData(scope);
+
+  const rawSection = (await searchParams).section;
+  const activeSection: SettingsSection =
+    rawSection === 'security' || rawSection === 'notifications'
+      ? rawSection
+      : 'profile';
 
   const farms = Array.from(
     new Map(
-      contractList.map((row) => [
+      contracts.map((row) => [
         row.farmId,
         {
           id: row.farmId,
@@ -21,67 +34,207 @@ export default async function FarmerProfilePage() {
     ).values(),
   );
 
+  const initials = account.fullName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+  const root = '/farmer/dashboard/profile';
+
   return (
     <>
       <div className="title">
         <div>
-          <h1>Profil petani</h1>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Identitas akun dan daftar lahan kemitraan Anda.
+          <h1>Pengaturan</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Kelola informasi akun dan preferensi aplikasi AgriNara Anda.
           </p>
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,1fr)] lg:items-start">
-        <section className="panel">
-          <div className="flex flex-wrap items-center gap-3 border-b border-[#dfe7e1] pb-4">
-            <div>
-              <h2>{account.fullName}</h2>
-              <small>Petani mitra</small>
-            </div>
-            <span className="tag ACTIVE ml-auto">Aktif</span>
-          </div>
+      {/* 2-column settings shell matching Image 2 (#9) */}
+      <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+        <nav
+          aria-label="Menu pengaturan petani"
+          className="panel flex flex-col gap-1 !p-3 max-[760px]:!flex max-[760px]:!flex-col"
+        >
+          {[
+            ['profile', 'Profil Saya', UserRound],
+            ['security', 'Keamanan', ShieldCheck],
+            ['notifications', 'Notifikasi', Bell],
+          ].map(([key, label, Icon]) => {
+            const sectionKey = key as SettingsSection;
+            const isCurrent = activeSection === sectionKey;
+            const NavIcon = Icon as typeof UserRound;
+            return (
+              <Link
+                key={sectionKey}
+                href={
+                  sectionKey === 'profile'
+                    ? root
+                    : `${root}?section=${sectionKey}`
+                }
+                aria-current={isCurrent ? 'page' : undefined}
+                className={
+                  'flex min-h-[44px] items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-sm hover:no-underline ' +
+                  (isCurrent
+                    ? 'bg-[#def8e2] font-semibold text-[#08752a]'
+                    : 'font-medium text-[#3b4a58] hover:bg-[#edf9f0] hover:text-[#101719]')
+                }
+              >
+                <NavIcon size={18} aria-hidden="true" />
+                <span>{label as string}</span>
+              </Link>
+            );
+          })}
+        </nav>
 
-          <dl className="fields">
-            <div>
-              <dt>Email terdaftar</dt>
-              <dd>{account.email}</dd>
-            </div>
-            <div>
-              <dt>Nomor telepon</dt>
-              <dd>{account.phone ?? 'Belum dicatat'}</dd>
-            </div>
-          </dl>
+        <section className="panel space-y-5">
+          {activeSection === 'profile' && (
+            <>
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#dce5f0] pb-4">
+                <div>
+                  <h2>Profil Saya</h2>
+                  <small className="mt-0.5 block text-[#3b4a58]">
+                    Informasi identitas akun petani mitra dan daftar lahan Anda.
+                  </small>
+                </div>
+                <span className="inline-flex rounded-full bg-[#def8e2] px-3 py-1 text-xs font-semibold text-[#08752a]">
+                  Aktif
+                </span>
+              </div>
 
-          {farms.length > 0 && (
-            <div className="border-t border-[#dfe7e1] pt-4">
-              <h2 className="mb-2 text-base">Lahan terdaftar</h2>
-              <ul className="divide-y divide-[#dfe7e1]">
-                {farms.map((farm) => (
-                  <li key={farm.id} className="py-3 text-xs">
-                    <strong className="text-sm text-[#113e30]">
-                      {farm.name} ({farm.area} ha)
-                    </strong>
-                    <div className="mt-1 text-[#52685e]">{farm.address}</div>
-                    <div className="mt-1 text-[#52685e]">
-                      Mitra: {farm.company} · Petugas:{' '}
-                      {farm.officer ?? 'Belum ditugaskan'}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
+              <div className="grid gap-6 md:grid-cols-[120px_minmax(0,1fr)] md:items-start">
+                <div className="flex flex-col items-center gap-2 text-center">
+                  <div
+                    aria-hidden="true"
+                    className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-[#bfe8c7] bg-[#def8e2] text-2xl font-bold text-[#08752a]"
+                  >
+                    {initials || 'PT'}
+                  </div>
+                  <small className="text-xs text-[#3b4a58]">
+                    Petani Mitra
+                    {farmerProfile?.farmerCode
+                      ? ` · ${farmerProfile.farmerCode}`
+                      : ''}
+                  </small>
+                </div>
+
+                <dl className="space-y-3">
+                  <div className="grid gap-1.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:items-center">
+                    <dt className="text-xs font-semibold text-[#3b4a58] !mb-0">
+                      Nama Lengkap
+                    </dt>
+                    <dd className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-sm font-medium text-[#101719]">
+                      {account.fullName}
+                    </dd>
+                  </div>
+                  <div className="grid gap-1.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:items-center">
+                    <dt className="text-xs font-semibold text-[#3b4a58] !mb-0">
+                      Email Terdaftar
+                    </dt>
+                    <dd className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-sm font-medium text-[#101719]">
+                      {account.email}
+                    </dd>
+                  </div>
+                  <div className="grid gap-1.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:items-center">
+                    <dt className="text-xs font-semibold text-[#3b4a58] !mb-0">
+                      No. Telepon
+                    </dt>
+                    <dd className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-sm font-medium text-[#101719] tabular-nums">
+                      {account.phone ?? 'Belum dicatat'}
+                    </dd>
+                  </div>
+                  <div className="grid gap-1.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:items-center">
+                    <dt className="text-xs font-semibold text-[#3b4a58] !mb-0">
+                      Alamat
+                    </dt>
+                    <dd className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-sm font-medium text-[#101719]">
+                      {farmerProfile?.address ?? 'Belum dicatat'}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {farms.length > 0 && (
+                <div className="border-t border-[#dce5f0] pt-4">
+                  <h3 className="mb-2 text-sm font-semibold text-[#101719]">
+                    Lahan Kemitraan Terdaftar
+                  </h3>
+                  <ul className="divide-y divide-[#dce5f0]">
+                    {farms.map((farm) => (
+                      <li key={farm.id} className="py-3 text-xs">
+                        <strong className="text-sm text-[#101719]">
+                          {farm.name} ({farm.area} Ha)
+                        </strong>
+                        <div className="mt-0.5 text-[#3b4a58]">
+                          {farm.address}
+                        </div>
+                        <div className="mt-0.5 text-[#3b4a58]">
+                          Mitra: {farm.company} · Petugas:{' '}
+                          {farm.officer ?? 'Belum ditugaskan'}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <p className="border-t border-[#dce5f0] pt-3 text-xs text-[#3b4a58]">
+                Perubahan data profil secara mandiri akan diaktifkan setelah
+                endpoint backend <code>PATCH /api/v1/profile</code> tersedia.
+              </p>
+            </>
           )}
-        </section>
 
-        <section className="panel">
-          <h2>Pengaturan akun</h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#52685e]">
-            Akun petani dibuat dan diundang oleh perusahaan mitra. Perubahan
-            data profil menunggu endpoint backend{' '}
-            <code>PATCH /api/v1/profile</code>. Untuk mengganti kata sandi,
-            gunakan halaman Lupa kata sandi dari menu masuk.
-          </p>
+          {activeSection === 'security' && (
+            <>
+              <div className="border-b border-[#dce5f0] pb-4">
+                <h2>Keamanan Akun</h2>
+                <small className="mt-0.5 block text-[#3b4a58]">
+                  Kelola akses masuk dan pemulihan kata sandi akun petani Anda.
+                </small>
+              </div>
+              <p className="text-sm leading-relaxed text-[#3b4a58]">
+                Akun Anda masuk menggunakan email{' '}
+                <strong className="text-[#101719]">{account.email}</strong>{' '}
+                melalui autentikasi Supabase. Untuk mengganti kata sandi,
+                gunakan tautan pemulihan kata sandi di bawah ini.
+              </p>
+              <Link
+                href="/forgot-password"
+                className="secondary min-h-[44px] hover:no-underline"
+              >
+                Atur ulang kata sandi
+              </Link>
+            </>
+          )}
+
+          {activeSection === 'notifications' && (
+            <>
+              <div className="border-b border-[#dce5f0] pb-4">
+                <h2>Preferensi Notifikasi</h2>
+                <small className="mt-0.5 block text-[#3b4a58]">
+                  Notifikasi kontrak baru, hasil verifikasi laporan, dan voucher
+                  pengambilan barang dikirim otomatis ke kotak masuk Anda.
+                </small>
+              </div>
+              <p className="text-sm text-[#3b4a58]">
+                Saat ini terdapat{' '}
+                <strong className="text-[#101719] tabular-nums">
+                  {unreadCount}
+                </strong>{' '}
+                notifikasi yang belum dibaca.
+              </p>
+              <Link
+                href="/farmer/dashboard/notifications"
+                className="primary min-h-[44px] hover:no-underline"
+              >
+                Buka kotak masuk notifikasi
+              </Link>
+            </>
+          )}
         </section>
       </div>
     </>

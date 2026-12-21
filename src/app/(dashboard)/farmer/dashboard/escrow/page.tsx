@@ -1,159 +1,198 @@
-import { Info } from 'lucide-react';
+import { CheckCircle2, Info, Wallet } from 'lucide-react';
 import { dateLabel, money } from '@/features/contracts/model';
 import { farmerContext, farmerDashboardData } from '@/features/farmer/data';
 
 const kindLabel: Record<string, string> = {
-  ALLOCATE: 'Alokasi',
-  ALLOCATION: 'Alokasi',
+  ALLOCATE: 'Dialokasikan',
+  ALLOCATION: 'Dialokasikan',
   RESERVE: 'Dicadangkan',
   RELEASE: 'Dilepaskan',
   DISBURSE: 'Tersalurkan',
   RETURN: 'Dikembalikan',
 };
 
+const kindBadgeClass: Record<string, string> = {
+  ALLOCATE: 'bg-[#def8e2] text-[#08752a]',
+  ALLOCATION: 'bg-[#def8e2] text-[#08752a]',
+  RESERVE: 'bg-[#fff1d4] text-[#8a5300]',
+  RELEASE: 'bg-[#eef2f7] text-[#3b4a58]',
+  DISBURSE: 'bg-[#def8e2] text-[#08752a]',
+  RETURN: 'bg-[#eef2f7] text-[#3b4a58]',
+};
+
 export default async function FarmerEscrowPage() {
   const { scope } = await farmerContext();
-  const { escrowRows, ledgerRows, escrowTotals } =
+  const { escrowRows, ledgerRows, trades, escrowTotals } =
     await farmerDashboardData(scope);
-
-  const balances = [
-    ['Tersedia', escrowTotals.available, '#c9f68a'],
-    ['Dicadangkan', escrowTotals.reserved, '#ffd283'],
-    ['Tersalurkan', escrowTotals.disbursed, '#81d5c6'],
-    ['Dikembalikan', escrowTotals.returned, '#c2cad2'],
-  ] as const;
 
   const contractByAccount = new Map(
     escrowRows.map((row) => [row.account.id, row.contractNumber]),
   );
 
+  const orderLabelById = new Map<string, string>();
+  for (const row of trades) {
+    if (!row.order) continue;
+    const summary = row.request.items
+      .map((item) => `${item.name ?? 'Produk'} (${item.quantity} ${item.unit ?? ''})`)
+      .join(', ');
+    orderLabelById.set(row.order.id, summary || `Pesanan ${row.supplier}`);
+  }
+
   return (
     <>
       <div className="title">
         <div>
-          <h1>Modal kemitraan (virtual)</h1>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Rincian alokasi, pencadangan, dan penggunaan modal virtual pada
-            kontrak Anda.
+          <h1>Modal Kemitraan</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Informasi alokasi dan penggunaan modal virtual dari perusahaan mitra
+            AgriNara.
           </p>
         </div>
       </div>
 
-      <section className="funds">
-        <div className="flex items-center justify-between gap-2">
-          <h2>Total alokasi modal virtual</h2>
-          <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
-            Simulasi Escrow
+      {/* 3 tonal KPI cards matching Image 2 (#5) + company.css palette */}
+      <section
+        className="mb-4 grid gap-3 sm:grid-cols-3"
+        aria-label="Ringkasan saldo modal virtual"
+      >
+        <div className="farmer-metric tone-green">
+          <span className="farmer-metric-icon" aria-hidden="true">
+            <Wallet size={22} />
+          </span>
+          <div className="farmer-metric-copy">
+            <span>Total Modal</span>
+            <strong className="tabular-nums">
+              {money(escrowTotals.allocated)}
+            </strong>
+          </div>
+          <span className="farmer-metric-foliage" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
           </span>
         </div>
-        <strong className="tabular-nums">
-          {money(escrowTotals.allocated)}
-        </strong>
-        <div className="track" aria-hidden="true">
-          {balances.map(([name, value, color]) => (
-            <span
-              key={name}
-              style={{
-                background: color,
-                flexGrow: value > 0n ? Number(value) : 0,
-              }}
-            />
-          ))}
+
+        <div className="farmer-metric tone-blue">
+          <span className="farmer-metric-icon" aria-hidden="true">
+            <CheckCircle2 size={22} />
+          </span>
+          <div className="farmer-metric-copy">
+            <span>Tersalurkan</span>
+            <strong className="tabular-nums">
+              {money(escrowTotals.disbursed)}
+            </strong>
+          </div>
+          <span className="farmer-metric-foliage" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
         </div>
-        <div className="balances">
-          {balances.map(([name, value, color]) => (
-            <div key={name}>
-              <span>
-                <i style={{ background: color }} />
-                {name}
-              </span>
-              <b className="tabular-nums">{money(value)}</b>
-            </div>
-          ))}
+
+        <div className="farmer-metric tone-amber">
+          <span className="farmer-metric-icon" aria-hidden="true">
+            <Wallet size={22} />
+          </span>
+          <div className="farmer-metric-copy">
+            <span>Sisa Modal Tersedia</span>
+            <strong className="tabular-nums">
+              {money(escrowTotals.available)}
+            </strong>
+            <small className="mt-0.5 block text-xs text-[#3b4a58] tabular-nums">
+              Dicadangkan: {money(escrowTotals.reserved)}
+            </small>
+          </div>
+          <span className="farmer-metric-foliage" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
         </div>
       </section>
 
       <div
-        className="mb-5 flex items-start gap-2.5 rounded-2xl border
-          border-[#f5dfa6] bg-[#fffaf0] p-4 text-xs text-[#815007]"
+        role="note"
+        className="mb-4 flex items-start gap-2.5 rounded-2xl border border-[#d6ecdc] bg-[#edf9f0] p-4 text-xs text-[#101719]"
       >
-        <Info size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
+        <Info
+          size={17}
+          aria-hidden="true"
+          className="mt-0.5 shrink-0 text-[#08a630]"
+        />
         <p>
-          <strong>Tidak ada penarikan tunai.</strong> Seluruh saldo merupakan
-          simulasi modal virtual untuk pengadaan sarana produksi pertanian
-          melalui voucher resmi di kios mitra.
+          <strong>Simulasi modal virtual (tanpa penarikan tunai).</strong> Saldo
+          digunakan khusus untuk pengadaan sarana produksi melalui voucher resmi
+          di kios mitra.
         </p>
       </div>
 
       <section className="panel">
-        <h2>Rincian per kontrak</h2>
-        {!escrowRows.length ? (
-          <p className="hint">
-            Rekening virtual dibuat otomatis saat kontrak kemitraan diaktifkan
-            oleh perusahaan.
-          </p>
-        ) : (
-          <ul className="mt-3 divide-y divide-[#dfe7e1]">
-            {escrowRows.map(({ account, contractNumber }) => (
-              <li key={account.id} className="py-4 first:pt-1 last:pb-1">
-                <div className="pair">
-                  <strong>{contractNumber}</strong>
-                  <span className="text-xs text-[#52685e]">
-                    {account.closedAt ? 'Ditutup' : 'Aktif'}
-                  </span>
-                </div>
-                <dl className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-                  <div>
-                    <dt>Alokasi</dt>
-                    <dd className="tabular-nums">{money(account.total)}</dd>
-                  </div>
-                  <div>
-                    <dt>Tersedia</dt>
-                    <dd className="tabular-nums">{money(account.available)}</dd>
-                  </div>
-                  <div>
-                    <dt>Dicadangkan</dt>
-                    <dd className="tabular-nums">{money(account.reserved)}</dd>
-                  </div>
-                  <div>
-                    <dt>Tersalurkan</dt>
-                    <dd className="tabular-nums">{money(account.disbursed)}</dd>
-                  </div>
-                </dl>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="panel">
-        <h2>Riwayat mutasi modal</h2>
+        <h2 className="mb-3">Rincian Penyaluran Modal</h2>
         {!ledgerRows.length ? (
-          <p className="hint">Belum ada mutasi saldo virtual.</p>
+          <div className="empty">
+            <p className="font-medium text-[#101719]">
+              Belum ada mutasi penyaluran modal.
+            </p>
+            <small className="text-[#3b4a58]">
+              Alokasi awal, pencadangan pengadaan, dan penyaluran selesai akan
+              tercatat otomatis di tabel ini.
+            </small>
+          </div>
         ) : (
-          <ul className="mt-3 divide-y divide-[#dfe7e1]">
-            {ledgerRows.map(({ entry, accountId }) => (
-              <li
-                key={entry.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-3.5 first:pt-1 last:pb-1"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-full bg-[#eef1f3] px-2.5 py-0.5 text-xs font-medium text-[#52685e]">
-                      {kindLabel[entry.kind] ?? entry.kind}
-                    </span>
-                    <strong className="text-[#113e30]">
-                      {contractByAccount.get(accountId) ?? 'Kontrak'}
-                    </strong>
-                  </div>
-                  <small className="mt-1 break-all">
-                    {dateLabel(entry.createdAt)} · {entry.reference}
-                  </small>
-                </div>
-                <strong className="tabular-nums">{money(entry.amount)}</strong>
-              </li>
-            ))}
-          </ul>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Uraian</th>
+                  <th className="text-right">Jumlah</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ledgerRows.map(({ entry, accountId }) => {
+                  const orderId = entry.reference.includes(':')
+                    ? entry.reference.split(':')[1]
+                    : '';
+                  const contractNo =
+                    contractByAccount.get(accountId) ?? 'Kontrak';
+                  const description =
+                    (orderId && orderLabelById.get(orderId)) ||
+                    `${kindLabel[entry.kind] ?? entry.kind} modal · ${contractNo}`;
+                  const badgeCls =
+                    kindBadgeClass[entry.kind] ??
+                    'bg-[#eef2f7] text-[#3b4a58]';
+
+                  return (
+                    <tr key={entry.id}>
+                      <td className="text-[#3b4a58]">
+                        {dateLabel(entry.createdAt)}
+                      </td>
+                      <td>
+                        <div className="font-semibold text-[#101719]">
+                          {description}
+                        </div>
+                        <small className="text-[#3b4a58]">{contractNo}</small>
+                      </td>
+                      <td className="text-right font-semibold text-[#101719] tabular-nums">
+                        {money(entry.amount)}
+                      </td>
+                      <td>
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeCls}`}
+                        >
+                          {kindLabel[entry.kind] ?? entry.kind}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </>

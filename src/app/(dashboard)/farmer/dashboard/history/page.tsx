@@ -1,14 +1,23 @@
 import Link from 'next/link';
-import { dateLabel, money } from '@/features/contracts/model';
+import {
+  ClipboardList,
+  FileText,
+  History,
+  Ticket,
+  Wallet,
+} from 'lucide-react';
+import { dateLabel, money, statusNames } from '@/features/contracts/model';
 import { farmerContext, farmerDashboardData } from '@/features/farmer/data';
 import {
   ReportStatusBadge,
   TradeStatusBadge,
 } from '@/features/officer/badges';
 
+type HistoryFilter = 'ALL' | 'CONTRACT' | 'MODAL' | 'VOUCHER' | 'REPORT';
+
 type HistoryEntry = {
   id: string;
-  type: 'REPORT' | 'VOUCHER' | 'MODAL';
+  type: Exclude<HistoryFilter, 'ALL'>;
   title: string;
   detail: string;
   badgeStatus?: string;
@@ -21,13 +30,16 @@ export default async function FarmerHistoryPage({
   searchParams: Promise<{ type?: string }>;
 }) {
   const { scope } = await farmerContext();
-  const rawType = (await searchParams).type;
-  const filter =
-    rawType === 'REPORT' || rawType === 'VOUCHER' || rawType === 'MODAL'
+  const rawType = (await searchParams).type?.toUpperCase();
+  const filter: HistoryFilter =
+    rawType === 'CONTRACT' ||
+    rawType === 'MODAL' ||
+    rawType === 'VOUCHER' ||
+    rawType === 'REPORT'
       ? rawType
       : 'ALL';
 
-  const { reports, trades, escrowRows, ledgerRows } =
+  const { contracts, reports, trades, escrowRows, ledgerRows } =
     await farmerDashboardData(scope);
 
   const contractByAccount = new Map(
@@ -35,122 +47,155 @@ export default async function FarmerHistoryPage({
   );
 
   const entries: HistoryEntry[] = [
-    ...reports.map(({ report, farm, number }) => ({
-      id: 'rep-' + report.id,
-      type: 'REPORT' as const,
-      title: `Laporan ${report.stage}`,
-      detail: `${number} · ${farm}`,
-      badgeStatus: report.status,
-      createdAt: report.createdAt,
+    ...contracts.map((c) => ({
+      id: 'ctr-' + c.id,
+      type: 'CONTRACT' as const,
+      title: `Kontrak kemitraan ${c.number} (${statusNames[c.status]})`,
+      detail: `${c.company} · ${c.crop} (${c.farm})`,
+      createdAt: c.updatedAt,
+    })),
+    ...ledgerRows.map(({ entry, accountId }) => ({
+      id: 'ldg-' + entry.id,
+      type: 'MODAL' as const,
+      title: `Penyaluran / mutasi modal ${entry.kind} (${money(entry.amount)})`,
+      detail: contractByAccount.get(accountId) ?? entry.reference,
+      createdAt: entry.createdAt,
     })),
     ...trades
       .filter(({ order }) => Boolean(order))
       .map(({ request, order, supplier, number }) => ({
         id: 'ord-' + order!.id,
         type: 'VOUCHER' as const,
-        title: `Pesanan ${supplier} (${money(request.total)})`,
+        title: `Voucher & pesanan ${supplier} (${money(request.total)})`,
         detail: number,
         badgeStatus: order!.status,
         createdAt: order!.updatedAt,
       })),
-    ...ledgerRows.map(({ entry, accountId }) => ({
-      id: 'ldg-' + entry.id,
-      type: 'MODAL' as const,
-      title: `Mutasi ${entry.kind} · ${money(entry.amount)}`,
-      detail: contractByAccount.get(accountId) ?? entry.reference,
-      createdAt: entry.createdAt,
+    ...reports.map(({ report, farm, number }) => ({
+      id: 'rep-' + report.id,
+      type: 'REPORT' as const,
+      title: `Laporan budidaya ${report.stage}`,
+      detail: `${number} · ${farm}`,
+      badgeStatus: report.status,
+      createdAt: report.createdAt,
     })),
   ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   const filtered =
     filter === 'ALL' ? entries : entries.filter((e) => e.type === filter);
+
   const root = '/farmer/dashboard/history';
+
+  const iconByType = {
+    CONTRACT: FileText,
+    MODAL: Wallet,
+    VOUCHER: Ticket,
+    REPORT: ClipboardList,
+  };
 
   return (
     <>
       <div className="title">
         <div>
-          <h1>Riwayat aktivitas</h1>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Rekap laporan kebun, pengambilan voucher, dan mutasi modal virtual.
+          <h1>Riwayat</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Riwayat seluruh aktivitas kemitraan Anda di AgriNara.
           </p>
         </div>
       </div>
 
       <section className="panel">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dce5f0] pb-4">
           <div
-            className="inline-flex flex-wrap gap-1 rounded-xl border border-[#dfe7e1] bg-[#f5f8f5] p-1"
+            className="flex flex-wrap gap-2"
             role="tablist"
             aria-label="Filter riwayat aktivitas"
           >
             {[
               ['ALL', 'Semua'],
-              ['REPORT', 'Laporan'],
-              ['VOUCHER', 'Voucher'],
+              ['CONTRACT', 'Kontrak'],
               ['MODAL', 'Modal'],
-            ].map(([value, label]) => (
-              <Link
-                key={value}
-                role="tab"
-                aria-selected={filter === value}
-                href={value === 'ALL' ? root : `${root}?type=${value}`}
-                className={
-                  'inline-flex min-h-[40px] items-center whitespace-nowrap rounded-[10px] px-3.5 py-1.5 text-xs font-semibold hover:no-underline ' +
-                  (filter === value
-                    ? 'bg-white text-[#113e30]'
-                    : 'text-[#52685e] hover:text-[#113e30]')
-                }
-              >
-                {label}
-              </Link>
-            ))}
+              ['VOUCHER', 'Voucher'],
+              ['REPORT', 'Laporan'],
+            ].map(([value, label]) => {
+              const isSelected = filter === value;
+              return (
+                <Link
+                  key={value}
+                  role="tab"
+                  aria-selected={isSelected}
+                  href={value === 'ALL' ? root : `${root}?type=${value}`}
+                  className={
+                    'inline-flex min-h-[40px] items-center rounded-full border px-4 py-1.5 text-xs font-semibold hover:no-underline ' +
+                    (isSelected
+                      ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
+                      : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
+                  }
+                >
+                  {label}
+                </Link>
+              );
+            })}
           </div>
-          <small className="tabular-nums">
-            {filtered.length} aktivitas tercatat
+          <small className="text-[#3b4a58] tabular-nums">
+            {filtered.length} aktivitas
           </small>
         </div>
 
         {!filtered.length ? (
           <div className="empty">
-            <p className="font-medium text-[#113e30]">
+            <History size={28} aria-hidden="true" className="text-[#08a630]" />
+            <p className="font-medium text-[#101719]">
               Belum ada aktivitas untuk filter ini.
             </p>
-            <p className="text-xs text-[#52685e]">
-              Seluruh perubahan laporan, voucher, dan saldo virtual akan
-              tercatat otomatis di sini.
-            </p>
+            <small className="text-[#3b4a58]">
+              Seluruh perubahan kontrak, modal, voucher, dan laporan budidaya
+              akan tercatat otomatis di sini.
+            </small>
           </div>
         ) : (
-          <ul className="mt-4 divide-y divide-[#dfe7e1]">
-            {filtered.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-wrap items-start justify-between gap-2 py-3.5 first:pt-2 last:pb-1"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
+          <ol className="relative ml-3 mt-5 space-y-3 border-l-2 border-[#d6ecdc] pl-6">
+            {filtered.map((item) => {
+              const Icon = iconByType[item.type];
+              return (
+                <li
+                  key={item.id}
+                  className="relative flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-4 py-3"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[33px] top-4 h-3 w-3 rounded-full border-2 border-[#28a141] bg-white"
+                  />
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#def8e2] text-[#0a9b26]">
+                      <Icon size={17} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <small className="font-semibold text-[#08752a]">
+                          {dateLabel(item.createdAt)}
+                        </small>
+                        <strong className="text-sm text-[#101719]">
+                          {item.title}
+                        </strong>
+                      </div>
+                      <small className="mt-0.5 block text-[#3b4a58]">
+                        {item.detail}
+                      </small>
+                    </div>
+                  </div>
+                  <div className="shrink-0">
                     {item.type === 'REPORT' && item.badgeStatus && (
                       <ReportStatusBadge status={item.badgeStatus} />
                     )}
                     {item.type === 'VOUCHER' && item.badgeStatus && (
                       <TradeStatusBadge status={item.badgeStatus} />
                     )}
-                    {item.type === 'MODAL' && (
-                      <span className="inline-flex items-center rounded-full bg-[#eef1f3] px-2.5 py-0.5 text-xs font-medium text-[#52685e]">
-                        Modal
-                      </span>
-                    )}
-                    <strong className="text-[#113e30]">{item.title}</strong>
                   </div>
-                  <small className="mt-1">{item.detail}</small>
-                </div>
-                <small className="whitespace-nowrap">
-                  {dateLabel(item.createdAt)}
-                </small>
-              </li>
-            ))}
-          </ul>
+                </li>
+              );
+            })}
+          </ol>
         )}
       </section>
     </>

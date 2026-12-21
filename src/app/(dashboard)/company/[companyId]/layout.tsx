@@ -1,5 +1,12 @@
 import Link from 'next/link';
-import { Bell, Building2, CalendarDays, ChevronDown, LogOut } from 'lucide-react';
+import {
+  Bell,
+  Building2,
+  CalendarDays,
+  ChevronDown,
+  LogOut,
+  Settings,
+} from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
 import { CompanyNavigation } from '@/features/company/navigation';
 import { CompanySearch } from '@/features/company/search';
@@ -21,12 +28,18 @@ export default async function Layout({
   const unread = await unreadNotifications(company.userId, companyId);
   const today = new Date();
   const date = new Intl.DateTimeFormat('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
     timeZone: 'Asia/Jakarta',
   }).format(today);
+
   return (
     <div className="company-shell">
-      <a className="company-skip" href="#konten-perusahaan">Lewati navigasi</a>
+      <a className="company-skip" href="#konten-perusahaan">
+        Lewati navigasi
+      </a>
       <Suspense>
         <CompanyNavigation root={root} company={company.companyName} />
       </Suspense>
@@ -34,32 +47,61 @@ export default async function Layout({
         <header className="company-top">
           <details className="company-account">
             <summary className="company-select">
-              <Building2 size={23} aria-hidden />
-              <span>{company.companyName}</span>
-              <ChevronDown size={17} aria-hidden />
+              <Building2
+                size={20}
+                aria-hidden="true"
+                className="text-[#1a2b34]"
+              />
+              <span className="truncate">{company.companyName}</span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="text-[#3b4a58]"
+              />
             </summary>
             <div>
               <Link href="/workspace">Ruang kerja</Link>
-              <Link href={root + '/partners?view=settings'}>Profil perusahaan</Link>
+              <Link href={root + '/partners?view=settings'}>
+                <Settings size={15} aria-hidden="true" />
+                Profil perusahaan
+              </Link>
               <form action={logout}>
-                <button type="submit"><LogOut size={16} aria-hidden /> Keluar</button>
+                <button type="submit">
+                  <LogOut size={15} aria-hidden="true" />
+                  Keluar
+                </button>
               </form>
             </div>
           </details>
+
           <CompanySearch action={root + '/contracts'} />
-          <Link
-            href={root + '/notifications'}
-            className="company-bell"
-            aria-label={unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}
-          >
-            <Bell size={22} aria-hidden />
-            {unread > 0 && <i aria-hidden />}
-          </Link>
-          <time className="company-date" dateTime={today.toISOString()}>
-            <CalendarDays size={19} aria-hidden />{date}
-          </time>
+
+          <div className="company-top-right">
+            <Link
+              href={root + '/notifications'}
+              className="company-bell"
+              aria-label={
+                unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'
+              }
+            >
+              <Bell size={20} aria-hidden="true" />
+              {unread > 0 && <i aria-hidden="true" />}
+            </Link>
+
+            <span className="company-top-divider" aria-hidden="true" />
+
+            <time className="company-date" dateTime={today.toISOString()}>
+              <CalendarDays size={17} aria-hidden="true" />
+              <span>{date}</span>
+            </time>
+          </div>
         </header>
-        <div className="content company-content" id="konten-perusahaan" tabIndex={-1}>
+
+        <div
+          className="content company-content"
+          id="konten-perusahaan"
+          tabIndex={-1}
+        >
           {children}
         </div>
       </div>

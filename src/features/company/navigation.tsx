@@ -26,7 +26,7 @@ const groups = [
     ['Laporan', '/reports', BarChart3],
   ]],
   ['', [
-    ['Bantuan', '/faq', CircleHelp],
+    ['Bantuan', '/help', CircleHelp],
     ['Pengaturan', '/partners?view=settings', Settings],
   ]],
 ] as const;
@@ -81,7 +81,7 @@ export function CompanyNavigation({
               return (
                 <Link
                   key={target}
-                  href={target === '/faq' ? target : root + target}
+                  href={root + target}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setOpen(false)}
                 >

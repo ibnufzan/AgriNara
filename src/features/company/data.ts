@@ -1,9 +1,22 @@
 import 'server-only';
 
-import { sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { overview, type Scope } from '@/server/repositories/contracts';
+import { accounts, contracts, farms, ledger } from '@/db/schema/contracts';
+import {
+  companySuppliers,
+  farmers,
+  suppliers,
+  users,
+} from '@/db/schema/identity';
+import {
+  farmReports,
+  orders,
+  procurement,
+  productStock,
+} from '@/db/schema/operations';
 import { listAgentRuns } from '@/server/agent/state-manager';
+import { overview, type Scope } from '@/server/repositories/contracts';
 import { listNotifications } from '@/server/services/notifications';
 import { tradeRows } from '@/server/services/procurement';
 
@@ -58,11 +71,17 @@ export async function companyDashboard(companyId: string, userId: string) {
           group by 1
         )
         select to_char(month, 'YYYY-MM') as month,
-          coalesce(reserved, 0)::text as reserved, coalesce(disbursed, 0)::text as disbursed
+          coalesce(reserved, 0)::text as reserved,
+          coalesce(disbursed, 0)::text as disbursed
         from months left join totals using (month)
         order by months.month
       `),
-      db().execute<{ id: string; name: string; latitude: string; longitude: string }>(sql`
+      db().execute<{
+        id: string;
+        name: string;
+        latitude: string;
+        longitude: string;
+      }>(sql`
         select id, name, latitude, longitude from farms
         where company_id = ${companyId} and status = 'active'
         order by name, id limit 4
@@ -72,4 +91,395 @@ export async function companyDashboard(companyId: string, userId: string) {
       listNotifications(userId, companyId),
     ]);
   return { ...summary, stages, capital, parcels, runs, trade, inbox };
+}
+
+export async function companyContractCounts(companyId: string) {
+  const rows = await db()
+    .select({
+      status: contracts.status,
+      total: sql<number>`count(*)::integer`,
+    })
+    .from(contracts)
+    .where(eq(contracts.companyId, companyId))
+    .groupBy(contracts.status);
+
+  const byStatus: Record<string, number> = {};
+  let total = 0;
+  for (const row of rows) {
+    byStatus[row.status] = row.total;
+    total += row.total;
+  }
+  return {
+    total,
+    active: byStatus.ACTIVE ?? 0,
+    pending: (byStatus.PENDING_ACCEPTANCE ?? 0) + (byStatus.ACCEPTED ?? 0),
+    completed: byStatus.COMPLETED ?? 0,
+    draft: byStatus.DRAFT ?? 0,
+    byStatus,
+  };
+}
+
+export async function companyPartnerMetrics(companyId: string) {
+  const [farmerCrops, supplierStock, supplierRequests] = await Promise.all([
+    db()
+      .select({
+        farmerId: contracts.farmerId,
+        crop: contracts.crop,
+      })
+      .from(contracts)
+      .where(eq(contracts.companyId, companyId)),
+    db()
+      .select({
+        supplierId: companySuppliers.supplierId,
+        totalProducts: sql<number>`count(${productStock.id})::integer`,
+        lowStock: sql<number>`count(*) filter (where ${productStock.available} <= 10)::integer`,
+      })
+      .from(companySuppliers)
+      .leftJoin(
+        productStock,
+        eq(productStock.supplierId, companySuppliers.supplierId),
+      )
+      .where(eq(companySuppliers.companyId, companyId))
+      .groupBy(companySuppliers.supplierId),
+    db()
+      .select({
+        supplierId: procurement.supplierId,
+        openRequests: sql<number>`count(*)::integer`,
+      })
+      .from(procurement)
+      .innerJoin(contracts, eq(contracts.id, procurement.contractId))
+      .leftJoin(orders, eq(orders.requestId, procurement.id))
+      .where(
+        and(
+          eq(contracts.companyId, companyId),
+          sql`coalesce(${orders.status}::text, ${procurement.status}::text) in (
+            'PENDING_APPROVAL', 'APPROVED', 'CREATED', 'CONFIRMED', 'PREPARING', 'READY'
+          )`,
+        ),
+      )
+      .groupBy(procurement.supplierId),
+  ]);
+
+  const cropsByFarmer = new Map<string, string[]>();
+  for (const row of farmerCrops) {
+    const existing = cropsByFarmer.get(row.farmerId) ?? [];
+    if (!existing.includes(row.crop)) {
+      existing.push(row.crop);
+      cropsByFarmer.set(row.farmerId, existing);
+    }
+  }
+
+  const stockBySupplier = new Map(
+    supplierStock.map((row) => [
+      row.supplierId,
+      { totalProducts: row.totalProducts, lowStock: row.lowStock },
+    ]),
+  );
+
+  const requestsBySupplier = new Map(
+    supplierRequests.map((row) => [row.supplierId, row.openRequests]),
+  );
+
+  const totalLowStock = supplierStock.reduce(
+    (sum, row) => sum + row.lowStock,
+    0,
+  );
+  const totalOpenRequests = supplierRequests.reduce(
+    (sum, row) => sum + row.openRequests,
+    0,
+  );
+
+  return {
+    cropsByFarmer,
+    stockBySupplier,
+    requestsBySupplier,
+    totalLowStock,
+    totalOpenRequests,
+  };
+}
+
+export async function companyMonitoringData(companyId: string) {
+  const rows = await db().execute<{
+    farmId: string;
+    farmName: string;
+    address: string;
+    area: string;
+    latitude: string;
+    longitude: string;
+    farmerName: string;
+    contractId: string | null;
+    contractNumber: string | null;
+    crop: string | null;
+    stage: string | null;
+    risk: string | null;
+    reportStatus: string | null;
+    reportDate: string | null;
+  }>(sql`
+    select
+      f.id as "farmId",
+      f.name as "farmName",
+      f.address as "address",
+      f.area_hectare::text as "area",
+      f.latitude::text as "latitude",
+      f.longitude::text as "longitude",
+      u.full_name as "farmerName",
+      latest_contract.id as "contractId",
+      latest_contract.contract_number as "contractNumber",
+      latest_contract.crop_type as "crop",
+      latest_report.stage as "stage",
+      latest_report.risk as "risk",
+      latest_report.status::text as "reportStatus",
+      latest_report.created_at::text as "reportDate"
+    from farms f
+    join company_farmers cf
+      on cf.company_id = f.company_id and cf.farmer_id = f.farmer_id
+    join farmers fr on fr.id = f.farmer_id
+    join users u on u.id = fr.user_id
+    left join lateral (
+      select c.id, c.contract_number, c.crop_type
+      from contracts c
+      where c.company_id = f.company_id and c.farm_id = f.id
+      order by (c.status = 'ACTIVE') desc, c.updated_at desc
+      limit 1
+    ) latest_contract on true
+    left join lateral (
+      select r.stage, r.risk, r.status, r.created_at
+      from farm_reports r
+      join contracts c on c.id = r.contract_id
+      where c.company_id = f.company_id and c.farm_id = f.id
+      order by (r.status = 'VERIFIED') desc, r.created_at desc
+      limit 1
+    ) latest_report on true
+    where f.company_id = ${companyId} and f.status = 'active'
+    order by f.name asc
+  `);
+
+  return Array.from(rows);
+}
+
+export async function companyEscrowData(
+  companyId: string,
+  selectedAccountId?: string,
+) {
+  const [accountRows, recentTransactions] = await Promise.all([
+    db()
+      .select({
+        account: accounts,
+        contract: contracts.number,
+        contractId: contracts.id,
+        crop: contracts.crop,
+        farmer: users.fullName,
+      })
+      .from(accounts)
+      .innerJoin(contracts, eq(contracts.id, accounts.contractId))
+      .innerJoin(farmers, eq(farmers.id, contracts.farmerId))
+      .innerJoin(users, eq(users.id, farmers.userId))
+      .where(eq(contracts.companyId, companyId))
+      .orderBy(desc(accounts.createdAt)),
+    db()
+      .select({
+        id: ledger.id,
+        kind: ledger.kind,
+        amount: ledger.amount,
+        reference: ledger.reference,
+        createdAt: ledger.createdAt,
+        contractNumber: contracts.number,
+        accountId: accounts.id,
+      })
+      .from(ledger)
+      .innerJoin(accounts, eq(accounts.id, ledger.accountId))
+      .innerJoin(contracts, eq(contracts.id, accounts.contractId))
+      .where(eq(contracts.companyId, companyId))
+      .orderBy(desc(ledger.createdAt))
+      .limit(12),
+  ]);
+
+  const selected = selectedAccountId
+    ? accountRows.find(({ account }) => account.id === selectedAccountId)
+    : undefined;
+
+  const selectedEvents = selected
+    ? await db()
+        .select()
+        .from(ledger)
+        .where(eq(ledger.accountId, selected.account.id))
+        .orderBy(desc(ledger.createdAt))
+        .limit(100)
+    : [];
+
+  return { accountRows, recentTransactions, selected, selectedEvents };
+}
+
+export async function companyAiCenterData(companyId: string) {
+  const [runs, activeContracts] = await Promise.all([
+    companyAgentRuns(companyId, 60),
+    db()
+      .select({
+        id: contracts.id,
+        number: contracts.number,
+        crop: contracts.crop,
+        farmName: farms.name,
+        farmerName: users.fullName,
+      })
+      .from(contracts)
+      .innerJoin(farms, eq(farms.id, contracts.farmId))
+      .innerJoin(farmers, eq(farmers.id, contracts.farmerId))
+      .innerJoin(users, eq(users.id, farmers.userId))
+      .where(
+        and(eq(contracts.companyId, companyId), eq(contracts.status, 'ACTIVE')),
+      )
+      .orderBy(desc(contracts.updatedAt))
+      .limit(50),
+  ]);
+
+  const contractIds = Array.from(
+    new Set((runs ?? []).map((run) => run.contractId)),
+  );
+  const contractLookup = contractIds.length
+    ? await db()
+        .select({
+          id: contracts.id,
+          number: contracts.number,
+          crop: contracts.crop,
+          farmName: farms.name,
+          farmerName: users.fullName,
+        })
+        .from(contracts)
+        .innerJoin(farms, eq(farms.id, contracts.farmId))
+        .innerJoin(farmers, eq(farmers.id, contracts.farmerId))
+        .innerJoin(users, eq(users.id, farmers.userId))
+        .where(inArray(contracts.id, contractIds))
+    : [];
+
+  const contractMap = new Map(contractLookup.map((item) => [item.id, item]));
+
+  const dayFormatter = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Jakarta',
+  });
+  const labelFormatter = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Jakarta',
+  });
+
+  const now = new Date();
+  const trendMap = new Map<string, { label: string; count: number }>();
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const day = new Date(now.getTime() - offset * 86400000);
+    const key = dayFormatter.format(day);
+    trendMap.set(key, { label: labelFormatter.format(day), count: 0 });
+  }
+
+  for (const run of runs ?? []) {
+    const key = dayFormatter.format(run.createdAt);
+    const bucket = trendMap.get(key);
+    if (bucket) bucket.count += 1;
+  }
+
+  const enrichedRuns = (runs ?? []).map((run) => {
+    const meta = contractMap.get(run.contractId);
+    return {
+      id: run.id,
+      contractId: run.contractId,
+      contractNumber: meta?.number ?? 'Kontrak',
+      crop: meta?.crop ?? 'Budidaya',
+      farmName: meta?.farmName ?? 'Lahan mitra',
+      farmerName: meta?.farmerName ?? 'Petani',
+      triggerType: run.triggerType,
+      modelName: run.modelName,
+      status: run.status,
+      resultSummary: run.resultSummary,
+      errorMessage: run.errorMessage,
+      createdAt: run.createdAt.toISOString(),
+      completedAt: run.completedAt ? run.completedAt.toISOString() : null,
+    };
+  });
+
+  const total = enrichedRuns.length;
+  const recommendations = enrichedRuns.filter((run) =>
+    ['WAITING_APPROVAL', 'PLANNING', 'REVISION_REQUIRED', 'APPROVED'].includes(
+      run.status,
+    ),
+  ).length;
+  const automated = enrichedRuns.filter(
+    (run) => run.triggerType !== 'MANUAL_RUN',
+  ).length;
+  const succeeded = enrichedRuns.filter((run) =>
+    ['COMPLETED', 'APPROVED', 'WAITING_APPROVAL', 'WAITING_SUPPLIER'].includes(
+      run.status,
+    ),
+  ).length;
+
+  return {
+    schemaReady: runs !== null,
+    runs: enrichedRuns,
+    trend: Array.from(trendMap.values()),
+    stats: {
+      total,
+      recommendations,
+      automated,
+      succeeded,
+      successRate: total ? Math.round((succeeded / total) * 100) : 0,
+    },
+    activeContracts,
+  };
+}
+
+export async function companyReportCounts(companyId: string) {
+  const [counts, aiRuns] = await Promise.all([
+    db().execute<{
+      contracts: number;
+      reports: number;
+      escrow: number;
+      procurements: number;
+      officers: number;
+      farmers: number;
+    }>(sql`
+      select
+        (select count(*)::integer from contracts where company_id = ${companyId}) as contracts,
+        (select count(*)::integer from farm_reports r join contracts c on c.id = r.contract_id where c.company_id = ${companyId}) as reports,
+        (select count(*)::integer from escrow_accounts a join contracts c on c.id = a.contract_id where c.company_id = ${companyId}) as escrow,
+        (select count(*)::integer from procurement_requests p join contracts c on c.id = p.contract_id where c.company_id = ${companyId}) as procurements,
+        (select count(*)::integer from company_members where company_id = ${companyId} and role = 'FIELD_OFFICER') as officers,
+        (select count(*)::integer from company_farmers where company_id = ${companyId}) as farmers
+    `),
+    companyAgentRuns(companyId, 100),
+  ]);
+
+  return {
+    ...(counts[0] ?? {
+      contracts: 0,
+      reports: 0,
+      escrow: 0,
+      procurements: 0,
+      officers: 0,
+      farmers: 0,
+    }),
+    agentRuns: aiRuns?.length ?? 0,
+  };
+}
+
+export async function companySupplierDirectory(companyId: string) {
+  return db()
+    .select({
+      id: companySuppliers.id,
+      supplierId: suppliers.id,
+      name: suppliers.name,
+      address: suppliers.address,
+      phone: suppliers.phone,
+      status: companySuppliers.partnershipStatus,
+    })
+    .from(companySuppliers)
+    .innerJoin(suppliers, eq(suppliers.id, companySuppliers.supplierId))
+    .where(eq(companySuppliers.companyId, companyId))
+    .orderBy(suppliers.name);
+}
+
+export async function companyFarmReportsCount(companyId: string) {
+  const [row] = await db()
+    .select({ total: sql<number>`count(*)::integer` })
+    .from(farmReports)
+    .innerJoin(contracts, eq(contracts.id, farmReports.contractId))
+    .where(eq(contracts.companyId, companyId));
+  return row?.total ?? 0;
 }

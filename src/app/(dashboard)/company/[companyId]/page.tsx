@@ -1,45 +1,99 @@
 import Link from 'next/link';
 import {
-  Activity, ArrowRight, BarChart3, ChevronRight, Coins,
-  FileText, HardHat, Leaf, LockKeyhole, MapPin, Package, Receipt,
-  Sparkles, Store, UsersRound, Wallet, type LucideIcon,
+  Activity,
+  ArrowRight,
+  BarChart3,
+  ChevronRight,
+  Coins,
+  FileText,
+  HardHat,
+  Leaf,
+  LockKeyhole,
+  MapPin,
+  Maximize2,
+  Package,
+  Receipt,
+  Sparkles,
+  Store,
+  UsersRound,
+  Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { companyDashboard } from '@/features/company/data';
-import { actionNames, dateLabel, money, type Action } from '@/features/contracts/model';
+import {
+  actionNames,
+  dateLabel,
+  money,
+  type Action,
+} from '@/features/contracts/model';
 import { requireCompany } from '@/server/auth/route-access';
 
-const stageColors = ['#279653', '#edbd38', '#4499d8', '#a8bbae'];
-const months = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'Asia/Jakarta' });
-const time = new Intl.DateTimeFormat('id-ID', {
-  hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta',
+const stageColors = ['#229648', '#f4b429', '#2589d8', '#c3ced9'];
+const months = new Intl.DateTimeFormat('id-ID', {
+  month: 'short',
+  timeZone: 'Asia/Jakarta',
 });
-const orderStatus: Record<string, string> = {
-  PENDING_APPROVAL: 'Menunggu persetujuan',
-  REVISION_REQUESTED: 'Perlu revisi',
-  APPROVED: 'Disetujui',
-  CREATED: 'Dipesan',
-  CONFIRMED: 'Dikonfirmasi',
-  PREPARING: 'Disiapkan',
-  READY: 'Siap diambil',
-  HANDED_OVER: 'Diserahkan',
+const timeFmt = new Intl.DateTimeFormat('id-ID', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
+
+const orderStatus: Record<string, { label: string; tone: string }> = {
+  PENDING_APPROVAL: { label: 'Menunggu Persetujuan', tone: 'amber' },
+  REVISION_REQUESTED: { label: 'Perlu Revisi', tone: 'amber' },
+  APPROVED: { label: 'Disetujui', tone: 'blue' },
+  CREATED: { label: 'Diproses Kios', tone: 'blue' },
+  CONFIRMED: { label: 'Diproses Kios', tone: 'blue' },
+  PREPARING: { label: 'Disiapkan Kios', tone: 'blue' },
+  READY: { label: 'Siap Diambil', tone: 'green' },
+  HANDED_OVER: { label: 'Diserahkan', tone: 'green' },
+};
+
+const aiStatusBadge: Record<string, { label: string; tone: string }> = {
+  WAITING_APPROVAL: { label: 'Perlu Persetujuan', tone: 'amber' },
+  REVISION_REQUIRED: { label: 'Perlu Revisi', tone: 'amber' },
+  PLANNING: { label: 'Disarankan', tone: 'blue' },
+  ANALYZING: { label: 'Dianalisis', tone: 'blue' },
+  WAITING_VERIFICATION: { label: 'Verifikasi', tone: 'blue' },
+  FAILED: { label: 'Peringatan', tone: 'red' },
+  REJECTED: { label: 'Ditolak', tone: 'red' },
+  COMPLETED: { label: 'Selesai', tone: 'green' },
+  APPROVED: { label: 'Disetujui', tone: 'green' },
 };
 
 function Card({
-  icon: Icon, title, subtitle, children, accent = false, id,
+  icon: Icon,
+  title,
+  subtitle,
+  action,
+  children,
+  accent = false,
+  id,
 }: {
   icon: LucideIcon;
   title: string;
   subtitle: string;
+  action?: ReactNode;
   children: ReactNode;
   accent?: boolean;
   id?: string;
 }) {
   return (
-    <section className={`company-card${accent ? ' company-card-accent' : ''}`} id={id}>
+    <section
+      className={`company-card company-overview-card${accent ? ' company-card-accent' : ''}`}
+      id={id}
+    >
       <div className="company-card-heading">
-        <Icon size={25} aria-hidden />
-        <div><h2>{title}</h2><p>{subtitle}</p></div>
+        <div className="company-card-heading-left">
+          <Icon size={22} aria-hidden="true" />
+          <div className="min-w-0">
+            <h2>{title}</h2>
+            <p>{subtitle}</p>
+          </div>
+        </div>
+        {action}
       </div>
       {children}
     </section>
@@ -48,7 +102,10 @@ function Card({
 
 function More({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="company-more">{children}<ArrowRight size={16} aria-hidden /></Link>
+    <Link href={href} className="company-more company-more-center">
+      {children}
+      <ArrowRight size={15} aria-hidden="true" />
+    </Link>
   );
 }
 
@@ -60,76 +117,214 @@ export default async function Dashboard({
   const { companyId } = await params;
   const { userId } = await requireCompany(companyId, 'COMPANY_ADMIN');
   const dashboard = await companyDashboard(companyId, userId);
-  const { stats, stages, capital, parcels, runs, trade, inbox, events } = dashboard;
+  const { stats, stages, capital, parcels, runs, trade, inbox, events } =
+    dashboard;
+
   const root = '/company/' + companyId;
   const operations = root + '/operations?view=procurement';
+
   const metrics = [
-    ['Kontrak Aktif', FileText, stats.active, 'green', '/contracts?status=ACTIVE'],
-    ['Petani Mitra', UsersRound, stats.farmers, 'blue', '/partners?view=farmers'],
-    ['Petugas Lapangan', HardHat, stats.officers, 'amber', '/partners?view=officers'],
-    ['Kios Mitra', Store, stats.suppliers, 'violet', '/partners?view=suppliers'],
-    ['Total Modal Virtual', Coins, money(stats.allocated), 'green', '/escrow'],
-    ['Modal Tersedia', Wallet, money(stats.available), 'green', '/escrow'],
-    ['Dicadangkan', LockKeyhole, money(stats.reserved), 'amber', '/escrow'],
-    ['Tersalurkan', Receipt, money(stats.disbursed), 'blue', '/escrow'],
+    {
+      label: 'Kontrak Aktif',
+      icon: FileText,
+      value: stats.active,
+      tone: 'green',
+      href: '/contracts?status=ACTIVE',
+      isCount: true,
+    },
+    {
+      label: 'Petani Mitra',
+      icon: UsersRound,
+      value: stats.farmers,
+      tone: 'blue',
+      href: '/partners?view=farmers',
+      isCount: true,
+    },
+    {
+      label: 'Petugas Lapangan',
+      icon: HardHat,
+      value: stats.officers,
+      tone: 'amber',
+      href: '/partners?view=officers',
+      isCount: true,
+    },
+    {
+      label: 'Kios Mitra',
+      icon: Store,
+      value: stats.suppliers,
+      tone: 'violet',
+      href: '/partners?view=suppliers',
+      isCount: true,
+    },
+    {
+      label: 'Total Modal Virtual',
+      icon: Coins,
+      value: money(stats.allocated),
+      tone: 'green',
+      href: '/escrow',
+      isCount: false,
+    },
+    {
+      label: 'Modal Tersedia',
+      icon: Wallet,
+      value: money(stats.available),
+      tone: 'green',
+      href: '/escrow',
+      isCount: false,
+    },
+    {
+      label: 'Dicadangkan',
+      icon: LockKeyhole,
+      value: money(stats.reserved),
+      tone: 'amber',
+      href: '/escrow',
+      isCount: false,
+    },
+    {
+      label: 'Tersalurkan',
+      icon: Receipt,
+      value: money(stats.disbursed),
+      tone: 'blue',
+      href: '/escrow',
+      isCount: false,
+    },
   ] as const;
+
   const count = stages.reduce((total, item) => total + item.total, 0);
-  const chartStages = stages.length > 4
-    ? [...stages.slice(0, 3), {
-        stage: 'Lainnya', total: stages.slice(3).reduce((n, row) => n + row.total, 0),
-      }]
-    : stages;
+  const chartStages =
+    stages.length > 4
+      ? [
+          ...stages.slice(0, 3),
+          {
+            stage: 'Lainnya',
+            total: stages.slice(3).reduce((n, row) => n + row.total, 0),
+          },
+        ]
+      : stages;
   let offset = 0;
   const segments = chartStages.map((item, index) => {
     const start = offset;
-    offset += item.total / count * 100;
+    offset += (item.total / Math.max(1, count)) * 100;
     return `${stageColors[index]} ${start}% ${offset}%`;
   });
-  const peak = Math.max(...capital.map((row) => Number(row.reserved) + Number(row.disbursed)));
+
+  const peak = Math.max(
+    0,
+    ...capital.map((row) => Number(row.reserved) + Number(row.disbursed)),
+  );
   const scale = Math.max(1, Math.ceil(peak / 4));
-  const height = (amount: string) => `${Number(amount) / (scale * 4) * 100}%`;
-  const activeTrade = trade.filter(({ request, order }) =>
-    Object.hasOwn(orderStatus, order?.status ?? request.status),
-  ).slice(0, 3);
+  const barHeight = (amount: string) =>
+    `${(Number(amount) / (scale * 4)) * 100}%`;
+
+  const activeTrade = trade
+    .filter(({ request, order }) =>
+      Object.hasOwn(orderStatus, order?.status ?? request.status),
+    )
+    .slice(0, 3);
+
+  const lats = parcels.map((f) => Number(f.latitude));
+  const lngs = parcels.map((f) => Number(f.longitude));
+  const minLat = lats.length ? Math.min(...lats) : 0;
+  const maxLat = lats.length ? Math.max(...lats) : 0;
+  const minLng = lngs.length ? Math.min(...lngs) : 0;
+  const maxLng = lngs.length ? Math.max(...lngs) : 0;
+
+  function pinStyle(
+    farm: { latitude: string; longitude: string },
+    index: number,
+  ) {
+    const lat = Number(farm.latitude);
+    const lng = Number(farm.longitude);
+    const left =
+      maxLng > minLng
+        ? 18 + ((lng - minLng) / (maxLng - minLng)) * 60
+        : 24 + ((index * 24) % 52);
+    const top =
+      maxLat > minLat
+        ? 76 - ((lat - minLat) / (maxLat - minLat)) * 52
+        : 28 + ((index * 22) % 44);
+    return { left: `${left}%`, top: `${top}%` };
+  }
+
+  const aiSubtitle = runs?.length
+    ? `${runs.length} rekomendasi & analisis terbaru untuk ditinjau.`
+    : 'Rekomendasi dan hasil analisis Agentic AI.';
+
   return (
     <>
       <div className="company-welcome">
         <div>
-          <h1>Selamat Datang, Tim AgriNara! <span aria-hidden="true">👋</span></h1>
+          <h1>
+            Selamat Datang, Tim AgriNara! <span aria-hidden="true">👋</span>
+          </h1>
           <p>
-            Pantau pelaksanaan kemitraan, perkembangan budidaya, dan
-            rekomendasi AI dalam satu dashboard.
+            Pantau pelaksanaan kemitraan, perkembangan budidaya, dan rekomendasi
+            AI dalam satu dashboard.
           </p>
         </div>
       </div>
+
+      {/* 8 KPI Cards (4x2 grid) matching reference */}
       <section className="company-metrics" aria-label="Ringkasan perusahaan">
-        {metrics.map(([label, Icon, value, tone, url], index) => (
+        {metrics.map(({ label, icon: Icon, value, tone, href, isCount }) => (
           <Link
             key={label}
-            className={`company-metric tone-${tone}${index < 4 ? ' company-metric-count' : ''}`}
-            href={root + url}
+            className={`company-metric tone-${tone}${isCount ? ' company-metric-count' : ' company-metric-money'}`}
+            href={root + href}
           >
-            <span className="company-metric-icon"><Icon size={28} aria-hidden /></span>
-            <span className="company-metric-copy"><span>{label}</span><strong>{value}</strong></span>
-            {index < 4 && <span className="company-metric-foliage" aria-hidden>
-              <i /><i /><i /><i />
-            </span>}
+            <span className="company-metric-icon">
+              <Icon size={isCount ? 25 : 22} aria-hidden="true" />
+            </span>
+            <span className="company-metric-copy">
+              <span>{label}</span>
+              <strong>{value}</strong>
+            </span>
+            {isCount && (
+              <span className="company-metric-foliage" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
           </Link>
         ))}
       </section>
+
+      {/* 6 Analytical & Operational Widgets (3x2 grid) matching reference */}
       <div className="company-widgets">
-        <Card icon={Leaf} title="Perkembangan Budidaya" subtitle="Fase lahan dari laporan terverifikasi">
+        {/* 1. Perkembangan Budidaya */}
+        <Card
+          icon={Leaf}
+          title="Perkembangan Budidaya"
+          subtitle="Status lahan petani mitra berdasarkan fase budidaya."
+        >
           <div className="company-stage">
-            <div className="company-donut"
-              style={count ? { background: `conic-gradient(${segments.join(', ')})` } : undefined}>
-              <div><b>{count}</b><span>Lahan</span></div>
+            <div
+              className="company-donut"
+              style={
+                count
+                  ? { background: `conic-gradient(${segments.join(', ')})` }
+                  : undefined
+              }
+            >
+              <div>
+                <b>{count}</b>
+                <span>Lahan</span>
+              </div>
             </div>
             {count ? (
               <ul className="company-stage-legend">
                 {chartStages.map(({ stage, total }, i) => (
                   <li key={stage}>
-                    <i style={{ background: stageColors[i] }} aria-hidden />
-                    <span>{stage}</span><strong>{total} ({Math.round(total / count * 100)}%)</strong>
+                    <i
+                      style={{ background: stageColors[i] }}
+                      aria-hidden="true"
+                    />
+                    <span>{stage}</span>
+                    <strong>
+                      {total} lahan ({Math.round((total / count) * 100)}%)
+                    </strong>
                   </li>
                 ))}
               </ul>
@@ -141,107 +336,266 @@ export default async function Dashboard({
             )}
           </div>
         </Card>
-        <Card icon={BarChart3} title="Tren Penggunaan Modal" subtitle="Reservasi dan penyaluran per bulan">
+
+        {/* 2. Tren Penggunaan Modal */}
+        <Card
+          icon={BarChart3}
+          title="Tren Penggunaan Modal"
+          subtitle="Realisasi penggunaan modal kemitraan."
+        >
           <div className="company-chart">
-            <div className="company-axis" aria-hidden>
+            <div className="company-axis" aria-hidden="true">
               {[4, 3, 2, 1, 0].map((n) => (
-                <span key={n}>{peak ? Intl.NumberFormat('id-ID', {
-                  notation: 'compact', maximumFractionDigits: 1,
-                }).format(scale * n) : n === 0 ? '0' : '—'}</span>
+                <span key={n}>
+                  {peak
+                    ? Intl.NumberFormat('id-ID', {
+                        notation: 'compact',
+                        maximumFractionDigits: 1,
+                      }).format(scale * n)
+                    : n === 0
+                      ? '0'
+                      : '—'}
+                </span>
               ))}
             </div>
             <div className="company-chart-plot">
               {capital.map((row) => {
-                const month = months.format(new Date(row.month + '-01T00:00:00+07:00'));
+                const month = months.format(
+                  new Date(row.month + '-01T00:00:00+07:00'),
+                );
                 const description = `${month}, dicadangkan ${money(row.reserved)}, tersalurkan ${money(row.disbursed)}`;
                 return (
-                  <div key={row.month} className="company-chart-column" title={description}>
+                  <div
+                    key={row.month}
+                    className="company-chart-column"
+                    title={description}
+                  >
                     <span className="sr-only">{description}</span>
-                    <div className="company-chart-stack" aria-hidden>
-                      <i style={{ height: height(row.disbursed) }} />
-                      <i style={{ height: height(row.reserved) }} />
+                    <div className="company-chart-stack" aria-hidden="true">
+                      <i style={{ height: barHeight(row.disbursed) }} />
+                      <i style={{ height: barHeight(row.reserved) }} />
                     </div>
-                    <span aria-hidden>{month}</span>
+                    <span aria-hidden="true" className="text-[#3b4a58]">
+                      {month}
+                    </span>
                   </div>
                 );
               })}
             </div>
           </div>
-          <div className="company-chart-legend"><span>Tersalurkan</span><span>Dicadangkan</span></div>
+          <div className="company-chart-legend">
+            <span>Tersalurkan</span>
+            <span>Dicadangkan</span>
+          </div>
         </Card>
-        <Card icon={Sparkles} title="Insight AI AgriNara" subtitle="Rekomendasi dan riwayat analisis" accent>
+
+        {/* 3. Insight AI AgriNara */}
+        <Card
+          icon={Sparkles}
+          title="Insight AI AgriNara"
+          subtitle={aiSubtitle}
+          accent
+        >
           {runs?.length ? (
-            <ul className="company-recap-list">
-              {runs.map((run) => (
-                <li key={run.id}>
-                  <Link href={root + '/activity#run-' + run.id}>
-                    <Sparkles size={19} aria-hidden />
-                    <span>{run.resultSummary || 'Analisis budidaya'}<small>{dateLabel(run.createdAt)}</small></span>
-                    <ChevronRight size={16} aria-hidden />
-                  </Link>
-                </li>
-              ))}
+            <ul className="company-ai-pills">
+              {runs.map((run) => {
+                const badge = aiStatusBadge[run.status] ?? {
+                  label: 'Tinjau',
+                  tone: 'blue',
+                };
+                return (
+                  <li key={run.id}>
+                    <Link href={root + '/activity?run=' + run.id}>
+                      <span className="company-ai-pill-icon" aria-hidden="true">
+                        <Leaf size={16} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <strong className="line-clamp-1 block text-xs font-bold text-[#101719]">
+                          {run.resultSummary || 'Analisis budidaya'}
+                        </strong>
+                        <small className="block text-[11px] text-[#3b4a58]">
+                          {dateLabel(run.createdAt)}
+                        </small>
+                      </span>
+                      <span
+                        className={`company-status company-status-${badge.tone} shrink-0`}
+                      >
+                        {badge.label}
+                      </span>
+                      <ChevronRight
+                        size={15}
+                        aria-hidden="true"
+                        className="shrink-0 text-[#3b4a58]"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <div className="company-insight-empty">
-              <Sparkles size={24} aria-hidden />
-              <strong>{runs ? 'Belum ada aktivitas AI' : 'Riwayat AI belum tersedia'}</strong>
-              <p>Hasil analisis perusahaan akan muncul di sini.</p>
+              <Sparkles size={22} aria-hidden="true" />
+              <strong>
+                {runs ? 'Belum ada aktivitas AI' : 'Riwayat AI belum tersedia'}
+              </strong>
+              <p>Hasil analisis dan rekomendasi AI akan muncul di sini.</p>
             </div>
           )}
           <More href={root + '/activity'}>Lihat Semua Rekomendasi</More>
         </Card>
-        <Card icon={MapPin} title="Peta Lahan Kemitraan" subtitle="Lokasi lahan petani mitra">
-          <div className="company-map">
+
+        {/* 4. Peta Lahan Kemitraan */}
+        <Card
+          icon={MapPin}
+          title="Peta Lahan Kemitraan"
+          subtitle="Sebaran lahan petani mitra."
+        >
+          <div className="company-map-card">
             {parcels.length ? (
-              <ul>
-                {parcels.map((farm) => (
-                  <li key={farm.id}>
-                    <a href={`https://www.openstreetmap.org/?mlat=${farm.latitude}&mlon=${farm.longitude}#map=15/${farm.latitude}/${farm.longitude}`}>
-                      <MapPin size={16} aria-hidden />{farm.name}<ArrowRight size={15} aria-hidden />
-                    </a>
-                  </li>
+              <>
+                {parcels.map((farm, index) => (
+                  <Link
+                    key={farm.id}
+                    href={`${root}/operations?view=monitoring&farm=${farm.id}`}
+                    style={pinStyle(farm, index)}
+                    title={farm.name}
+                    aria-label={`Buka monitoring ${farm.name}`}
+                    className="company-map-pin"
+                  >
+                    <Leaf size={14} aria-hidden="true" />
+                  </Link>
                 ))}
-              </ul>
+                <Link
+                  href={`${root}/operations?view=monitoring`}
+                  aria-label="Perluas peta lahan kemitraan"
+                  className="company-map-expand"
+                >
+                  <Maximize2 size={15} aria-hidden="true" />
+                </Link>
+                <div className="company-map-footer">
+                  <span className="tabular-nums">
+                    {parcels.length} lahan aktif
+                  </span>
+                  <Link href={`${root}/operations?view=monitoring`}>
+                    Buka Monitoring
+                  </Link>
+                </div>
+              </>
             ) : (
-              <div><MapPin size={27} aria-hidden /><strong>Belum ada lokasi lahan</strong></div>
+              <div className="company-map-empty">
+                <MapPin size={24} aria-hidden="true" />
+                <strong>Belum ada lokasi lahan</strong>
+                <Link href={root + '/partners?view=farmers'}>
+                  Tambah lahan mitra
+                </Link>
+              </div>
             )}
-            <span className="company-photo-caption">Foto ilustrasi</span>
           </div>
         </Card>
-        <Card icon={Package} title="Pengadaan Aktif" subtitle="Status pengadaan kebutuhan budidaya">
-          <ul className="company-recap-list">
-            {activeTrade.map(({ request, order, supplier }) => (
-              <li key={request.id}>
-                <Link href={operations + '#pengadaan-' + request.id}>
-                  <Package size={20} aria-hidden />
-                  <span>{request.items[0]?.name ?? 'Pengadaan budidaya'}<small>{supplier}</small></span>
-                  <b className="company-status">{orderStatus[order?.status ?? request.status]}</b>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {!activeTrade.length && <p className="company-card-empty">Belum ada pengadaan yang sedang berjalan.</p>}
-          <More href={operations}>Lihat Pengadaan</More>
+
+        {/* 5. Pengadaan Aktif */}
+        <Card
+          icon={Package}
+          title="Pengadaan Aktif"
+          subtitle="Status proses pengadaan kebutuhan pertanian."
+          action={
+            <Link href={operations} className="company-chip-link">
+              Lihat Semua
+            </Link>
+          }
+        >
+          {activeTrade.length ? (
+            <ul className="company-procurement-rows">
+              {activeTrade.map(({ request, order, supplier }) => {
+                const badge = orderStatus[order?.status ?? request.status];
+                const first = request.items[0];
+                return (
+                  <li key={request.id}>
+                    <Link href={operations + '#pengadaan-' + request.id}>
+                      <span
+                        className="company-procurement-icon"
+                        aria-hidden="true"
+                      >
+                        <Package size={17} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <strong className="line-clamp-1 block text-xs font-bold text-[#101719]">
+                          {first?.name ?? 'Pengadaan budidaya'}
+                        </strong>
+                        <small className="block truncate text-[11px] text-[#3b4a58]">
+                          {supplier}
+                          {first ? ` · ${first.quantity} ${first.unit ?? ''}` : ''}
+                        </small>
+                      </span>
+                      <span
+                        className={`company-status company-status-${badge.tone} shrink-0`}
+                      >
+                        {badge.label}
+                      </span>
+                      <ChevronRight
+                        size={15}
+                        aria-hidden="true"
+                        className="shrink-0 text-[#3b4a58]"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="company-card-empty">
+              Belum ada pengadaan yang sedang berjalan.
+            </p>
+          )}
         </Card>
-        <Card icon={Activity} title="Aktivitas Terbaru" subtitle="Pembaruan penting dari ruang kerja" id="aktivitas">
+
+        {/* 6. Aktivitas Terbaru */}
+        <Card
+          icon={Activity}
+          title="Aktivitas Terbaru"
+          subtitle="Riwayat aktivitas penting di sistem."
+          id="aktivitas"
+        >
           <ul className="company-timeline">
-            {inbox.length ? inbox.slice(0, 3).map((item) => (
-              <li key={item.id}>
-                <Link href={item.href}>
-                  <span>{item.title}</span><small>{time.format(item.createdAt)}</small>
-                </Link>
-              </li>
-            )) : events.slice(0, 3).map((item) => (
-              <li key={item.id + item.date.toISOString()}>
-                <Link href={root + '/contracts/' + item.id}>
-                  <span>{actionNames[item.action as Action] ?? item.action}<small>{item.number}</small></span>
-                  <small>{time.format(item.date)}</small>
-                </Link>
-              </li>
-            ))}
+            {inbox.length
+              ? inbox.slice(0, 3).map((item) => (
+                  <li key={item.id}>
+                    <Link href={item.href}>
+                      <span className="min-w-0">
+                        <strong className="line-clamp-1 block text-xs font-bold text-[#101719]">
+                          {item.title}
+                        </strong>
+                        <small className="block text-[11px] text-[#3b4a58]">
+                          {dateLabel(item.createdAt)}
+                        </small>
+                      </span>
+                      <time className="shrink-0 text-xs font-semibold text-[#3b4a58] tabular-nums">
+                        {timeFmt.format(item.createdAt)}
+                      </time>
+                    </Link>
+                  </li>
+                ))
+              : events.slice(0, 3).map((item) => (
+                  <li key={item.id + item.date.toISOString()}>
+                    <Link href={root + '/contracts/' + item.id}>
+                      <span className="min-w-0">
+                        <strong className="line-clamp-1 block text-xs font-bold text-[#101719]">
+                          {actionNames[item.action as Action] ?? item.action}
+                        </strong>
+                        <small className="block text-[11px] text-[#3b4a58]">
+                          {item.number} · {item.actor}
+                        </small>
+                      </span>
+                      <time className="shrink-0 text-xs font-semibold text-[#3b4a58] tabular-nums">
+                        {timeFmt.format(item.date)}
+                      </time>
+                    </Link>
+                  </li>
+                ))}
           </ul>
-          {!inbox.length && !events.length && <p className="company-card-empty">Belum ada aktivitas terbaru.</p>}
+          {!inbox.length && !events.length && (
+            <p className="company-card-empty">Belum ada aktivitas terbaru.</p>
+          )}
           <More href={root + '/notifications'}>Lihat Riwayat Aktivitas</More>
         </Card>
       </div>

@@ -28,11 +28,11 @@ export function CompanySearch({ action }: { action: string }) {
         name="q"
         type="search"
         maxLength={120}
-        aria-label="Cari kontrak, petani, atau lahan"
+        aria-label="Cari data, kontrak, petani, atau laporan"
         aria-keyshortcuts="Control+K Meta+K"
-        placeholder="Cari kontrak, petani, atau lahan..."
+        placeholder="Cari data, kontrak, petani, atau laporan..."
       />
-      <kbd aria-hidden>Ctrl K</kbd>
+      <kbd aria-hidden>⌘ K</kbd>
     </form>
   );
 }

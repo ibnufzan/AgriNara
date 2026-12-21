@@ -1,14 +1,18 @@
-import Link from 'next/link';
 import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
 import { audit } from '@/db/schema/operations';
-import { requireCompany } from '@/server/auth/route-access';
-import { partnerData } from '@/server/services/partners';
-import { fieldWeather } from '@/server/services/weather';
-import { ReportsPanel } from '@/features/operations/report-panel';
-import { TradePanel } from '@/features/operations/trade-panel';
+import { companyMonitoringData } from '@/features/company/data';
+import {
+  MonitoringView,
+  ProcurementView,
+  type ProcurementViewItem,
+} from '@/features/company/operations-client';
 import { dateLabel } from '@/features/contracts/model';
+import { ReportsPanel } from '@/features/operations/report-panel';
+import { requireCompany } from '@/server/auth/route-access';
+import { tradeRows } from '@/server/services/procurement';
+import { fieldWeather } from '@/server/services/weather';
 
 export default async function Operations({
   params,
@@ -22,72 +26,101 @@ export default async function Operations({
   const scope = { role: 'admin', companyId, userId } as const;
   const { view, farm: farmId } = await searchParams;
   const farm = z.uuid().safeParse(farmId);
-  const monitoring = view !== 'procurement';
-  const procurement = view !== 'monitoring';
-  const [{ parcels }, events, weather] = await Promise.all([
-    partnerData(companyId),
+
+  const isProcurement = view === 'procurement';
+  const isMonitoring = !isProcurement;
+
+  const [monitoringFarms, trades, events, weather] = await Promise.all([
+    isMonitoring ? companyMonitoringData(companyId) : Promise.resolve([]),
+    isProcurement ? tradeRows(scope) : Promise.resolve([]),
     db()
       .select()
       .from(audit)
       .where(eq(audit.companyId, companyId))
       .orderBy(desc(audit.createdAt))
-      .limit(20),
-    farm.success ? fieldWeather(companyId, farm.data) : null,
+      .limit(15),
+    isMonitoring && farm.success ? fieldWeather(companyId, farm.data) : null,
   ]);
+
+  if (isProcurement) {
+    const procurementItems: ProcurementViewItem[] = trades.map(
+      ({ request, order, number, supplier }) => ({
+        id: request.id,
+        contractId: request.contractId,
+        contractNumber: number,
+        supplier,
+        total: String(request.total),
+        rationale: request.rationale,
+        createdAtLabel: dateLabel(request.createdAt),
+        requestStatus: request.status,
+        orderId: order?.id ?? null,
+        orderStatus: order?.status ?? null,
+        items: request.items.map((item) => ({
+          productId: item.productId,
+          name: item.name ?? 'Sarana produksi',
+          quantity: item.quantity,
+          unit: item.unit ?? 'unit',
+          unitPrice: item.unitPrice,
+        })),
+      }),
+    );
+
+    return (
+      <>
+        <div className="title">
+          <div>
+            <h1>Pengadaan</h1>
+            <p>Kelola kebutuhan pertanian untuk petani mitra.</p>
+          </div>
+        </div>
+        <ProcurementView companyId={companyId} rows={procurementItems} />
+      </>
+    );
+  }
+
   return (
     <>
       <div className="title">
         <div>
-          <h1>{view === 'monitoring' ? 'Monitoring Budidaya' :
-            view === 'procurement' ? 'Pengadaan' : 'Monitoring dan Pengadaan'}</h1>
-          <p>{view === 'procurement' ? 'Pantau permintaan, persetujuan, dan pesanan.' :
-            'Pantau perkembangan budidaya, laporan, dan kondisi lahan petani.'}</p>
+          <h1>Monitoring Budidaya</h1>
+          <p>Pantau perkembangan budidaya dan kondisi lahan mitra.</p>
         </div>
       </div>
-      {monitoring && <section className="panel">
-        <h2>Cuaca kebun</h2>
-        <form className="filters">
-          {view === 'monitoring' && <input type="hidden" name="view" value={view} />}
-          <label>
-            Pilih lahan
-            <select name="farm" defaultValue={farm.data ?? ''} required>
-              <option value="">Pilih</option>
-              {parcels.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="secondary">Lihat cuaca</button>
-        </form>
-        {farm.success &&
-          (weather ? (
-            <p className="hint">
-              {weather.farm} · {weather.temperature_2m} °C · Kelembapan{' '}
-              {weather.relative_humidity_2m}% · Hujan {weather.precipitation} mm
-            </p>
-          ) : (
-            <p className="hint">Cuaca lahan belum bisa dimuat. Coba lagi.</p>
-          ))}
-        <Link className="text-link mt-3" href="https://open-meteo.com/">
-          Open-Meteo
-        </Link>
-      </section>}
-      {monitoring && <ReportsPanel scope={scope} />}
-      {procurement && <TradePanel scope={scope} />}
+
+      <MonitoringView
+        companyId={companyId}
+        farms={monitoringFarms}
+        selectedFarmId={farm.success ? farm.data : null}
+        weather={weather}
+      />
+
+      <ReportsPanel scope={scope} />
+
       <section className="panel">
-        <h2>Jejak audit</h2>
-        {events.length ? (
-          events.map((event) => (
-            <p className="pair" key={event.id}>
-              {event.action}
-              <span>{dateLabel(event.createdAt)}</span>
-            </p>
-          ))
-        ) : (
-          <p className="hint">Belum ada aktivitas operasional.</p>
-        )}
+        <details>
+          <summary className="cursor-pointer font-semibold text-[#101719]">
+            Jejak Audit Operasional ({events.length})
+          </summary>
+          {events.length ? (
+            <ul className="mt-3 divide-y divide-[#edf3ef] text-xs">
+              {events.map((event) => (
+                <li
+                  key={event.id}
+                  className="flex items-center justify-between gap-2 py-2.5"
+                >
+                  <code className="font-semibold text-[#08752a]">
+                    {event.action}
+                  </code>
+                  <span className="text-[#3b4a58]">
+                    {dateLabel(event.createdAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hint">Belum ada aktivitas operasional.</p>
+          )}
+        </details>
       </section>
     </>
   );

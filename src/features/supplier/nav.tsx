@@ -4,12 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Bell,
+  ChevronRight,
   ClipboardList,
-  LayoutGrid,
+  HelpCircle,
+  History,
+  Home,
+  Layers,
   Menu,
   Package,
-  Store,
+  Settings,
   TicketCheck,
   Wallet,
   X,
@@ -18,22 +21,22 @@ import {
 type NavItem = {
   href: string;
   label: string;
-  icon: typeof LayoutGrid;
+  icon: typeof Home;
   exact?: boolean;
   badge?: number;
   badgeAria?: string;
 };
 
 export function SupplierNav({
+  ownerName,
   pendingOrders,
   readyForHandover,
   lowStockCount,
-  unreadCount,
 }: {
+  ownerName: string;
   pendingOrders: number;
   readyForHandover: number;
   lowStockCount: number;
-  unreadCount: number;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -52,148 +55,117 @@ export function SupplierNav({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  const groups: Array<{ heading: string; items: NavItem[] }> = [
+  const items: NavItem[] = [
+    { href: root, label: 'Ringkasan', icon: Home, exact: true },
+    { href: root + '/catalog', label: 'Katalog Produk', icon: Package },
     {
-      heading: 'Operasional',
-      items: [
-        { href: root, label: 'Ringkasan', icon: LayoutGrid, exact: true },
-        {
-          href: root + '/orders',
-          label: 'Pesanan masuk',
-          icon: ClipboardList,
-          badge: pendingOrders,
-          badgeAria: 'pesanan aktif perlu diproses',
-        },
-        {
-          href: root + '/vouchers',
-          label: 'Validasi voucher',
-          icon: TicketCheck,
-          badge: readyForHandover,
-          badgeAria: 'pesanan siap diserahkan',
-        },
-        {
-          href: root + '/notifications',
-          label: 'Notifikasi',
-          icon: Bell,
-          badge: unreadCount,
-          badgeAria: 'notifikasi belum dibaca',
-        },
-      ],
+      href: root + '/inventory',
+      label: 'Persediaan',
+      icon: Layers,
+      badge: lowStockCount,
+      badgeAria: 'produk stok menipis atau habis',
     },
     {
-      heading: 'Kios dan keuangan',
-      items: [
-        {
-          href: root + '/inventory',
-          label: 'Katalog & stok',
-          icon: Package,
-          badge: lowStockCount,
-          badgeAria: 'produk stok menipis atau habis',
-        },
-        {
-          href: root + '/settlements',
-          label: 'Settlement virtual',
-          icon: Wallet,
-        },
-        {
-          href: root + '/profile',
-          label: 'Profil kios',
-          icon: Store,
-        },
-      ],
+      href: root + '/orders',
+      label: 'Pesanan',
+      icon: ClipboardList,
+      badge: pendingOrders,
+      badgeAria: 'pesanan aktif perlu diproses',
     },
+    {
+      href: root + '/vouchers',
+      label: 'Validasi Voucher',
+      icon: TicketCheck,
+      badge: readyForHandover,
+      badgeAria: 'pesanan siap diserahkan',
+    },
+    {
+      href: root + '/settlements',
+      label: 'Penyelesaian Pembayaran',
+      icon: Wallet,
+    },
+    { href: root + '/history', label: 'Riwayat', icon: History },
+    { href: root + '/help', label: 'Bantuan', icon: HelpCircle },
+    { href: root + '/profile', label: 'Pengaturan', icon: Settings },
   ];
 
-  const totalAttention =
-    pendingOrders + readyForHandover + lowStockCount + unreadCount;
+  const initials =
+    ownerName
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'KS';
 
   return (
-    <div>
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-expanded={open}
-        aria-controls="supplier-nav-list"
-        onClick={() => setOpen((prev) => !prev)}
-        className="flex min-h-[44px] w-full cursor-pointer items-center
-          justify-between rounded-[10px] border border-[#c6d6cc] bg-white px-3.5
-          py-2 text-sm font-semibold text-[#113e30] min-[1001px]:hidden
-          hover:bg-[#f5f8f5] active:bg-[#e9f4e8]"
-      >
-        <span className="flex items-center gap-2">
+    <aside className="supplier-sidebar" aria-label="Menu utama kios tani">
+      <div className="supplier-brand-row">
+        <Link href={root} className="supplier-brand">
+          <span className="supplier-brand-mark" aria-hidden="true" />
+          <span>AgriNara</span>
+        </Link>
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls="supplier-nav-list"
+          aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+          onClick={() => setOpen((prev) => !prev)}
+        >
           {open ? (
-            <X size={18} aria-hidden="true" />
+            <X size={22} aria-hidden="true" />
           ) : (
-            <Menu size={18} aria-hidden="true" />
+            <Menu size={22} aria-hidden="true" />
           )}
-          <span>Menu kios</span>
-        </span>
-        {totalAttention > 0 && (
-          <span
-            className="inline-flex h-5 min-w-[20px] items-center
-              justify-center rounded-full bg-[#fff1ca] px-1.5 text-xs
-              font-semibold text-[#815007] tabular-nums"
-          >
-            {totalAttention}
-          </span>
-        )}
-      </button>
+        </button>
+      </div>
 
       <nav
         id="supplier-nav-list"
-        aria-label="Navigasi kios"
-        className={
-          'mt-3 flex-col gap-5 overflow-visible whitespace-normal ' +
-          'max-[760px]:!flex max-[760px]:!flex-col ' +
-          'min-[1001px]:mt-0 min-[1001px]:flex ' +
-          (open ? 'flex' : 'hidden')
-        }
+        data-open={open ? 'true' : 'false'}
+        aria-label="Navigasi kios tani"
       >
-        {groups.map((group) => (
-          <div key={group.heading} className="space-y-1">
-            <div className="px-3 pb-1 text-xs font-medium text-[#52685e]">
-              {group.heading}
-            </div>
-            {group.items.map(
-              ({ href, label, icon: Icon, exact, badge, badgeAria }) => {
-                const active = exact
-                  ? pathname === href
-                  : pathname === href || pathname.startsWith(href + '/');
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active ? 'page' : undefined}
-                    className={
-                      'flex min-h-[44px] w-full cursor-pointer items-center ' +
-                      'gap-2.5 rounded-[10px] px-3 py-2.5 text-sm ' +
-                      'transition-colors hover:no-underline ' +
-                      (active
-                        ? 'border-l-[3px] border-[#15583c] bg-[#e9f4e8] pl-[9px] font-semibold text-[#113e30]'
-                        : 'border-l-[3px] border-transparent font-medium text-[#113e30] hover:bg-[#f1f7f1] active:bg-[#e9f4e8]')
-                    }
-                  >
-                    <Icon size={18} aria-hidden="true" className="shrink-0" />
-                    <span className="truncate">{label}</span>
-                    {typeof badge === 'number' && badge > 0 && (
-                      <span
-                        className="ml-auto inline-flex h-5 min-w-[20px]
-                          items-center justify-center rounded-full bg-[#fff1ca]
-                          px-1.5 text-xs font-semibold text-[#815007]
-                          tabular-nums"
-                        aria-label={`${badge} ${badgeAria ?? 'memerlukan perhatian'}`}
-                      >
-                        {badge}
-                      </span>
-                    )}
-                  </Link>
-                );
-              },
-            )}
-          </div>
-        ))}
+        {items.map(({ href, label, icon: Icon, exact, badge, badgeAria }) => {
+          const active = exact
+            ? pathname === href
+            : pathname === href || pathname.startsWith(href + '/');
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+              aria-current={active ? 'page' : undefined}
+            >
+              <Icon size={19} aria-hidden="true" />
+              <span className="truncate">{label}</span>
+              {typeof badge === 'number' && badge > 0 && (
+                <span
+                  className="supplier-nav-badge"
+                  aria-label={`${badge} ${badgeAria ?? 'memerlukan perhatian'}`}
+                >
+                  {badge}
+                </span>
+              )}
+            </Link>
+          );
+        })}
       </nav>
-    </div>
+
+      <div className="supplier-sidebar-scenery" aria-hidden="true" />
+
+      <Link
+        href={root + '/profile'}
+        className="supplier-sidebar-org"
+        onClick={() => setOpen(false)}
+      >
+        <span className="supplier-sidebar-org-icon" aria-hidden="true">
+          {initials}
+        </span>
+        <span className="supplier-sidebar-org-name">
+          <strong className="block truncate text-white">{ownerName}</strong>
+          <small className="block">Pemilik Kios</small>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Link>
+    </aside>
   );
 }

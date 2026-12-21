@@ -1,254 +1,211 @@
 import Link from 'next/link';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Search } from 'lucide-react';
 import { money } from '@/features/contracts/model';
-import {
-  OrderStageActions,
-  VoucherHandoverForm,
-} from '@/features/supplier/actions';
-import { OrderStatusBadge, dateTimeLabel } from '@/features/supplier/badges';
-import {
-  supplierContext,
-  supplierDashboardData,
-} from '@/features/supplier/data';
+import { OrderStageActions } from '@/features/supplier/actions';
+import { OrderStatusBadge } from '@/features/supplier/badges';
+import { supplierContext, supplierDashboardData } from '@/features/supplier/data';
 
-type FilterKey = 'ALL' | 'CREATED' | 'PROCESSING' | 'READY' | 'DONE' | 'CLOSED';
-
-function matchesFilter(status: string, filter: FilterKey): boolean {
-  if (filter === 'ALL') return true;
-  if (filter === 'CREATED') return status === 'CREATED';
-  if (filter === 'PROCESSING')
-    return status === 'CONFIRMED' || status === 'PREPARING';
-  if (filter === 'READY') return status === 'READY';
-  if (filter === 'DONE') return status === 'HANDED_OVER' || status === 'RECEIVED';
-  if (filter === 'CLOSED') return status === 'CANCELLED' || status === 'REJECTED';
-  return true;
-}
+type OrderFilter = 'ALL' | 'WAITING' | 'PROCESSING' | 'READY' | 'DONE';
 
 export default async function SupplierOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; q?: string }>;
 }) {
   const { scope } = await supplierContext();
   const { orders } = await supplierDashboardData(scope);
-  const rawStatus = (await searchParams).status?.toUpperCase() ?? 'ALL';
-  const validFilters: FilterKey[] = [
-    'ALL',
-    'CREATED',
-    'PROCESSING',
-    'READY',
-    'DONE',
-    'CLOSED',
-  ];
-  const activeFilter: FilterKey = validFilters.includes(rawStatus as FilterKey)
-    ? (rawStatus as FilterKey)
-    : 'ALL';
 
-  const tabs: Array<{ key: FilterKey; label: string; count: number }> = [
-    { key: 'ALL', label: 'Semua', count: orders.length },
-    {
-      key: 'CREATED',
-      label: 'Pesanan baru',
-      count: orders.filter((row) => matchesFilter(row.order.status, 'CREATED'))
-        .length,
-    },
-    {
-      key: 'PROCESSING',
-      label: 'Diproses',
-      count: orders.filter((row) =>
-        matchesFilter(row.order.status, 'PROCESSING'),
-      ).length,
-    },
-    {
-      key: 'READY',
-      label: 'Siap diambil',
-      count: orders.filter((row) => matchesFilter(row.order.status, 'READY'))
-        .length,
-    },
-    {
-      key: 'DONE',
-      label: 'Diserahkan / selesai',
-      count: orders.filter((row) => matchesFilter(row.order.status, 'DONE'))
-        .length,
-    },
-    {
-      key: 'CLOSED',
-      label: 'Dibatalkan / ditolak',
-      count: orders.filter((row) => matchesFilter(row.order.status, 'CLOSED'))
-        .length,
-    },
-  ];
+  const params = await searchParams;
+  const rawStatus = (params.status ?? 'ALL').toUpperCase();
+  const filter: OrderFilter =
+    rawStatus === 'WAITING' ||
+    rawStatus === 'PROCESSING' ||
+    rawStatus === 'READY' ||
+    rawStatus === 'DONE'
+      ? rawStatus
+      : 'ALL';
+  const query = (params.q ?? '').trim().toLowerCase();
 
-  const filtered = orders.filter((row) =>
-    matchesFilter(row.order.status, activeFilter),
-  );
+  const matchStatus = (status: string, f: OrderFilter) => {
+    if (f === 'WAITING') return status === 'CREATED';
+    if (f === 'PROCESSING')
+      return status === 'CONFIRMED' || status === 'PREPARING';
+    if (f === 'READY') return status === 'READY';
+    if (f === 'DONE') return status === 'HANDED_OVER' || status === 'RECEIVED';
+    return true;
+  };
+
+  const filtered = orders.filter((row) => {
+    if (!matchStatus(row.order.status, filter)) return false;
+    if (!query) return true;
+    const itemsText = row.request.items
+      .map((i) => i.name ?? '')
+      .join(' ')
+      .toLowerCase();
+    return (
+      row.number.toLowerCase().includes(query) ||
+      row.meta.farmerName.toLowerCase().includes(query) ||
+      itemsText.includes(query)
+    );
+  });
+
+  const root = '/supplier/dashboard/orders';
+  const counts = {
+    ALL: orders.length,
+    WAITING: orders.filter((r) => matchStatus(r.order.status, 'WAITING')).length,
+    PROCESSING: orders.filter((r) => matchStatus(r.order.status, 'PROCESSING'))
+      .length,
+    READY: orders.filter((r) => matchStatus(r.order.status, 'READY')).length,
+    DONE: orders.filter((r) => matchStatus(r.order.status, 'DONE')).length,
+  };
 
   return (
     <>
       <div className="title">
         <div>
-          <p className="text-sm text-[#52685e]">Operasional kios</p>
-          <h1>Pesanan masuk</h1>
+          <h1>Pesanan</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Kelola seluruh pesanan pengadaan dari petani mitra.
+          </p>
         </div>
       </div>
 
+      {/* Status filter pills above search bar matching Preview v1 */}
       <nav
         aria-label="Filter status pesanan"
-        className="mb-5 flex flex-wrap gap-2 overflow-visible whitespace-normal max-[760px]:!flex max-[760px]:!flex-wrap"
+        className="mb-3.5 flex flex-wrap gap-2 overflow-visible whitespace-normal max-[760px]:!flex max-[760px]:!flex-wrap"
       >
-        {tabs.map((tab) => {
-          const isCurrent = tab.key === activeFilter;
-          const href =
-            tab.key === 'ALL'
-              ? '/supplier/dashboard/orders'
-              : `/supplier/dashboard/orders?status=${tab.key}`;
+        {(
+          [
+            ['ALL', 'Semua', counts.ALL],
+            ['WAITING', 'Menunggu', counts.WAITING],
+            ['PROCESSING', 'Diproses', counts.PROCESSING],
+            ['READY', 'Siap Diambil', counts.READY],
+            ['DONE', 'Selesai', counts.DONE],
+          ] as const
+        ).map(([key, label, count]) => {
+          const isCurrent = filter === key;
+          const qs = new URLSearchParams();
+          if (key !== 'ALL') qs.set('status', key);
+          if (query) qs.set('q', query);
+          const href = qs.toString() ? `${root}?${qs.toString()}` : root;
           return (
             <Link
-              key={tab.key}
+              key={key}
               href={href}
               aria-current={isCurrent ? 'page' : undefined}
               className={
-                'inline-flex min-h-[44px] cursor-pointer items-center gap-2 ' +
-                'rounded-[10px] border px-3.5 py-2 text-sm font-medium ' +
-                'transition-colors hover:no-underline ' +
+                'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:no-underline ' +
                 (isCurrent
-                  ? 'border-[#15583c] bg-[#15583c] text-white'
-                  : 'border-[#c6d6cc] bg-white text-[#113e30] hover:bg-[#e9f4e8]')
+                  ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
+                  : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
               }
             >
-              <span>{tab.label}</span>
-              <span
-                className={
-                  'inline-flex h-5 min-w-[20px] items-center justify-center ' +
-                  'rounded-full px-1.5 text-xs font-semibold tabular-nums ' +
-                  (isCurrent
-                    ? 'bg-white/20 text-white'
-                    : 'bg-[#eef1f3] text-[#52685e]')
-                }
-              >
-                {tab.count}
-              </span>
+              <span>{label}</span>
+              <span className="tabular-nums">({count})</span>
             </Link>
           );
         })}
       </nav>
 
-      {!filtered.length ? (
-        <section className="panel">
+      {/* Search bar */}
+      <div className="mb-4 flex">
+        <form action={root} method="get" className="supplier-search-bar">
+          <Search size={17} aria-hidden="true" />
+          <label htmlFor="orders-search-input" className="sr-only">
+            Cari ID pesanan, produk, atau petani
+          </label>
+          <input
+            id="orders-search-input"
+            name="q"
+            type="search"
+            defaultValue={params.q ?? ''}
+            placeholder="Cari ID pesanan, produk, atau petani..."
+          />
+          {filter !== 'ALL' && (
+            <input type="hidden" name="status" value={filter} />
+          )}
+        </form>
+      </div>
+
+      <section className="panel !p-4">
+        {!filtered.length ? (
           <div className="empty">
-            <ClipboardList size={28} aria-hidden="true" />
-            <p className="font-medium text-[#113e30]">
-              Tidak ada pesanan pada filter ini
+            <ClipboardList
+              size={28}
+              aria-hidden="true"
+              className="text-[#08a630]"
+            />
+            <p className="font-medium text-[#101719]">
+              Belum ada pesanan pada filter ini.
             </p>
-            <small>
-              Pesanan pengadaan dari perusahaan mitra akan muncul setelah
-              disetujui petugas lapangan.
+            <small className="text-[#3b4a58]">
+              Pesanan baru akan muncul otomatis setelah pengadaan disetujui
+              petugas lapangan.
             </small>
           </div>
-        </section>
-      ) : (
-        <div>
-          {filtered.map(({ request, order, number, meta }) => (
-            <section key={order.id} className="panel space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2>{number}</h2>
-                    <OrderStatusBadge status={order.status} />
-                  </div>
-                  <p className="text-sm text-[#52685e]">
-                    Petani: <span className="font-medium text-[#113e30]">{meta.farmerName}</span> · Perusahaan:{' '}
-                    <span className="font-medium text-[#113e30]">{meta.companyName}</span>
-                  </p>
-                  <p className="text-xs text-[#52685e]">
-                    Komoditas: {meta.crop}
-                    {meta.variety ? ` (${meta.variety})` : ''} · Dibuat{' '}
-                    {dateTimeLabel(request.createdAt)}
-                  </p>
-                </div>
-                <div className="text-left sm:text-right">
-                  <small>Total pesanan</small>
-                  <p className="text-xl font-semibold text-[#113e30] tabular-nums">
-                    {money(request.total)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-t border-[#dfe7e1] pt-3">
-                <p className="text-xs font-medium text-[#52685e]">
-                  Catatan pengadaan
-                </p>
-                <p className="mt-1 text-sm text-[#113e30]">
-                  {request.rationale}
-                </p>
-              </div>
-
-              <div className="scroll">
-                <table className="!mt-0">
-                  <thead>
-                    <tr>
-                      <th>Produk</th>
-                      <th className="text-right">Jumlah</th>
-                      <th className="text-right">Harga satuan</th>
-                      <th className="text-right">Subtotal</th>
+        ) : (
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID Pesanan</th>
+                  <th>Petani</th>
+                  <th>Produk</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((row) => {
+                  const summary = row.request.items
+                    .map(
+                      (i) =>
+                        `${i.name ?? 'Produk'} (${i.quantity} ${i.unit ?? ''})`,
+                    )
+                    .join(', ');
+                  return (
+                    <tr key={row.order.id}>
+                      <td className="font-bold text-[#101719] tabular-nums">
+                        {row.number}
+                      </td>
+                      <td>
+                        <div className="font-medium text-[#101719]">
+                          {row.meta.farmerName}
+                        </div>
+                        <small className="text-xs text-[#3b4a58]">
+                          {row.meta.companyName}
+                        </small>
+                      </td>
+                      <td className="text-[#101719]">{summary || '-'}</td>
+                      <td className="font-bold text-[#101719] tabular-nums">
+                        {money(row.request.total)}
+                      </td>
+                      <td>
+                        <OrderStatusBadge status={row.order.status} />
+                      </td>
+                      <td>
+                        <details>
+                          <summary className="cursor-pointer text-xs font-semibold text-[#08752a]">
+                            Detail
+                          </summary>
+                          <div className="mt-2 min-w-[220px]">
+                            <OrderStageActions
+                              orderId={row.order.id}
+                              status={row.order.status}
+                            />
+                          </div>
+                        </details>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {request.items.map((item) => {
-                      const subtotal =
-                        BigInt(item.unitPrice) * BigInt(item.quantity);
-                      return (
-                        <tr key={item.productId}>
-                          <td>{item.name ?? 'Produk'}</td>
-                          <td className="text-right tabular-nums">
-                            {item.quantity} {item.unit ?? 'unit'}
-                          </td>
-                          <td className="text-right tabular-nums">
-                            {money(item.unitPrice)}
-                          </td>
-                          <td className="text-right font-medium tabular-nums">
-                            {money(subtotal)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {order.voucherExpiresAt &&
-                ['CONFIRMED', 'PREPARING', 'READY'].includes(order.status) && (
-                  <p className="text-xs text-[#52685e]">
-                    Batas berlaku voucher:{' '}
-                    <span className="font-medium text-[#113e30]">
-                      {dateTimeLabel(order.voucherExpiresAt)}
-                    </span>
-                  </p>
-                )}
-
-              {order.status === 'READY' ? (
-                <div className="border-t border-[#dfe7e1] pt-4">
-                  <VoucherHandoverForm
-                    orderId={order.id}
-                    contractNumber={number}
-                  />
-                </div>
-              ) : (
-                ['CREATED', 'CONFIRMED', 'PREPARING'].includes(
-                  order.status,
-                ) && (
-                  <div className="border-t border-[#dfe7e1] pt-4">
-                    <OrderStageActions
-                      orderId={order.id}
-                      status={order.status}
-                    />
-                  </div>
-                )
-              )}
-            </section>
-          ))}
-        </div>
-      )}
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </>
   );
 }

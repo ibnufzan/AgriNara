@@ -1,205 +1,143 @@
-import { TicketCheck } from 'lucide-react';
+import { Check, Clock, X } from 'lucide-react';
 import { money } from '@/features/contracts/model';
 import { VoucherHandoverForm } from '@/features/supplier/actions';
-import { OrderStatusBadge, dateTimeLabel } from '@/features/supplier/badges';
-import {
-  supplierContext,
-  supplierDashboardData,
-} from '@/features/supplier/data';
+import { OrderStatusBadge } from '@/features/supplier/badges';
+import { supplierContext, supplierDashboardData } from '@/features/supplier/data';
 
 export default async function SupplierVouchersPage() {
   const { scope } = await supplierContext();
   const { orders } = await supplierDashboardData(scope);
 
   const readyOrders = orders.filter((row) => row.order.status === 'READY');
-  const handedOverOrders = orders.filter(
-    (row) => row.order.status === 'HANDED_OVER',
-  );
-  const completedOrders = orders.filter(
-    (row) => row.order.status === 'RECEIVED',
-  );
+  const handedOverCount = orders.filter(
+    (row) =>
+      row.order.status === 'HANDED_OVER' || row.order.status === 'RECEIVED',
+  ).length;
+  const failedOrCancelledCount = orders.filter(
+    (row) =>
+      row.order.status === 'CANCELLED' ||
+      row.order.status === 'REJECTED' ||
+      (row.order.status === 'READY' && row.voucherExpired),
+  ).length;
 
   return (
     <>
       <div className="title">
         <div>
-          <p className="text-sm text-[#52685e]">Meja kasir penyerahan</p>
-          <h1>Validasi voucher</h1>
+          <h1>Validasi Voucher</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Kelola validasi voucher pengambilan barang oleh petani.
+          </p>
         </div>
       </div>
 
-      <section className="panel space-y-4">
-        <div>
-          <h2>Siap divalidasi dan diserahkan</h2>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Minta kode voucher pengambilan dari petani, lalu tempel atau ketik
-            kode tersebut sebelum menyerahkan barang. Kode voucher tidak
-            ditampilkan di sisi kios demi keamanan transaksi.
-          </p>
-        </div>
-
-        {!readyOrders.length ? (
-          <div className="empty">
-            <TicketCheck size={28} aria-hidden="true" />
-            <p className="font-medium text-[#113e30]">
-              Tidak ada pesanan siap serah terima saat ini
-            </p>
-            <small>
-              Pesanan akan muncul di meja validasi ini setelah statusnya diubah
-              menjadi siap diambil.
-            </small>
+      <section className="panel">
+        <div className="grid gap-6 py-2 lg:grid-cols-[minmax(240px,0.9fr)_minmax(0,1.2fr)] lg:items-center">
+          <div className="flex justify-center p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/kios-voucher-scan.jpg"
+              alt="Ilustrasi validasi QR voucher petani"
+              className="h-auto w-full max-w-[290px] mix-blend-multiply"
+            />
           </div>
-        ) : (
-          <div className="divide-y divide-[#dfe7e1]">
-            {readyOrders.map(
-              ({ request, order, number, meta, voucherExpired }) => {
-                const expired = voucherExpired;
 
-                return (
-                <article
-                  key={order.id}
-                  className="space-y-3 py-5 first:pt-2 last:pb-1"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold text-[#113e30]">
-                          {number}
-                        </h3>
-                        <OrderStatusBadge status={order.status} />
-                        {expired && (
-                          <span className="inline-flex items-center rounded-full bg-[#fee2e2] px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-[#9e351c]">
-                            Voucher kedaluwarsa
-                          </span>
-                        )}
+          <div className="space-y-4">
+            <div>
+              <h2>Masukkan Kode Voucher Petani</h2>
+              <p className="mt-1 text-xs text-[#3b4a58]">
+                Minta kode UUID voucher dari petani yang hadir di kios, lalu
+                validasi pada pesanan berstatus Siap Diambil di bawah ini.
+              </p>
+            </div>
+
+            {!readyOrders.length ? (
+              <div className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-4 text-sm text-[#3b4a58]">
+                Belum ada pesanan berstatus Siap Diambil untuk divalidasi saat
+                ini. Ubah status pesanan di menu Pesanan terlebih dahulu.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {readyOrders.map((row) => {
+                  const summary = row.request.items
+                    .map(
+                      (i) =>
+                        `${i.name ?? 'Produk'} (${i.quantity} ${i.unit ?? ''})`,
+                    )
+                    .join(', ');
+                  return (
+                    <div
+                      key={row.order.id}
+                      className="rounded-xl border border-[#dce5f0] bg-[#f8fbfd] p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong className="text-sm text-[#101719]">
+                            {row.meta.farmerName} · {row.number}
+                          </strong>
+                          <p className="mt-0.5 text-xs text-[#3b4a58]">
+                            {summary} ·{' '}
+                            <strong className="text-[#101719] tabular-nums">
+                              {money(row.request.total)}
+                            </strong>
+                          </p>
+                        </div>
+                        <OrderStatusBadge status={row.order.status} />
                       </div>
-                      <p className="text-sm text-[#52685e]">
-                        Petani:{' '}
-                        <span className="font-medium text-[#113e30]">
-                          {meta.farmerName}
-                        </span>{' '}
-                        · {meta.companyName}
-                      </p>
-                      {order.voucherExpiresAt && (
-                        <small className="text-xs">
-                          Berlaku sampai: {dateTimeLabel(order.voucherExpiresAt)}
-                        </small>
-                      )}
+                      <VoucherHandoverForm
+                        orderId={row.order.id}
+                        contractNumber={row.number}
+                      />
                     </div>
-                    <p className="text-lg font-semibold text-[#113e30] tabular-nums">
-                      {money(request.total)}
-                    </p>
-                  </div>
-
-                  <ul className="space-y-1 text-sm text-[#113e30]">
-                    {request.items.map((item) => (
-                      <li key={item.productId} className="tabular-nums">
-                        {item.name ?? 'Produk'} · {item.quantity}{' '}
-                        {item.unit ?? 'unit'}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <VoucherHandoverForm
-                    orderId={order.id}
-                    contractNumber={number}
-                  />
-                </article>
-              );
-            })}
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
-      </section>
-
-      <section className="panel space-y-3">
-        <div>
-          <h2>Menunggu konfirmasi penerimaan petani</h2>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Barang sudah divalidasi dan diserahkan. Settlement virtual selesai
-            setelah petani mengonfirmasi penerimaan di dashboardnya.
-          </p>
         </div>
 
-        {!handedOverOrders.length ? (
-          <p className="text-sm text-[#52685e]">
-            Tidak ada serah terima yang sedang menunggu konfirmasi petani.
-          </p>
-        ) : (
-          <div className="scroll">
-            <table className="!mt-2">
-              <thead>
-                <tr>
-                  <th>Kontrak</th>
-                  <th>Petani</th>
-                  <th>Perusahaan</th>
-                  <th>Item</th>
-                  <th className="text-right">Nilai</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {handedOverOrders.map(({ request, order, number, meta }) => (
-                  <tr key={order.id}>
-                    <td className="font-medium">{number}</td>
-                    <td>{meta.farmerName}</td>
-                    <td>{meta.companyName}</td>
-                    <td>
-                      {request.items
-                        .map((i) => `${i.name ?? 'Produk'} (${i.quantity})`)
-                        .join(', ')}
-                    </td>
-                    <td className="text-right font-medium tabular-nums">
-                      {money(request.total)}
-                    </td>
-                    <td>
-                      <OrderStatusBadge status={order.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {/* Bottom 3 open horizontal validation stats matching Preview v1 */}
+        <div className="mt-5 grid gap-4 border-t border-[#dce5f0] pt-5 sm:grid-cols-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#def8e2] text-[#0a9b26]">
+              <Check size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <strong className="block text-xl text-[#101719] tabular-nums">
+                {handedOverCount}
+              </strong>
+              <small className="text-xs text-[#3b4a58]">Voucher Berhasil</small>
+            </div>
           </div>
-        )}
-      </section>
 
-      <section className="panel space-y-3">
-        <h2>Riwayat serah terima selesai</h2>
-        {!completedOrders.length ? (
-          <p className="text-sm text-[#52685e]">
-            Belum ada riwayat serah terima yang dikonfirmasi petani.
-          </p>
-        ) : (
-          <div className="scroll">
-            <table className="!mt-2">
-              <thead>
-                <tr>
-                  <th>Tanggal diperbarui</th>
-                  <th>Kontrak</th>
-                  <th>Petani</th>
-                  <th>Perusahaan</th>
-                  <th className="text-right">Nilai</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {completedOrders.map(({ request, order, number, meta }) => (
-                  <tr key={order.id}>
-                    <td>{dateTimeLabel(order.updatedAt)}</td>
-                    <td className="font-medium">{number}</td>
-                    <td>{meta.farmerName}</td>
-                    <td>{meta.companyName}</td>
-                    <td className="text-right font-medium tabular-nums">
-                      {money(request.total)}
-                    </td>
-                    <td>
-                      <OrderStatusBadge status={order.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fee2e2] text-[#d92d20]">
+              <X size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <strong className="block text-xl text-[#101719] tabular-nums">
+                {failedOrCancelledCount}
+              </strong>
+              <small className="text-xs text-[#3b4a58]">
+                Gagal / Kedaluwarsa
+              </small>
+            </div>
           </div>
-        )}
+
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fff1d4] text-[#cf8100]">
+              <Clock size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <strong className="block text-xl text-[#101719] tabular-nums">
+                {readyOrders.length}
+              </strong>
+              <small className="text-xs text-[#3b4a58]">
+                Menunggu Validasi
+              </small>
+            </div>
+          </div>
+        </div>
       </section>
     </>
   );

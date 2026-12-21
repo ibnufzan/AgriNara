@@ -2,6 +2,7 @@ import 'server-only';
 
 import { desc, eq, inArray } from 'drizzle-orm';
 import { notFound, redirect } from 'next/navigation';
+import { cache } from 'react';
 import { db } from '@/db';
 import { contracts } from '@/db/schema/contracts';
 import {
@@ -40,7 +41,7 @@ export function formatStockInt(value: string): string {
   return new Intl.NumberFormat('id-ID').format(n);
 }
 
-export async function supplierContext() {
+export const supplierContext = cache(async () => {
   const account = await profile();
   if (account?.status !== 'active') redirect('/login');
 
@@ -76,7 +77,7 @@ export async function supplierContext() {
   };
 
   return { account, supplier, partnerships, scope };
-}
+});
 
 export async function supplierCounts(scope: SupplierScope) {
   const [rows, catalog, unread] = await Promise.all([

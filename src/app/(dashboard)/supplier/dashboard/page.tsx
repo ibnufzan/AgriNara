@@ -1,394 +1,417 @@
 import Link from 'next/link';
 import {
   AlertTriangle,
-  ArrowUpRight,
-  Bell,
   ClipboardList,
+  Clock,
   Package,
   TicketCheck,
   Wallet,
 } from 'lucide-react';
 import { money } from '@/features/contracts/model';
 import {
-  OrderStageActions,
-  VoucherHandoverForm,
-} from '@/features/supplier/actions';
-import {
-  OrderStatusBadge,
-  StockStatusBadge,
-  dateTimeLabel,
-} from '@/features/supplier/badges';
-import {
   LOW_STOCK_THRESHOLD,
-  formatStockInt,
   parseStockNumber,
   supplierContext,
   supplierDashboardData,
 } from '@/features/supplier/data';
 
-const priorityOrder: Record<string, number> = {
-  CREATED: 0,
-  READY: 1,
-  PREPARING: 2,
-  CONFIRMED: 3,
-};
+const dayFmt = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'short',
+  timeZone: 'Asia/Jakarta',
+});
 
-function percentage(part: bigint, total: bigint): number {
-  if (total <= 0n || part <= 0n) return 0;
-  return Number((part * 1000n) / total) / 10;
-}
+export default async function SupplierHomePage() {
+  const { scope } = await supplierContext();
+  const { orders, catalog, totals } = await supplierDashboardData(scope);
 
-export default async function SupplierOverviewPage() {
-  const { supplier, partnerships, scope } = await supplierContext();
-  const { orders, catalog, notifications, unreadCount, totals } =
-    await supplierDashboardData(scope);
-
-  const activePartnersCount = partnerships.filter(
-    (p) => p.partnershipStatus === 'active',
+  const root = '/supplier/dashboard';
+  const activeOrders = orders.filter((row) =>
+    ['CREATED', 'CONFIRMED', 'PREPARING', 'READY'].includes(row.order.status),
+  );
+  const readyCount = orders.filter((row) => row.order.status === 'READY').length;
+  const processingCount = orders.filter((row) =>
+    ['CONFIRMED', 'PREPARING'].includes(row.order.status),
   ).length;
-
-  const newOrdersCount = orders.filter(
+  const waitingCount = orders.filter(
     (row) => row.order.status === 'CREATED',
   ).length;
-  const readyOrdersCount = orders.filter(
-    (row) => row.order.status === 'READY',
-  ).length;
-  const lowStockItems = catalog.filter(
+  const lowStockCount = catalog.filter(
     (item) => parseStockNumber(item.available) <= LOW_STOCK_THRESHOLD,
-  );
+  ).length;
 
-  const activeQueue = orders
-    .filter((row) =>
-      ['CREATED', 'CONFIRMED', 'PREPARING', 'READY'].includes(row.order.status),
-    )
-    .sort((a, b) => {
-      const pa = priorityOrder[a.order.status] ?? 99;
-      const pb = priorityOrder[b.order.status] ?? 99;
-      if (pa !== pb) return pa - pb;
-      return (
-        new Date(b.request.createdAt).getTime() -
-        new Date(a.request.createdAt).getTime()
-      );
-    });
+  // Build real 7-day order trend strictly from database orders
+  const now = new Date();
+  const buckets = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - (6 - i));
+    const key = d.toISOString().slice(0, 10);
+    return {
+      key,
+      label: dayFmt.format(d),
+      done: 0,
+      proc: 0,
+    };
+  });
+  const bucketMap = new Map(buckets.map((b) => [b.key, b]));
+  for (const row of orders) {
+    const key = new Date(row.order.createdAt).toISOString().slice(0, 10);
+    const b = bucketMap.get(key);
+    if (!b) continue;
+    if (row.order.status === 'RECEIVED' || row.order.status === 'HANDED_OVER') {
+      b.done += 1;
+    } else if (
+      ['CREATED', 'CONFIRMED', 'PREPARING', 'READY'].includes(row.order.status)
+    ) {
+      b.proc += 1;
+    }
+  }
+  const hasTrendData = buckets.some((b) => b.done + b.proc > 0);
+  const maxBar = Math.max(4, ...buckets.map((b) => b.done + b.proc));
 
-  const combinedTotal =
-    totals.settledTotal +
-    totals.awaitingReceiptTotal +
-    totals.activePipelineTotal;
+  // Donut calculations strictly from real active orders
+  const totalStatus = readyCount + processingCount + waitingCount;
+  const circumference = 2 * Math.PI * 56;
+  const readyDash =
+    totalStatus > 0 ? (readyCount / totalStatus) * circumference : 0;
+  const procDash =
+    totalStatus > 0 ? (processingCount / totalStatus) * circumference : 0;
+  const waitDash =
+    totalStatus > 0 ? (waitingCount / totalStatus) * circumference : 0;
 
-  const settledPct = percentage(totals.settledTotal, combinedTotal);
-  const awaitingPct = percentage(totals.awaitingReceiptTotal, combinedTotal);
-  const pipelinePct = percentage(totals.activePipelineTotal, combinedTotal);
+  const kpiCards = [
+    {
+      label: 'Total Produk',
+      value: String(catalog.length),
+      tone: 'tone-green',
+      icon: Package,
+      href: root + '/catalog',
+    },
+    {
+      label: 'Pesanan Aktif',
+      value: String(activeOrders.length),
+      tone: 'tone-blue',
+      icon: ClipboardList,
+      href: root + '/orders',
+    },
+    {
+      label: 'Voucher Menunggu',
+      value: String(readyCount),
+      tone: 'tone-amber',
+      icon: TicketCheck,
+      href: root + '/vouchers',
+    },
+    {
+      label: 'Stok Menipis',
+      value: String(lowStockCount),
+      tone: 'tone-red',
+      icon: AlertTriangle,
+      href: root + '/inventory',
+    },
+  ] as const;
 
   return (
     <>
       <div className="title">
         <div>
-          <p className="text-sm text-[#52685e]">
-            {supplier.name} · {activePartnersCount} kemitraan perusahaan aktif
+          <h1>Ringkasan</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Pantau persediaan, pesanan, dan transaksi kemitraan Anda.
           </p>
-          <h1>Ringkasan operasional kios</h1>
         </div>
-        <Link
-          href="/supplier/dashboard/vouchers"
-          className="primary min-h-[44px] cursor-pointer hover:no-underline"
-        >
-          <TicketCheck size={18} aria-hidden="true" />
-          <span>Validasi voucher</span>
-        </Link>
       </div>
 
-      <section className="metrics" aria-label="Ringkasan angka kios">
-        <div>
-          <ClipboardList size={20} aria-hidden="true" />
-          <small>Pesanan baru</small>
-          <strong className="tabular-nums">{newOrdersCount}</strong>
-          <small className="mt-1">Menunggu konfirmasi</small>
-        </div>
-        <div>
-          <TicketCheck size={20} aria-hidden="true" />
-          <small>Siap diserahkan</small>
-          <strong className="tabular-nums">{readyOrdersCount}</strong>
-          <small className="mt-1">Menunggu voucher petani</small>
-        </div>
-        <div>
-          <Package size={20} aria-hidden="true" />
-          <small>Stok menipis</small>
-          <strong className="tabular-nums">{lowStockItems.length}</strong>
-          <small className="mt-1">
-            Tersedia {LOW_STOCK_THRESHOLD} unit atau kurang
-          </small>
-        </div>
-        <div>
-          <Wallet size={20} aria-hidden="true" />
-          <small>Settlement selesai</small>
-          <strong className="!text-2xl tabular-nums sm:!text-[28px]">
-            {money(totals.settledTotal)}
-          </strong>
-          <small className="mt-1">Simulasi virtual</small>
-        </div>
+      {/* Row 1: 4 tonal KPI cards matching Preview v1 */}
+      <section
+        className="supplier-metrics"
+        aria-label="Ringkasan operasional kios"
+      >
+        {kpiCards.map(({ label, value, tone, icon: Icon, href }) => (
+          <Link
+            key={label}
+            href={href}
+            className={`supplier-metric ${tone} hover:no-underline`}
+          >
+            <span className="supplier-metric-icon" aria-hidden="true">
+              <Icon size={23} strokeWidth={1.9} />
+            </span>
+            <span className="supplier-metric-copy">
+              <span>{label}</span>
+              <strong className="tabular-nums">{value}</strong>
+            </span>
+            <span className="supplier-metric-foliage" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          </Link>
+        ))}
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(290px,1fr)] lg:items-start">
-        <section className="panel">
-          <div className="pair">
-            <div>
-              <h2>Antrean pemenuhan pesanan</h2>
-              <p className="mt-1 text-sm text-[#52685e]">
-                Urutan diprioritaskan dari pesanan baru dan serah terima siap
-                diambil.
-              </p>
-            </div>
-            <Link
-              href="/supplier/dashboard/orders"
-              className="text-link min-h-[44px] cursor-pointer text-sm font-medium whitespace-nowrap"
-            >
-              <span>Semua pesanan</span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
+      {/* Row 2: 2 Balance highlight cards */}
+      <section
+        className="mb-4 grid gap-3.5 md:grid-cols-2"
+        aria-label="Ringkasan saldo settlement virtual"
+      >
+        <Link
+          href={root + '/settlements'}
+          className="flex items-center gap-4 rounded-2xl border border-[#c8ebd0] bg-gradient-to-br from-[#e7faec] to-[#f4fdf6] p-5 hover:no-underline"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#def8e2] text-[#0a9b26]">
+            <Wallet size={24} aria-hidden="true" />
+          </span>
+          <div>
+            <small className="block text-xs font-semibold text-[#3b4a58]">
+              Saldo Virtual Terselesaikan
+            </small>
+            <strong className="mt-0.5 block text-2xl font-bold tracking-tight text-[#08752a] tabular-nums">
+              {money(totals.settledTotal)}
+            </strong>
           </div>
+        </Link>
 
-          {!activeQueue.length ? (
-            <div className="empty">
-              <ClipboardList size={28} aria-hidden="true" />
-              <p className="font-medium text-[#113e30]">
-                Belum ada antrean pesanan aktif
-              </p>
-              <small>
-                Pesanan pengadaan baru akan muncul di sini setelah disetujui
-                petugas lapangan.
-              </small>
+        <Link
+          href={root + '/settlements'}
+          className="flex items-center gap-4 rounded-2xl border border-[#f6dfaf] bg-gradient-to-br from-[#fff7e6] to-[#fffcf4] p-5 hover:no-underline"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#fff1d4] text-[#cf8100]">
+            <Clock size={24} aria-hidden="true" />
+          </span>
+          <div>
+            <small className="block text-xs font-semibold text-[#3b4a58]">
+              Menunggu Penyelesaian
+            </small>
+            <strong className="mt-0.5 block text-2xl font-bold tracking-tight text-[#b45309] tabular-nums">
+              {money(totals.awaitingReceiptTotal + totals.activePipelineTotal)}
+            </strong>
+          </div>
+        </Link>
+      </section>
+
+      {/* Row 3: Tren Pesanan (7 Hari) + Status Pesanan */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="panel">
+          <h2>Tren Pesanan (7 Hari)</h2>
+          <p className="mt-0.5 text-xs text-[#3b4a58]">
+            Perbandingan pesanan selesai dan sedang diproses.
+          </p>
+
+          {!hasTrendData ? (
+            <div className="mt-4 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-5 text-sm text-[#3b4a58]">
+              Belum ada transaksi pesanan dalam 7 hari terakhir. Grafik tren
+              akan muncul otomatis setelah pesanan masuk tercatat.
             </div>
           ) : (
             <div className="mt-4">
-              {activeQueue.slice(0, 6).map(({ request, order, number, meta }) => (
-                <article
-                  key={order.id}
-                  className="space-y-3 border-t border-[#dfe7e1] py-4 first:border-t-0 first:pt-2"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold text-[#113e30]">
-                          {number}
-                        </h3>
-                        <OrderStatusBadge status={order.status} />
-                      </div>
-                      <p className="mt-0.5 text-sm text-[#52685e]">
-                        {meta.farmerName} · {meta.companyName}
-                      </p>
-                    </div>
-                    <div className="text-left sm:text-right">
-                      <p className="text-base font-semibold text-[#113e30] tabular-nums">
-                        {money(request.total)}
-                      </p>
-                      <small className="mt-0.5">
-                        {dateTimeLabel(request.createdAt)}
-                      </small>
-                    </div>
-                  </div>
-
-                  <ul className="space-y-1 text-sm text-[#113e30]">
-                    {request.items.map((item) => (
-                      <li key={item.productId} className="tabular-nums">
-                        {item.name ?? 'Produk'} · {item.quantity}{' '}
-                        {item.unit ?? 'unit'} x {money(item.unitPrice)}
-                      </li>
-                    ))}
-                  </ul>
-
-                  {order.status === 'READY' ? (
-                    <div className="pt-1">
-                      <VoucherHandoverForm
-                        orderId={order.id}
-                        contractNumber={number}
+              <svg
+                viewBox="0 0 420 185"
+                width="100%"
+                role="img"
+                aria-label="Grafik batang tren pesanan 7 hari terakhir"
+              >
+                {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                  const val = Math.round(maxBar * frac);
+                  const y = 152 - frac * 130;
+                  return (
+                    <g key={frac}>
+                      <line
+                        x1="34"
+                        y1={y}
+                        x2="408"
+                        y2={y}
+                        stroke="#e6eef5"
+                        strokeWidth="1"
                       />
-                    </div>
-                  ) : (
-                    <OrderStageActions
-                      orderId={order.id}
-                      status={order.status}
-                    />
-                  )}
-                </article>
-              ))}
-              {activeQueue.length > 6 && (
-                <div className="border-t border-[#dfe7e1] pt-3">
-                  <Link
-                    href="/supplier/dashboard/orders"
-                    className="text-link text-sm font-medium"
-                  >
-                    Lihat {activeQueue.length - 6} pesanan aktif lainnya
-                  </Link>
-                </div>
-              )}
+                      <text
+                        x="26"
+                        y={y + 4}
+                        textAnchor="end"
+                        fontSize="10.5"
+                        fill="#64748b"
+                      >
+                        {val}
+                      </text>
+                    </g>
+                  );
+                })}
+                {buckets.map((b, i) => {
+                  const x = 50 + i * 52;
+                  const hDone = (b.done / maxBar) * 130;
+                  const hProc = (b.proc / maxBar) * 130;
+                  const yDone = 152 - hDone;
+                  const yProc = yDone - hProc;
+                  return (
+                    <g key={b.key}>
+                      {hProc > 0 && (
+                        <rect
+                          x={x}
+                          y={yProc}
+                          width="26"
+                          height={hProc}
+                          rx="4"
+                          fill="#a7f3d0"
+                        >
+                          <title>
+                            {b.label}: {b.proc} diproses
+                          </title>
+                        </rect>
+                      )}
+                      {hDone > 0 && (
+                        <rect
+                          x={x}
+                          y={yDone}
+                          width="26"
+                          height={hDone}
+                          rx="4"
+                          fill="#16a34a"
+                        >
+                          <title>
+                            {b.label}: {b.done} selesai
+                          </title>
+                        </rect>
+                      )}
+                      <text
+                        x={x + 13}
+                        y="172"
+                        textAnchor="middle"
+                        fontSize="11"
+                        fill="#3b4a58"
+                        fontWeight="600"
+                      >
+                        {b.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
             </div>
           )}
         </section>
 
-        <div className="min-w-0">
-          <section className="funds">
-            <h2>Ringkasan settlement virtual</h2>
-            <strong className="mt-2 tabular-nums">
-              {money(totals.settledTotal)}
-            </strong>
+        <section className="panel">
+          <h2>Status Pesanan</h2>
+          <p className="mt-0.5 text-xs text-[#3b4a58]">
+            Distribusi antrean pesanan kemitraan aktif.
+          </p>
 
-            <div
-              className="track"
-              role="img"
-              aria-label="Distribusi nilai pesanan virtual: selesai, menunggu konfirmasi petani, dan dalam proses"
-            >
-              {settledPct > 0 && (
-                <div
-                  style={{ width: `${settledPct}%`, background: '#c9f68a' }}
-                />
-              )}
-              {awaitingPct > 0 && (
-                <div
-                  style={{ width: `${awaitingPct}%`, background: '#81d5c6' }}
-                />
-              )}
-              {pipelinePct > 0 && (
-                <div
-                  style={{ width: `${pipelinePct}%`, background: '#ffd283' }}
-                />
-              )}
+          {totalStatus === 0 ? (
+            <div className="mt-4 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-5 text-sm text-[#3b4a58]">
+              Belum ada antrean pesanan aktif. Distribusi status pesanan akan
+              tampil di sini setelah pesanan baru masuk.
             </div>
-
-            <div className="balances !grid-cols-1 sm:!grid-cols-2">
-              <div>
-                <span>
-                  <i style={{ background: '#c9f68a' }} aria-hidden="true" />
-                  Selesai
-                </span>
-                <b className="tabular-nums">{money(totals.settledTotal)}</b>
-              </div>
-              <div>
-                <span>
-                  <i style={{ background: '#81d5c6' }} aria-hidden="true" />
-                  Menunggu petani
-                </span>
-                <b className="tabular-nums">
-                  {money(totals.awaitingReceiptTotal)}
-                </b>
-              </div>
-              <div className="sm:col-span-2">
-                <span>
-                  <i style={{ background: '#ffd283' }} aria-hidden="true" />
-                  Dalam proses pesanan
-                </span>
-                <b className="tabular-nums">
-                  {money(totals.activePipelineTotal)}
-                </b>
-              </div>
-            </div>
-
-            <p className="mt-4 border-t border-white/20 pt-3 text-xs leading-relaxed text-[#e3f0e9]">
-              Settlement virtual tercatat otomatis saat petani mengonfirmasi
-              penerimaan barang. Fitur ini berupa simulasi pembukuan dan tidak
-              melakukan transfer bank otomatis.
-            </p>
-            <Link
-              href="/supplier/dashboard/settlements"
-              className="mt-3 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-sm font-semibold text-[#c9f68a] hover:underline"
-            >
-              <span>Lihat rincian settlement</span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
-          </section>
-
-          <section className="panel">
-            <div className="pair">
-              <h2 className="flex items-center gap-2">
-                <AlertTriangle size={18} aria-hidden="true" />
-                <span>Peringatan stok menipis</span>
-              </h2>
-              <Link
-                href="/supplier/dashboard/inventory"
-                className="text-link min-h-[44px] cursor-pointer text-sm font-medium whitespace-nowrap"
+          ) : (
+            <div className="mt-5 flex flex-wrap items-center justify-around gap-5">
+              <svg
+                width="168"
+                height="168"
+                viewBox="0 0 160 160"
+                role="img"
+                aria-label="Diagram donat status pesanan"
               >
-                Kelola stok
-              </Link>
-            </div>
+                <circle
+                  cx="80"
+                  cy="80"
+                  r="56"
+                  fill="none"
+                  stroke="#eef2f7"
+                  strokeWidth="20"
+                />
+                {readyDash > 0 && (
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r="56"
+                    fill="none"
+                    stroke="#16a34a"
+                    strokeWidth="20"
+                    strokeDasharray={`${readyDash} ${circumference}`}
+                    strokeDashoffset="0"
+                    transform="rotate(-90 80 80)"
+                  />
+                )}
+                {procDash > 0 && (
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r="56"
+                    fill="none"
+                    stroke="#007bcf"
+                    strokeWidth="20"
+                    strokeDasharray={`${procDash} ${circumference}`}
+                    strokeDashoffset={-readyDash}
+                    transform="rotate(-90 80 80)"
+                  />
+                )}
+                {waitDash > 0 && (
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r="56"
+                    fill="none"
+                    stroke="#cf8100"
+                    strokeWidth="20"
+                    strokeDasharray={`${waitDash} ${circumference}`}
+                    strokeDashoffset={-(readyDash + procDash)}
+                    transform="rotate(-90 80 80)"
+                  />
+                )}
+                <text
+                  x="80"
+                  y="76"
+                  textAnchor="middle"
+                  fontSize="24"
+                  fontWeight="700"
+                  fill="#101719"
+                >
+                  {totalStatus}
+                </text>
+                <text
+                  x="80"
+                  y="95"
+                  textAnchor="middle"
+                  fontSize="11.5"
+                  fontWeight="600"
+                  fill="#3b4a58"
+                >
+                  Pesanan
+                </text>
+              </svg>
 
-            {!lowStockItems.length ? (
-              <p className="mt-3 text-sm text-[#52685e]">
-                {catalog.length > 0
-                  ? 'Semua produk memiliki stok tersedia di atas 5 unit.'
-                  : 'Belum ada produk di katalog kios. Tambahkan produk di menu katalog dan persediaan.'}
-              </p>
-            ) : (
-              <ul className="mt-3 divide-y divide-[#dfe7e1]">
-                {lowStockItems.slice(0, 5).map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-medium text-[#113e30]">{item.name}</p>
-                      <small className="tabular-nums">
-                        {formatStockInt(item.available)} tersedia ·{' '}
-                        {formatStockInt(item.reserved)} dicadangkan ({item.unit}
-                        )
-                      </small>
-                    </div>
-                    <StockStatusBadge available={item.available} />
-                  </li>
-                ))}
+              <ul className="space-y-3 text-sm">
+                <li className="flex items-center gap-2.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full bg-[#16a34a]"
+                    aria-hidden="true"
+                  />
+                  <span>Siap Diambil</span>
+                  <strong className="ml-auto pl-4 tabular-nums">
+                    ({readyCount})
+                  </strong>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full bg-[#007bcf]"
+                    aria-hidden="true"
+                  />
+                  <span>Diproses</span>
+                  <strong className="ml-auto pl-4 tabular-nums">
+                    ({processingCount})
+                  </strong>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full bg-[#cf8100]"
+                    aria-hidden="true"
+                  />
+                  <span>Menunggu</span>
+                  <strong className="ml-auto pl-4 tabular-nums">
+                    ({waitingCount})
+                  </strong>
+                </li>
               </ul>
-            )}
-          </section>
-
-          <section className="panel">
-            <div className="pair">
-              <h2 className="flex items-center gap-2">
-                <Bell size={18} aria-hidden="true" />
-                <span>Notifikasi terbaru</span>
-              </h2>
-              <Link
-                href="/supplier/dashboard/notifications"
-                className="text-link min-h-[44px] cursor-pointer text-sm font-medium whitespace-nowrap"
-              >
-                {unreadCount > 0 ? `Lihat semua (${unreadCount})` : 'Lihat semua'}
-              </Link>
             </div>
-
-            {!notifications.length ? (
-              <p className="mt-3 text-sm text-[#52685e]">
-                Belum ada notifikasi pesanan atau voucher untuk kios Anda.
-              </p>
-            ) : (
-              <ul className="mt-3 divide-y divide-[#dfe7e1]">
-                {notifications.slice(0, 4).map((note) => (
-                  <li key={note.id} className="space-y-1 py-2.5 text-sm">
-                    <div className="flex items-start justify-between gap-2">
-                      <Link
-                        href={note.href}
-                        className={
-                          note.readAt
-                            ? 'font-medium text-[#52685e] hover:underline'
-                            : 'font-semibold text-[#167549] hover:underline'
-                        }
-                      >
-                        {note.title}
-                      </Link>
-                      {!note.readAt && (
-                        <span className="inline-flex shrink-0 rounded-full bg-[#fff1ca] px-2 py-0.5 text-xs font-medium text-[#815007]">
-                          Baru
-                        </span>
-                      )}
-                    </div>
-                    <small className="text-xs">
-                      <time dateTime={note.createdAt.toISOString()}>
-                        {dateTimeLabel(note.createdAt)}
-                      </time>
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+          )}
+        </section>
       </div>
     </>
   );

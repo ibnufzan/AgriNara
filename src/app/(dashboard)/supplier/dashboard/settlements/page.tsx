@@ -1,204 +1,230 @@
-import { Info, Wallet } from 'lucide-react';
-import { money } from '@/features/contracts/model';
-import { OrderStatusBadge, dateTimeLabel } from '@/features/supplier/badges';
-import {
-  supplierContext,
-  supplierDashboardData,
-} from '@/features/supplier/data';
+import Link from 'next/link';
+import { AlertCircle, CheckCircle2, Clock, Wallet } from 'lucide-react';
+import { dateLabel, money } from '@/features/contracts/model';
+import { OrderStatusBadge } from '@/features/supplier/badges';
+import { supplierContext, supplierDashboardData } from '@/features/supplier/data';
 
-function percentage(part: bigint, total: bigint): number {
-  if (total <= 0n || part <= 0n) return 0;
-  return Number((part * 1000n) / total) / 10;
-}
+type SettlementFilter = 'ALL' | 'DONE' | 'PROCESSING' | 'PENDING';
 
-export default async function SupplierSettlementsPage() {
+export default async function SupplierSettlementsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   const { scope } = await supplierContext();
   const { orders, totals } = await supplierDashboardData(scope);
 
-  const settledOrders = orders.filter((row) => row.order.status === 'RECEIVED');
-  const awaitingOrders = orders.filter(
-    (row) => row.order.status === 'HANDED_OVER',
+  const rawStatus = ((await searchParams).status ?? 'ALL').toUpperCase();
+  const filter: SettlementFilter =
+    rawStatus === 'DONE' ||
+    rawStatus === 'PROCESSING' ||
+    rawStatus === 'PENDING'
+      ? rawStatus
+      : 'ALL';
+
+  const matchFilter = (status: string, f: SettlementFilter) => {
+    if (f === 'DONE') return status === 'RECEIVED';
+    if (f === 'PROCESSING') return status === 'HANDED_OVER';
+    if (f === 'PENDING')
+      return ['CREATED', 'CONFIRMED', 'PREPARING', 'READY'].includes(status);
+    return status !== 'CANCELLED' && status !== 'REJECTED';
+  };
+
+  const validOrders = orders.filter(
+    (r) => r.order.status !== 'CANCELLED' && r.order.status !== 'REJECTED',
+  );
+  const filtered = validOrders.filter((r) =>
+    matchFilter(r.order.status, filter),
   );
 
-  const grandTotal =
+  const totalAll =
     totals.settledTotal +
     totals.awaitingReceiptTotal +
-    totals.activePipelineTotal +
-    totals.cancelledOrRejectedTotal;
+    totals.activePipelineTotal;
 
-  const settledPct = percentage(totals.settledTotal, grandTotal);
-  const awaitingPct = percentage(totals.awaitingReceiptTotal, grandTotal);
-  const activePct = percentage(totals.activePipelineTotal, grandTotal);
-  const closedPct = percentage(totals.cancelledOrRejectedTotal, grandTotal);
+  const root = '/supplier/dashboard/settlements';
+  const counts = {
+    ALL: validOrders.length,
+    DONE: validOrders.filter((r) => matchFilter(r.order.status, 'DONE')).length,
+    PROCESSING: validOrders.filter((r) =>
+      matchFilter(r.order.status, 'PROCESSING'),
+    ).length,
+    PENDING: validOrders.filter((r) => matchFilter(r.order.status, 'PENDING'))
+      .length,
+  };
 
   return (
     <>
       <div className="title">
         <div>
-          <p className="text-sm text-[#52685e]">Kios dan keuangan</p>
-          <h1>Settlement virtual</h1>
+          <h1>Penyelesaian Pembayaran</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Kelola settlement transaksi pembayaran secara virtual.
+          </p>
         </div>
       </div>
 
-      <section className="funds">
-        <h2>Total settlement virtual selesai</h2>
-        <strong className="mt-2 tabular-nums">
-          {money(totals.settledTotal)}
-        </strong>
-
-        <div
-          className="track"
-          role="img"
-          aria-label="Komposisi settlement virtual kios"
-        >
-          {settledPct > 0 && (
-            <div style={{ width: `${settledPct}%`, background: '#c9f68a' }} />
-          )}
-          {awaitingPct > 0 && (
-            <div style={{ width: `${awaitingPct}%`, background: '#81d5c6' }} />
-          )}
-          {activePct > 0 && (
-            <div style={{ width: `${activePct}%`, background: '#ffd283' }} />
-          )}
-          {closedPct > 0 && (
-            <div style={{ width: `${closedPct}%`, background: '#cbd5d0' }} />
-          )}
+      {/* 4 tonal KPI cards matching Preview v1 */}
+      <section
+        className="supplier-metrics"
+        aria-label="Ringkasan settlement virtual"
+      >
+        <div className="supplier-metric tone-green">
+          <span className="supplier-metric-icon" aria-hidden="true">
+            <Wallet size={21} />
+          </span>
+          <div className="supplier-metric-copy">
+            <span>Total Transaksi</span>
+            <strong className="tabular-nums">{money(totalAll)}</strong>
+          </div>
+          <span className="supplier-metric-foliage" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
         </div>
 
-        <div className="balances sm:!grid-cols-2 lg:!grid-cols-4">
-          <div>
-            <span>
-              <i style={{ background: '#c9f68a' }} aria-hidden="true" />
-              Selesai diterima
-            </span>
-            <b className="tabular-nums">{money(totals.settledTotal)}</b>
+        <div className="supplier-metric tone-blue">
+          <span className="supplier-metric-icon" aria-hidden="true">
+            <CheckCircle2 size={21} />
+          </span>
+          <div className="supplier-metric-copy">
+            <span>Selesai</span>
+            <strong className="tabular-nums">
+              {money(totals.settledTotal)}
+            </strong>
           </div>
-          <div>
-            <span>
-              <i style={{ background: '#81d5c6' }} aria-hidden="true" />
-              Menunggu konfirmasi petani
-            </span>
-            <b className="tabular-nums">
+          <span className="supplier-metric-foliage" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+
+        <div className="supplier-metric tone-amber">
+          <span className="supplier-metric-icon" aria-hidden="true">
+            <Clock size={21} />
+          </span>
+          <div className="supplier-metric-copy">
+            <span>Dalam Proses</span>
+            <strong className="tabular-nums">
               {money(totals.awaitingReceiptTotal)}
-            </b>
+            </strong>
           </div>
-          <div>
-            <span>
-              <i style={{ background: '#ffd283' }} aria-hidden="true" />
-              Pesanan aktif berjalan
-            </span>
-            <b className="tabular-nums">{money(totals.activePipelineTotal)}</b>
+          <span className="supplier-metric-foliage" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+
+        <div className="supplier-metric tone-red">
+          <span className="supplier-metric-icon" aria-hidden="true">
+            <AlertCircle size={21} />
+          </span>
+          <div className="supplier-metric-copy">
+            <span>Tertunda</span>
+            <strong className="tabular-nums">
+              {money(totals.activePipelineTotal)}
+            </strong>
           </div>
-          <div>
-            <span>
-              <i style={{ background: '#cbd5d0' }} aria-hidden="true" />
-              Dibatalkan / ditolak
-            </span>
-            <b className="tabular-nums">
-              {money(totals.cancelledOrRejectedTotal)}
-            </b>
-          </div>
+          <span className="supplier-metric-foliage" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
         </div>
       </section>
 
-      <div
-        role="note"
-        className="mb-5 flex items-start gap-3 rounded-[14px] border border-[#c6d6cc] bg-[#e9f4e8] px-4 py-3 text-sm text-[#113e30]"
+      {/* Filter pills outside table card matching Preview v1 */}
+      <nav
+        aria-label="Filter status settlement"
+        className="mb-4 flex flex-wrap gap-2 overflow-visible whitespace-normal max-[760px]:!flex max-[760px]:!flex-wrap"
       >
-        <Info size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-[#167549]" />
-        <p>
-          Catatan ini adalah <strong>settlement virtual (simulasi)</strong>{' '}
-          untuk membantu rekonsiliasi tagihan antara kios dan perusahaan mitra.
-          AgriNara tidak melakukan transfer dana otomatis ke rekening bank kios.
-        </p>
-      </div>
+        {(
+          [
+            ['ALL', 'Semua', counts.ALL],
+            ['DONE', 'Selesai', counts.DONE],
+            ['PROCESSING', 'Diproses', counts.PROCESSING],
+            ['PENDING', 'Tertunda', counts.PENDING],
+          ] as const
+        ).map(([key, label, count]) => {
+          const isCurrent = filter === key;
+          const href = key === 'ALL' ? root : `${root}?status=${key}`;
+          return (
+            <Link
+              key={key}
+              href={href}
+              aria-current={isCurrent ? 'page' : undefined}
+              className={
+                'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:no-underline ' +
+                (isCurrent
+                  ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
+                  : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
+              }
+            >
+              <span>{label}</span>
+              <span className="tabular-nums">({count})</span>
+            </Link>
+          );
+        })}
+      </nav>
 
-      {awaitingOrders.length > 0 && (
-        <section className="panel space-y-3">
-          <div>
-            <h2>Menunggu konfirmasi petani</h2>
-            <p className="mt-1 text-sm text-[#52685e]">
-              Pesanan berikut sudah diserahkan melalui validasi voucher dan akan
-              masuk ke buku settlement selesai setelah petani mengonfirmasi
-              penerimaan barang.
-            </p>
-          </div>
-          <div className="scroll">
-            <table className="!mt-0">
-              <thead>
-                <tr>
-                  <th>Tanggal serah terima</th>
-                  <th>Nomor kontrak</th>
-                  <th>Perusahaan mitra</th>
-                  <th>Petani</th>
-                  <th className="text-right">Nilai</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {awaitingOrders.map(({ request, order, number, meta }) => (
-                  <tr key={order.id}>
-                    <td>{dateTimeLabel(order.updatedAt)}</td>
-                    <td className="font-medium">{number}</td>
-                    <td>{meta.companyName}</td>
-                    <td>{meta.farmerName}</td>
-                    <td className="text-right font-medium tabular-nums">
-                      {money(request.total)}
-                    </td>
-                    <td>
-                      <OrderStatusBadge status={order.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      <section className="panel space-y-3">
-        <h2>Buku besar settlement selesai</h2>
-        {!settledOrders.length ? (
+      <section className="panel !p-4">
+        {!filtered.length ? (
           <div className="empty">
-            <Wallet size={28} aria-hidden="true" />
-            <p className="font-medium text-[#113e30]">
-              Belum ada settlement virtual yang selesai
+            <Wallet size={28} aria-hidden="true" className="text-[#08a630]" />
+            <p className="font-medium text-[#101719]">
+              Belum ada catatan settlement virtual.
             </p>
-            <small>
-              Settlement tercatat otomatis saat petani mengonfirmasi penerimaan
-              barang hasil pengadaan.
+            <small className="text-[#3b4a58]">
+              Settlement virtual tercatat otomatis ketika pesanan diproses dan
+              selesai setelah petani mengonfirmasi penerimaan barang.
             </small>
           </div>
         ) : (
           <div className="scroll">
-            <table className="!mt-0">
+            <table>
               <thead>
                 <tr>
-                  <th>Tanggal selesai</th>
-                  <th>Nomor kontrak</th>
-                  <th>Perusahaan mitra</th>
-                  <th>Petani</th>
-                  <th>Ringkasan item</th>
-                  <th className="text-right">Nilai settlement</th>
+                  <th>ID Settlement</th>
+                  <th>Periode</th>
+                  <th>Jumlah</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {settledOrders.map(({ request, order, number, meta }) => (
-                  <tr key={order.id}>
-                    <td>{dateTimeLabel(order.updatedAt)}</td>
-                    <td className="font-medium">{number}</td>
-                    <td>{meta.companyName}</td>
-                    <td>{meta.farmerName}</td>
+                {filtered.map((row) => (
+                  <tr key={row.order.id}>
                     <td>
-                      {request.items
-                        .map(
-                          (item) =>
-                            `${item.name ?? 'Produk'} (${item.quantity} ${item.unit ?? 'unit'})`,
-                        )
-                        .join(', ')}
+                      <strong className="text-[#101719] tabular-nums">
+                        {row.number}
+                      </strong>
+                      <div className="text-xs text-[#3b4a58]">
+                        {row.meta.companyName}
+                      </div>
                     </td>
-                    <td className="text-right font-semibold text-[#11633b] tabular-nums">
-                      {money(request.total)}
+                    <td className="text-[#3b4a58]">
+                      {dateLabel(row.order.updatedAt)}
+                    </td>
+                    <td className="font-bold text-[#101719] tabular-nums">
+                      {money(row.request.total)}
+                    </td>
+                    <td>
+                      <OrderStatusBadge status={row.order.status} />
+                    </td>
+                    <td>
+                      <Link
+                        href="/supplier/dashboard/orders"
+                        className="text-link text-xs"
+                      >
+                        Detail
+                      </Link>
                     </td>
                   </tr>
                 ))}

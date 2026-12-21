@@ -27,6 +27,7 @@ import {
 } from '@/db/schema/operations';
 import { records, type Scope, type Tx } from '@/server/repositories/contracts';
 import { ContractError } from './contracts';
+import { handleApprovalDecision } from '@/server/agent/approval-gateway';
 
 export type SupplierScope = {
   role: 'supplier';
@@ -366,7 +367,9 @@ export async function decideProcurement(
   const decision = z
     .enum(['APPROVED', 'REJECTED', 'REVISION_REQUESTED'])
     .parse(operation);
-  return connection.transaction(async (tx) => {
+  const isRootDb = connection === db();
+  let decisionCompanyId: string | null = null;
+  const result = await connection.transaction(async (tx) => {
     const [request] = await tx
       .select()
       .from(procurement)
@@ -458,8 +461,27 @@ export async function decideProcurement(
           : 'procurement.revision';
     await notify(tx, event, context);
     if (decision === 'APPROVED') await notify(tx, 'order.created', context);
+    decisionCompanyId = contract.companyId;
     return { id, status: decision };
   });
+  if (isRootDb && decisionCompanyId) {
+    try {
+      await handleApprovalDecision({
+        companyId: decisionCompanyId,
+        procurementRequestId: id,
+        expectedVersion: version,
+        decision,
+        reviewerId: scope.userId,
+        reason,
+      });
+    } catch (error) {
+      console.error(
+        'Agent approval sync error',
+        error instanceof Error ? error.message : 'unknown',
+      );
+    }
+  }
+  return result;
 }
 
 const orderTransitions = {

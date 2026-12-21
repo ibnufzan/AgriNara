@@ -9,6 +9,7 @@ import { reportAttachments } from '@/db/schema/report-attachments';
 import { farmReports, reportReviews } from '@/db/schema/operations';
 import { records, type Scope, type Tx } from '@/server/repositories/contracts';
 import { ContractError } from './contracts';
+import { runProcurementAgent } from '@/server/agent/orchestrator';
 
 const notes = z.string().trim().min(1).max(4000);
 
@@ -37,7 +38,10 @@ export async function reportAction(
   id?: string,
   connection: Tx | ReturnType<typeof db> = db(),
 ) {
-  return connection.transaction(async (tx) => {
+  const isRootDb = connection === db();
+  let verifiedContext: { companyId: string; contractId: string; reportId: string } | null =
+    null;
+  const result = await connection.transaction(async (tx) => {
     const [existing] = id
       ? await tx
           .select()
@@ -150,8 +154,43 @@ export async function reportAction(
           ? 'report.rejected'
           : 'report.revised';
     await notify(tx, event, context);
+    if (decision === 'VERIFIED') {
+      verifiedContext = {
+        companyId: contract.companyId,
+        contractId,
+        reportId: report.id,
+      };
+    }
     return report;
   });
+  if (
+    isRootDb &&
+    verifiedContext &&
+    process.env.GEMINI_API_KEY?.trim() &&
+    process.env.GEMINI_MODEL?.trim()
+  ) {
+    const trigger = verifiedContext as {
+      companyId: string;
+      contractId: string;
+      reportId: string;
+    };
+    try {
+      await runProcurementAgent({
+        companyId: trigger.companyId,
+        contractId: trigger.contractId,
+        reportId: trigger.reportId,
+        triggeredBy: scope.userId,
+        triggerType: 'FARM_REPORT_VERIFIED',
+        triggerKey: `report-verified:${trigger.reportId}`,
+      });
+    } catch (error) {
+      console.error(
+        'Agent trigger error after report verification',
+        error instanceof Error ? error.message : 'unknown',
+      );
+    }
+  }
+  return result;
 }
 
 export async function reportDetail(scope: Scope, id: string) {

@@ -69,9 +69,13 @@ export function OperationForm({
               setMail(result.data.sent);
             if (destination) {
               const next = result.data?.destination;
-              router.replace(
-                next === '/login' || next === '/workspace' ? next : destination,
-              );
+              const safeNext =
+                typeof next === 'string' &&
+                next.startsWith('/') &&
+                !next.startsWith('//')
+                  ? next
+                  : destination;
+              router.replace(safeNext);
             } else router.refresh();
           }
         } catch {

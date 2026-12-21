@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { db } from '@/db';
 import { users } from '@/db/schema/identity';
 import { ContractError } from '@/server/services/contracts';
+import { resolveWorkspaceDestination } from './access';
 import { authClient } from './client';
 
 const credentials = z.object({
@@ -47,6 +48,7 @@ export async function signIn(input: unknown) {
     ) {
       throw new ContractError('Akun belum aktif atau telah dinonaktifkan.', 403);
     }
+    return await resolveWorkspaceDestination(login.user.id, account ?? null);
   } catch (error) {
     await client.auth.signOut({ scope: 'local' });
     throw error;

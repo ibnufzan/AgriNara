@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { verifiedUser } from '@/server/auth/access';
+import { resolveWorkspaceDestination, verifiedUser } from '@/server/auth/access';
 import { activationProvider } from '@/server/auth/activation-delivery';
 import { authClient } from '@/server/auth/client';
 import { body } from '@/server/auth/contract-api';
@@ -33,12 +33,14 @@ export async function POST(request: Request) {
           email: result.email,
           password: z.string().parse(input.password),
         });
+        const destination =
+          login && !login.error && login.data.user
+            ? await resolveWorkspaceDestination(login.data.user.id)
+            : '/login';
         return Response.json(
           {
             success: true,
-            data: {
-              destination: login && !login.error ? '/workspace' : '/login',
-            },
+            data: { destination },
           },
           { headers },
         );
@@ -47,8 +49,11 @@ export async function POST(request: Request) {
       if (!actor) throw new ContractError('Masuk dengan email undangan.', 401);
       await acceptInvitation(actor, input);
     }
+    const destination = actor
+      ? await resolveWorkspaceDestination(actor.id)
+      : '/workspace';
     return Response.json(
-      { success: true, data: { destination: '/workspace' } },
+      { success: true, data: { destination } },
       { headers },
     );
   } catch (error) {

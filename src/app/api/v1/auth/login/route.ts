@@ -7,9 +7,9 @@ const headers = { 'Cache-Control': 'private, no-store' };
 
 export async function POST(request: Request) {
   try {
-    await signIn(await body(request));
+    const destination = await signIn(await body(request));
     return Response.json(
-      { success: true, data: { destination: '/workspace' } },
+      { success: true, data: { destination } },
       { headers },
     );
   } catch (error) {

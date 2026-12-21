@@ -112,3 +112,22 @@ export async function workspaces(userId: string) {
     })),
   ];
 }
+
+export async function resolveWorkspaceDestination(
+  userId: string,
+  account?: { status: string } | null,
+) {
+  const current =
+    account !== undefined
+      ? account
+      : (
+          await db()
+            .select({ status: users.status })
+            .from(users)
+            .where(eq(users.id, userId))
+        )[0] ?? null;
+  if (!current) return '/onboarding';
+  if (current.status !== 'active') return '/workspace';
+  const choices = await workspaces(userId);
+  return choices.length === 1 ? choices[0].href : '/workspace';
+}

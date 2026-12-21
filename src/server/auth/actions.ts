@@ -13,7 +13,7 @@ import {
 } from '@/db/schema/identity';
 import { signUpPublic, type PublicRole } from './signup';
 import { signIn } from './sign-in';
-import { verifiedUser } from './access';
+import { resolveWorkspaceDestination, verifiedUser } from './access';
 import { authClient } from './client';
 import { appUrl } from './config';
 
@@ -24,8 +24,9 @@ function notice(path: string, code: string): never {
 }
 
 export async function login(form: FormData) {
+  let destination = '/workspace';
   try {
-    await signIn(Object.fromEntries(form));
+    destination = await signIn(Object.fromEntries(form));
   } catch (error) {
     if (error instanceof ContractError) {
       if (error.status === 503) notice('/login', 'unavailable');
@@ -35,7 +36,7 @@ export async function login(form: FormData) {
     }
     notice('/login', error instanceof z.ZodError ? 'invalid' : 'failed');
   }
-  redirect('/workspace');
+  redirect(destination);
 }
 
 async function register(kind: PublicRole, form: FormData) {
@@ -51,7 +52,10 @@ async function register(kind: PublicRole, form: FormData) {
     }
     redirect(path + (error instanceof z.ZodError ? 'invalid' : 'failed'));
   }
-  if (verified) redirect('/workspace');
+  if (verified) {
+    const user = await verifiedUser();
+    redirect(user ? await resolveWorkspaceDestination(user.id) : '/workspace');
+  }
   redirect('/register?kind=' + kind + '&notice=check_email');
 }
 
@@ -187,5 +191,5 @@ export async function onboard(form: FormData) {
       role: 'COMPANY_ADMIN',
     });
   });
-  redirect('/workspace');
+  redirect(await resolveWorkspaceDestination(identity.id));
 }

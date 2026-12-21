@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  ChevronRight,
+  Handshake,
   Plus,
+  Sparkles,
   Building2,
   ClipboardCheck,
   Sprout,
@@ -45,11 +48,51 @@ function Heading({ title, page }: { title: string; page: boolean }) {
   return <Tag className="headline">{title}</Tag>;
 }
 
+const highlights = [
+  [
+    Handshake,
+    'Buat kontrak',
+    'Mitra menyepakati modal dan target panen.',
+  ],
+  [Sprout, 'Pantau kebun', 'Petani mengirim foto dan laporan tanaman.'],
+  [Sparkles, 'Tinjau saran AI', 'Petugas menilai usulan pengadaan dari AI.'],
+  [Store, 'Ambil barang', 'Petani menunjukkan voucher di kios mitra.'],
+  [ClipboardCheck, 'Konfirmasi', 'Petani mencatat penerimaan barang.'],
+] as const;
+
 export function Workflow({ page = false }) {
+  if (!page) {
+    return (
+      <section className="workflow" id="cara-kerja">
+        <span className="topic">Cara kerja</span>
+        <h2>Bagaimana AgriNara bekerja?</h2>
+        <p>Dari kesepakatan kontrak tani hingga barang diterima.</p>
+        <ol>
+          {highlights.map(([Icon, title, summary], index) => (
+            <li key={title}>
+              <Icon aria-hidden size={46} />
+              <div>
+                <h3>
+                  {index + 1}. {title}
+                </h3>
+                <p>{summary}</p>
+              </div>
+              {index < highlights.length - 1 && (
+                <ChevronRight aria-hidden className="connector" />
+              )}
+            </li>
+          ))}
+        </ol>
+        <Link href="/cara-kerja">
+          Lihat alur lengkap <ArrowUpRight size={17} aria-hidden />
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <section className="wrap block-space split" id="cara-kerja">
       <div>
-        {!page && <span className="topic">Cara kerja</span>}
         <Heading title="Dari kontrak hingga barang diterima" page={page} />
         <p className="lead">
           Saat laporan kebun dan catatan belanja tercecer di berbagai
@@ -141,7 +184,7 @@ export function Solutions({ page = false }) {
   );
 }
 
-export function BudgetPreview() {
+function BudgetPreview() {
   return (
     <figure className="preview">
       <figcaption>Dashboard perusahaan · Simulasi</figcaption>

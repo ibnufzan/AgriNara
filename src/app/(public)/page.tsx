@@ -5,6 +5,8 @@ import {
   ArrowDown,
   ArrowUpRight,
   CirclePlay,
+  TriangleAlert,
+  Leaf,
   Bot,
   CheckCheck,
   ClipboardCheck,
@@ -13,7 +15,7 @@ import {
   Sparkles,
   Sprout,
 } from 'lucide-react';
-import { Workflow, Questions, BudgetPreview, roles } from './sections';
+import { Workflow, Questions, roles } from './sections';
 import './landing.css';
 
 const benefits = [
@@ -22,6 +24,13 @@ const benefits = [
   [Handshake, 'Kemitraan terpadu', 'Hubungkan kontrak, lahan, dan mitra.'],
   [ShieldCheck, 'Escrow Guard', 'Telusuri penggunaan modal tiap kontrak.'],
 ] as const;
+
+const tasks = [
+  'Kelola kontrak dan modal.',
+  'Periksa laporan kebun.',
+  'Catat kegiatan budidaya.',
+  'Proses pesanan mitra.',
+];
 
 function Overview() {
   return (
@@ -39,27 +48,27 @@ function Overview() {
       </ul>
       <section className="overview" id="solusi">
         <Image
-          src="/images/petani.webp"
-          width={1240}
-          height={610}
+          src="/images/petani-agrinara.webp"
+          width={900}
+          height={900}
           alt="Petani menggunakan tablet di kebun"
           sizes="(max-width: 700px) 95vw, 40vw"
         />
         <div>
           <span className="topic">Solusi AgriNara</span>
-          <h2>Satu kemitraan, empat peran</h2>
+          <h2>Satu platform untuk ekosistem pertanian</h2>
           <p>
             Dari laporan pertama hingga penyerahan barang, setiap mitra bekerja
             dengan catatan kontrak yang sama.
           </p>
         </div>
         <div className="partners">
-          {roles.map(({ icon: Icon, title, text }) => (
+          {roles.map(({ icon: Icon, title }, index) => (
             <div key={title}>
-              <Icon size={34} aria-hidden />
+              <Icon size={42} aria-hidden />
               <div>
                 <h3>{title}</h3>
-                <p>{text}</p>
+                <p>{tasks[index]}</p>
               </div>
             </div>
           ))}
@@ -69,33 +78,97 @@ function Overview() {
   );
 }
 
+function Ecosystem() {
+  return (
+    <section className="ecosystem">
+      <div>
+        <h2>Satu platform, empat peran terhubung</h2>
+        <p>
+          Ikuti perjalanan pesanan dari kontrak perusahaan sampai barang
+          diterima petani.
+        </p>
+      </div>
+      <ul>
+        {roles.map(({ title, text }) => (
+          <li key={title}>
+            <span aria-hidden />
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Insights() {
+  return (
+    <figure className="laptop">
+      <div className="screen">
+        <figcaption>
+          <Sprout size={16} />
+          AgriNara <span>Simulasi</span>
+        </figcaption>
+        <div className="sidebar" aria-hidden="true">
+          <span>Ringkasan</span>
+          <span>Kontrak tani</span>
+          <span>Monitoring</span>
+          <strong>Insight AI</strong>
+          <span>Pengadaan</span>
+          <span>Riwayat</span>
+        </div>
+        <div className="insights">
+          <strong>Insight AI AgriNara</strong>
+          <div>
+            <TriangleAlert />
+            <span>
+              Risiko serangan ulat<small>Periksa daun cabai di Blok A</small>
+            </span>
+          </div>
+          <div>
+            <Leaf />
+            <span>
+              Rekomendasi pemupukan
+              <small>Tinjau jadwal pemupukan berikutnya</small>
+            </span>
+          </div>
+          <div>
+            <ShieldCheck />
+            <span>
+              Escrow Guard<small>Modal tersedia Rp5.000.000</small>
+            </span>
+          </div>
+        </div>
+      </div>
+    </figure>
+  );
+}
+
 function Review() {
   return (
     <section className="review">
       <div>
-        <span className="topic">Agentic AI</span>
-        <h2>Petugas memegang keputusan akhir</h2>
+        <span className="topic">Keunggulan AgriNara</span>
+        <h2>Agentic AI dengan Human-in-the-Loop</h2>
         <p>
           Jika stok kios habis, agen AI membandingkan pemasok lain. Petugas
           meninjau selisih harga dan sisa modal sebelum menyetujui perubahan
           pesanan.
         </p>
       </div>
-      <div className="laptop">
-        <BudgetPreview />
-      </div>
+      <Insights />
       <ol>
         <li>
           <Bot aria-hidden />
-          AI membandingkan pilihan
+          AI menganalisis
         </li>
         <li>
           <ClipboardCheck aria-hidden />
-          Petugas meninjau usulan
+          Petugas meninjau
         </li>
         <li>
           <CheckCheck aria-hidden />
-          Kios menerima pesanan yang disetujui
+          Kios menindaklanjuti
         </li>
       </ol>
     </section>
@@ -170,6 +243,7 @@ export default function Home() {
         <Overview />
         <Workflow />
         <Review />
+        <Ecosystem />
         <About />
         <div id="faq">
           <Questions />

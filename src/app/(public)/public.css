@@ -230,8 +230,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: max(710px, 100svh);
-  padding-block: 140px 120px;
+  min-height: 100dvh;
+  padding-block: 164px 108px;
 }
 .site .intro h1 {
   font-size: clamp(60px, 6.6vw, 105px);
@@ -493,9 +493,9 @@
     flex-direction: column;
     align-items: start;
     justify-content: space-between;
-    padding-block: 125px 32px;
+    padding-block: 138px 32px;
     gap: 70px;
-    min-height: 100svh;
+    min-height: 100dvh;
   }
   .site .intro h1 {
     font-size: clamp(36px, 10.7vw, 72px);
@@ -546,7 +546,7 @@
     width: 100%;
   }
   .site .stage {
-    padding-top: 106px;
+    padding-top: 116px;
     gap: 38px;
   }
 }

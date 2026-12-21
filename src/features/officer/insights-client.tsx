@@ -1,15 +1,26 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ChevronRight,
   Compass,
   Leaf,
+  Play,
+  RotateCcw,
   X,
+  XCircle,
 } from 'lucide-react';
 import type { OfficerAgentInsight } from '@/features/officer/data';
+
+type ContractOption = {
+  id: string;
+  number: string;
+  farm: string;
+  crop: string;
+};
 
 const timeFmt = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',
@@ -23,14 +34,91 @@ const timeFmt = new Intl.DateTimeFormat('id-ID', {
 export function OfficerInsightsClient({
   companyId,
   insights,
+  contracts,
 }: {
   companyId: string;
   insights: OfficerAgentInsight[];
+  contracts: ContractOption[];
 }) {
+  const router = useRouter();
   const [filter, setFilter] = useState<
     'Semua' | 'Peringatan' | 'Rekomendasi' | 'Informasi'
   >('Semua');
   const [selected, setSelected] = useState<OfficerAgentInsight | null>(null);
+  const [selectedContractId, setSelectedContractId] = useState(
+    contracts[0]?.id ?? '',
+  );
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [actionNotice, setActionNotice] = useState('');
+
+  async function triggerRun() {
+    if (busy || !selectedContractId) return;
+    setBusy(true);
+    setActionError('');
+    setActionNotice('');
+    try {
+      const query = new URLSearchParams({ role: 'officer', companyId });
+      const response = await fetch(`/api/v1/agent/runs?${query.toString()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contractId: selectedContractId }),
+      });
+      const result = (await response.json()) as {
+        error?: { message?: string };
+      };
+      if (!response.ok) {
+        setActionError(
+          result.error?.message ?? 'Analisis AI belum dapat dijalankan.',
+        );
+      } else {
+        setActionNotice('Analisis Agen AI berhasil dijalankan.');
+        router.refresh();
+      }
+    } catch {
+      setActionError('Koneksi gagal saat menjalankan analisis AI.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runLifecycleAction(runId: string, action: 'retry' | 'cancel') {
+    if (busy) return;
+    setBusy(true);
+    setActionError('');
+    setActionNotice('');
+    try {
+      const query = new URLSearchParams({ role: 'officer', companyId });
+      const response = await fetch(
+        `/api/v1/agent/runs/${runId}/${action}?${query.toString()}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        },
+      );
+      const result = (await response.json()) as {
+        error?: { message?: string };
+      };
+      if (!response.ok) {
+        setActionError(
+          result.error?.message ?? 'Aksi agen AI gagal diproses.',
+        );
+      } else {
+        setActionNotice(
+          action === 'retry'
+            ? 'Analisis agen AI dijalankan ulang.'
+            : 'Proses agen AI dibatalkan.',
+        );
+        setSelected(null);
+        router.refresh();
+      }
+    } catch {
+      setActionError('Koneksi gagal saat menghubungi layanan agen AI.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!selected) return;
@@ -50,6 +138,52 @@ export function OfficerInsightsClient({
 
   return (
     <>
+      {contracts.length > 0 && (
+        <section className="panel mb-4 flex flex-wrap items-end justify-between gap-3">
+          <label className="grid min-w-[240px] flex-1 gap-1.5 text-xs font-semibold text-[#3b4a58]">
+            Jalankan Analisis Agen AI untuk Kontrak Aktif
+            <select
+              value={selectedContractId}
+              disabled={busy}
+              onChange={(event) => setSelectedContractId(event.target.value)}
+              className="min-h-[44px] rounded-xl border border-[#dce5f0] bg-white px-3 py-2 text-sm font-medium text-[#101719]"
+            >
+              {contracts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.number} · {c.farm} ({c.crop})
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={busy || !selectedContractId}
+            onClick={triggerRun}
+            className="primary min-h-[44px] cursor-pointer disabled:cursor-not-allowed"
+          >
+            <Play size={16} aria-hidden="true" />
+            {busy ? 'Memproses AI...' : 'Jalankan Analisis AI'}
+          </button>
+        </section>
+      )}
+
+      {actionError && (
+        <p
+          role="alert"
+          className="mb-3 rounded-xl border border-[#f6d5c5] bg-[#fff5f2] px-3.5 py-2.5 text-sm font-medium text-[#9e351c]"
+        >
+          {actionError}
+        </p>
+      )}
+      {actionNotice && (
+        <p
+          role="status"
+          className="mb-3 rounded-xl border border-[#bfe8c7] bg-[#edf9f0] px-3.5 py-2.5 text-sm font-medium text-[#08752a]"
+        >
+          {actionNotice}
+        </p>
+      )}
+
       <div
         className="mb-4 flex flex-wrap gap-2"
         role="tablist"
@@ -279,6 +413,31 @@ export function OfficerInsightsClient({
               </div>
 
               <div className="flex flex-wrap gap-2 pt-2">
+                {(selected.status === 'FAILED' ||
+                  selected.status === 'CANCELLED') && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => runLifecycleAction(selected.id, 'retry')}
+                    className="secondary min-h-[44px] cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <RotateCcw size={16} aria-hidden="true" />
+                    {busy ? 'Memproses...' : 'Jalankan ulang'}
+                  </button>
+                )}
+                {['QUEUED', 'RUNNING', 'WAITING_APPROVAL'].includes(
+                  selected.status,
+                ) && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => runLifecycleAction(selected.id, 'cancel')}
+                    className="min-h-[44px] cursor-pointer rounded-[10px] border border-[#e3b8ad] bg-white px-4 py-2 text-sm font-semibold text-[#9e351c] hover:bg-[#fee2e2] disabled:cursor-not-allowed"
+                  >
+                    <XCircle size={16} aria-hidden="true" className="mr-1.5 inline" />
+                    {busy ? 'Memproses...' : 'Batalkan'}
+                  </button>
+                )}
                 <Link
                   href={
                     selected.status === 'WAITING_APPROVAL'

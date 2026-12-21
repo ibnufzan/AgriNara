@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Bell, LayoutGrid, ShieldCheck, Store } from 'lucide-react';
 import { PartnershipStatusBadge } from '@/features/supplier/badges';
 import { supplierContext, supplierDashboardData } from '@/features/supplier/data';
+import { ProfileEditForm } from '@/features/operations/profile-form';
 
 type SettingsSection = 'profile' | 'security' | 'notifications' | 'integrations';
 
@@ -140,10 +141,15 @@ export default async function SupplierProfilePage({
                 </dl>
               </div>
 
-              <p className="border-t border-[#dce5f0] pt-3 text-xs text-[#3b4a58]">
-                Perubahan data profil kios secara mandiri akan diaktifkan
-                setelah endpoint pembaruan profil tersedia.
-              </p>
+              <ProfileEditForm
+                initialFullName={account.fullName}
+                initialPhone={supplier.phone ?? account.phone}
+                initialAddress={supplier.address}
+                initialSupplierName={supplier.name}
+                showAddress
+                showSupplierName
+                submitLabel="Simpan profil kios"
+              />
             </>
           )}
 

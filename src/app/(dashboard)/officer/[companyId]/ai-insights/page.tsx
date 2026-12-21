@@ -1,5 +1,6 @@
 import { officerAgentInsights, officerContext } from '@/features/officer/data';
 import { OfficerInsightsClient } from '@/features/officer/insights-client';
+import { records } from '@/server/repositories/contracts';
 
 export default async function OfficerAiInsightsPage({
   params,
@@ -8,7 +9,18 @@ export default async function OfficerAiInsightsPage({
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const insights = await officerAgentInsights(scope);
+  const [insights, contractList] = await Promise.all([
+    officerAgentInsights(scope),
+    records(scope),
+  ]);
+  const activeContracts = contractList
+    .filter((c) => c.status === 'ACTIVE')
+    .map((c) => ({
+      id: c.id,
+      number: c.number,
+      farm: c.farm,
+      crop: c.crop,
+    }));
 
   return (
     <>
@@ -22,7 +34,11 @@ export default async function OfficerAiInsightsPage({
         </div>
       </div>
 
-      <OfficerInsightsClient companyId={companyId} insights={insights} />
+      <OfficerInsightsClient
+        companyId={companyId}
+        insights={insights}
+        contracts={activeContracts}
+      />
     </>
   );
 }

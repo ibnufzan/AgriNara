@@ -6,6 +6,7 @@ import {
   officerCounts,
   officerMemberDetails,
 } from '@/features/officer/data';
+import { ProfileEditForm } from '@/features/operations/profile-form';
 
 type SettingsSection = 'profile' | 'security' | 'notifications';
 
@@ -159,6 +160,11 @@ export default async function OfficerProfilePage({
                   </div>
                 </dl>
               </div>
+
+              <ProfileEditForm
+                initialFullName={fullName}
+                initialPhone={member?.phone ?? null}
+              />
             </>
           )}
 

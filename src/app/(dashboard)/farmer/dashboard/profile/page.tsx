@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Bell, ShieldCheck, UserRound } from 'lucide-react';
 import { farmerContext, farmerDashboardData } from '@/features/farmer/data';
+import { ProfileEditForm } from '@/features/operations/profile-form';
 
 type SettingsSection = 'profile' | 'security' | 'notifications';
 
@@ -181,10 +182,12 @@ export default async function FarmerProfilePage({
                 </div>
               )}
 
-              <p className="border-t border-[#dce5f0] pt-3 text-xs text-[#3b4a58]">
-                Perubahan data profil secara mandiri akan diaktifkan setelah
-                endpoint backend <code>PATCH /api/v1/profile</code> tersedia.
-              </p>
+              <ProfileEditForm
+                initialFullName={account.fullName}
+                initialPhone={account.phone}
+                initialAddress={farmerProfile?.address ?? ''}
+                showAddress={Boolean(farmerProfile)}
+              />
             </>
           )}
 

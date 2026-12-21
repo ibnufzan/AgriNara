@@ -13,3 +13,7 @@ body {
   outline: 3px solid #15803d;
   outline-offset: 4px;
 }
+/* Prevent Leaflet's Chromium plus-lighter workaround from washing out tiles on light surfaces */
+.leaflet-container img.leaflet-tile {
+  mix-blend-mode: normal !important;
+}

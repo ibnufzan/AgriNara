@@ -281,6 +281,7 @@ export function derivePhaseInfo(
     phaseIndex = 3;
   } else if (
     stageLower.includes('vegetatif') ||
+    stageLower.includes('tumbuh') ||
     stageLower.includes('pupuk') ||
     stageLower.includes('rawat')
   ) {

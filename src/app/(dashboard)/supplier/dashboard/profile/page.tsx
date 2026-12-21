@@ -145,8 +145,11 @@ export default async function SupplierProfilePage({
                 initialFullName={account.fullName}
                 initialPhone={supplier.phone ?? account.phone}
                 initialAddress={supplier.address}
+                initialLatitude={supplier.latitude}
+                initialLongitude={supplier.longitude}
                 initialSupplierName={supplier.name}
                 showAddress
+                showCoordinates
                 showSupplierName
                 submitLabel="Simpan profil kios"
               />

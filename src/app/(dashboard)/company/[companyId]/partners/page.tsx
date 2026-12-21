@@ -133,6 +133,8 @@ export default async function Partners({
           email: company.email,
           phone: company.phone,
           address: company.address,
+          latitude: company.latitude,
+          longitude: company.longitude,
         }}
         admin={{
           fullName: account?.fullName ?? 'Admin Perusahaan',

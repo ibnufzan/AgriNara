@@ -33,11 +33,26 @@ function pendingOfficer(companyId: string) {
 
 const hash = (token: string) =>
   createHash('sha256').update(token).digest('hex');
+const optionalCoord = (limit: number) =>
+  z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        value === '' ||
+        (/^-?\d{1,3}(\.\d{1,7})?$/.test(value) &&
+          Math.abs(Number(value)) <= limit),
+    )
+    .transform((value) => (value === '' ? null : value))
+    .optional();
+
 const companyFields = z.object({
   name: text,
   industry: text,
   address: text,
   phone: z.string().trim().max(32),
+  latitude: optionalCoord(90),
+  longitude: optionalCoord(180),
 });
 
 export async function partnerData(companyId: string) {

@@ -21,6 +21,7 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
+import { LocationSyncFields } from '@/components/maps/location-sync-fields';
 import { Input } from '@/features/operations/fields';
 import { OperationForm } from '@/features/operations/form';
 
@@ -324,10 +325,8 @@ export function FarmersView({
                               >
                                 <div className="fields !my-1">
                                   <Input name="name" label="Nama lahan" />
-                                  <Input name="address" label="Alamat lahan" />
-                                  <Input name="latitude" label="Lintang" />
-                                  <Input name="longitude" label="Bujur" />
                                   <Input name="area" label="Luas (ha)" />
+                                  <LocationSyncFields addressLabel="Alamat / Nama Jalan Lahan" />
                                 </div>
                               </OperationForm>
                             </details>
@@ -900,6 +899,8 @@ export function SettingsView({
     email: string;
     phone: string | null;
     address: string;
+    latitude: string | null;
+    longitude: string | null;
   };
   admin: {
     fullName: string;
@@ -1008,13 +1009,13 @@ export function SettingsView({
                     required={false}
                     value={company.phone ?? ''}
                   />
-                  <div className="wide">
-                    <Input
-                      name="address"
-                      label="Alamat"
-                      value={company.address}
-                    />
-                  </div>
+                  <LocationSyncFields
+                    initialAddress={company.address}
+                    initialLatitude={company.latitude ?? ''}
+                    initialLongitude={company.longitude ?? ''}
+                    addressLabel="Alamat / Nama Jalan Perusahaan"
+                    coordsRequired={false}
+                  />
                 </div>
               </OperationForm>
             </>

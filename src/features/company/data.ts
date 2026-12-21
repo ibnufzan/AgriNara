@@ -94,7 +94,7 @@ export async function companyDashboard(companyId: string, userId: string) {
       }>(sql`
         select id, name, latitude, longitude from farms
         where company_id = ${companyId} and status = 'active'
-        order by name, id limit 4
+        order by name, id limit 50
       `),
       companyAgentRuns(companyId, 3),
       tradeRows(scope),
@@ -146,7 +146,7 @@ export async function companyPartnerMetrics(companyId: string) {
       .select({
         supplierId: companySuppliers.supplierId,
         totalProducts: sql<number>`count(${productStock.id})::integer`,
-        lowStock: sql<number>`count(*) filter (where ${productStock.available} <= 10)::integer`,
+        lowStock: sql<number>`count(*) filter (where ${productStock.available} <= 5)::integer`,
       })
       .from(companySuppliers)
       .leftJoin(

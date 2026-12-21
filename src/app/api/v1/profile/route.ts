@@ -37,13 +37,27 @@ const updateProfileSchema = z
       .min(2, 'Nama kios minimal 2 karakter.')
       .max(120, 'Nama kios maksimal 120 karakter.')
       .optional(),
+    latitude: z
+      .string()
+      .trim()
+      .regex(/^-?\d{1,3}(\.\d{1,7})?$/, 'Format lintang tidak valid.')
+      .refine((v) => Math.abs(Number(v)) <= 90, 'Lintang harus -90 s.d. 90.')
+      .optional(),
+    longitude: z
+      .string()
+      .trim()
+      .regex(/^-?\d{1,3}(\.\d{1,7})?$/, 'Format bujur tidak valid.')
+      .refine((v) => Math.abs(Number(v)) <= 180, 'Bujur harus -180 s.d. 180.')
+      .optional(),
   })
   .refine(
     (data) =>
       data.fullName !== undefined ||
       data.phone !== undefined ||
       data.address !== undefined ||
-      data.supplierName !== undefined,
+      data.supplierName !== undefined ||
+      data.latitude !== undefined ||
+      data.longitude !== undefined,
     { message: 'Minimal satu kolom profil harus diisi.' },
   );
 
@@ -161,6 +175,12 @@ export async function PATCH(request: Request) {
       }
       if (input.address !== undefined) {
         supplierPatch.address = input.address;
+      }
+      if (input.latitude !== undefined) {
+        supplierPatch.latitude = input.latitude;
+      }
+      if (input.longitude !== undefined) {
+        supplierPatch.longitude = input.longitude;
       }
       if (normalizedPhone) {
         supplierPatch.phone = normalizedPhone;

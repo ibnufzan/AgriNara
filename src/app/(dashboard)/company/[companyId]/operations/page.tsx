@@ -31,7 +31,7 @@ export default async function Operations({
   const isProcurement = view === 'procurement';
   const isMonitoring = !isProcurement;
 
-  const [monitoringFarms, trades, events, weather] = await Promise.all([
+  const [monitoringFarms, trades, events, requestedWeather] = await Promise.all([
     isMonitoring ? companyMonitoringData(companyId) : Promise.resolve([]),
     isProcurement
       ? cachedRead(`company:trades:${companyId}`, () => tradeRows(scope))
@@ -48,6 +48,12 @@ export default async function Operations({
       : Promise.resolve([]),
     isMonitoring && farm.success ? fieldWeather(companyId, farm.data) : null,
   ]);
+
+  const weather =
+    requestedWeather ??
+    (isMonitoring && !farm.success && monitoringFarms[0]
+      ? await fieldWeather(companyId, monitoringFarms[0].farmId)
+      : null);
 
   if (isProcurement) {
     const procurementItems: ProcurementViewItem[] = trades.map(

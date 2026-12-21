@@ -1,7 +1,7 @@
 'use client';
 
 import 'leaflet/dist/leaflet.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type L from 'leaflet';
 
 export type MapFarmMarker = {
@@ -12,6 +12,25 @@ export type MapFarmMarker = {
   subtitle?: string;
   badge?: string;
   href?: string;
+};
+
+type BasemapMode = 'street' | 'satellite';
+
+const TILE_LAYERS: Record<
+  BasemapMode,
+  { url: string; attribution: string; fallbackUrl?: string }
+> = {
+  street: {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    fallbackUrl:
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+  },
+  satellite: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri &mdash; OpenStreetMap',
+  },
 };
 
 function escapeHtml(text: string) {
@@ -29,16 +48,20 @@ export function PartnershipMap({
   onSelect,
   heightClass = 'h-[320px]',
   compact = false,
+  defaultBasemap = 'street',
 }: {
   farms: MapFarmMarker[];
   selectedId?: string | null;
   onSelect?: (farmId: string) => void;
   heightClass?: string;
   compact?: boolean;
+  defaultBasemap?: BasemapMode;
 }) {
+  const [basemap, setBasemap] = useState<BasemapMode>(defaultBasemap);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const leafletRef = useRef<typeof L | null>(null);
   const onSelectRef = useRef(onSelect);
 
@@ -46,53 +69,34 @@ export function PartnershipMap({
     onSelectRef.current = onSelect;
   }, [onSelect]);
 
-  useEffect(() => {
-    let active = true;
-    const container = containerRef.current;
-    if (!container) return;
-
-    import('leaflet').then((mod) => {
-      if (!active || !container || mapRef.current) return;
-      const Leaflet = mod.default;
-      leafletRef.current = Leaflet;
-
-      const defaultCenter: [number, number] = farms.length
-        ? [farms[0].latitude, farms[0].longitude]
-        : [-7.0051, 110.4381];
-
-      const map = Leaflet.map(container, {
-        center: defaultCenter,
-        zoom: farms.length ? 12 : 8,
-        zoomControl: false,
-        scrollWheelZoom: !compact,
-      });
-
-      Leaflet.control.zoom({ position: 'bottomright' }).addTo(map);
-
-      Leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
-      }).addTo(map);
-
-      const group = Leaflet.layerGroup().addTo(map);
-      mapRef.current = map;
-      layerRef.current = group;
-
-      renderMarkers(Leaflet, map, group, farms, selectedId ?? null, true);
+  function mountTileLayer(
+    Leaflet: typeof L,
+    map: L.Map,
+    mode: BasemapMode,
+  ) {
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+      tileLayerRef.current = null;
+    }
+    const spec = TILE_LAYERS[mode];
+    let switchedToFallback = false;
+    const tileLayer = Leaflet.tileLayer(spec.url, {
+      maxZoom: 19,
+      attribution: spec.attribution,
     });
 
-    return () => {
-      active = false;
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-        layerRef.current = null;
-      }
-    };
-    // Map instance mounts once; marker updates are handled in the second effect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (spec.fallbackUrl) {
+      const fallbackUrl = spec.fallbackUrl;
+      tileLayer.on('tileerror', () => {
+        if (switchedToFallback || !mapRef.current) return;
+        switchedToFallback = true;
+        tileLayer.setUrl(fallbackUrl);
+      });
+    }
+
+    tileLayer.addTo(map);
+    tileLayerRef.current = tileLayer;
+  }
 
   function renderMarkers(
     Leaflet: typeof L,
@@ -159,9 +163,11 @@ export function PartnershipMap({
     if (currentId && !fitAll) {
       const target = items.find((item) => item.id === currentId);
       if (target) {
-        map.flyTo([target.latitude, target.longitude], Math.max(map.getZoom(), 13), {
-          duration: 0.5,
-        });
+        map.flyTo(
+          [target.latitude, target.longitude],
+          Math.max(map.getZoom(), 13),
+          { duration: 0.45 },
+        );
         return;
       }
     }
@@ -174,6 +180,66 @@ export function PartnershipMap({
   }
 
   useEffect(() => {
+    let active = true;
+    let resizeObserver: ResizeObserver | null = null;
+    const container = containerRef.current;
+    if (!container) return;
+
+    import('leaflet').then((mod) => {
+      if (!active || !container || mapRef.current) return;
+      const Leaflet = mod.default;
+      leafletRef.current = Leaflet;
+
+      const defaultCenter: [number, number] = farms.length
+        ? [farms[0].latitude, farms[0].longitude]
+        : [-6.58, 106.72];
+
+      const map = Leaflet.map(container, {
+        center: defaultCenter,
+        zoom: farms.length ? 12 : 8,
+        zoomControl: false,
+        scrollWheelZoom: !compact,
+      });
+
+      Leaflet.control.zoom({ position: 'bottomright' }).addTo(map);
+      mountTileLayer(Leaflet, map, basemap);
+
+      const group = Leaflet.layerGroup().addTo(map);
+      mapRef.current = map;
+      layerRef.current = group;
+
+      renderMarkers(Leaflet, map, group, farms, selectedId ?? null, true);
+
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          map.invalidateSize({ animate: false });
+        });
+        resizeObserver.observe(container);
+      }
+    });
+
+    return () => {
+      active = false;
+      resizeObserver?.disconnect();
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+        layerRef.current = null;
+        tileLayerRef.current = null;
+      }
+    };
+    // Map instance mounts once; tile/marker updates run in dedicated effects.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const Leaflet = leafletRef.current;
+    const map = mapRef.current;
+    if (!Leaflet || !map) return;
+    mountTileLayer(Leaflet, map, basemap);
+  }, [basemap]);
+
+  useEffect(() => {
     const Leaflet = leafletRef.current;
     const map = mapRef.current;
     const group = layerRef.current;
@@ -183,9 +249,45 @@ export function PartnershipMap({
 
   return (
     <div
-      ref={containerRef}
-      className={`relative z-0 w-full overflow-hidden rounded-xl border border-[#cce3d1] bg-[#edf5ef] ${heightClass}`}
-      aria-label="Peta interaktif OpenStreetMap lokasi lahan kemitraan"
-    />
+      className={`relative overflow-hidden rounded-xl border border-[#cce3d1] ${heightClass}`}
+    >
+      <div
+        ref={containerRef}
+        className="h-full w-full"
+        aria-label="Peta interaktif OpenStreetMap lokasi lahan kemitraan"
+      />
+      <div
+        className="absolute left-2.5 top-2.5 z-[500] inline-flex rounded-lg border border-[#dce5f0] bg-white/95 p-0.5 shadow-xs"
+        role="group"
+        aria-label="Pilih tampilan peta"
+      >
+        <button
+          type="button"
+          onClick={() => setBasemap('street')}
+          aria-pressed={basemap === 'street'}
+          className={
+            'min-h-[28px] cursor-pointer rounded-md px-2.5 text-[11px] font-semibold ' +
+            (basemap === 'street'
+              ? 'bg-[#118c27] text-white'
+              : 'text-[#3b4a58] hover:bg-[#edf9f0]')
+          }
+        >
+          Peta
+        </button>
+        <button
+          type="button"
+          onClick={() => setBasemap('satellite')}
+          aria-pressed={basemap === 'satellite'}
+          className={
+            'min-h-[28px] cursor-pointer rounded-md px-2.5 text-[11px] font-semibold ' +
+            (basemap === 'satellite'
+              ? 'bg-[#118c27] text-white'
+              : 'text-[#3b4a58] hover:bg-[#edf9f0]')
+          }
+        >
+          Satelit
+        </button>
+      </div>
+    </div>
   );
 }

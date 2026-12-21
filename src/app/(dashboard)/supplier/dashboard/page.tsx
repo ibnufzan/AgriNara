@@ -1,16 +1,16 @@
 import Link from 'next/link';
 import {
   AlertTriangle,
-  BarChart3,
+  ArrowRight,
   Hourglass,
-  Layers,
   Package,
   ShoppingBag,
   ShoppingCart,
   TicketCheck,
   Wallet,
 } from 'lucide-react';
-import { dateLabel, money } from '@/features/contracts/model';
+import { money } from '@/features/contracts/model';
+import { OrderStatusBadge } from '@/features/supplier/badges';
 import {
   formatStockInt,
   LOW_STOCK_THRESHOLD,
@@ -18,81 +18,185 @@ import {
   supplierContext,
   supplierDashboardData,
 } from '@/features/supplier/data';
+import {
+  SupplierOrderTrendCard,
+  type OrderTrendRange,
+  type OrderTrendSeries,
+} from '@/features/supplier/overview-charts';
 
 const dayFmt = new Intl.DateTimeFormat('id-ID', {
   weekday: 'short',
   timeZone: 'Asia/Jakarta',
 });
 
+const monthFmt = new Intl.DateTimeFormat('id-ID', {
+  month: 'short',
+  timeZone: 'Asia/Jakarta',
+});
+
+const jakartaKeyFmt = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
+
+function summarizeOrderStatuses(
+  list: Array<{ order: { status: string } }>,
+): {
+  doneCount: number;
+  procCount: number;
+  waitCount: number;
+  totalCount: number;
+  segs: [number, number, number];
+} {
+  let doneCount = 0;
+  let procCount = 0;
+  let waitCount = 0;
+
+  for (const row of list) {
+    const st = row.order.status;
+    if (st === 'RECEIVED') doneCount += 1;
+    else if (['CONFIRMED', 'PREPARING', 'READY', 'HANDED_OVER'].includes(st)) {
+      procCount += 1;
+    } else if (st === 'CREATED') {
+      waitCount += 1;
+    }
+  }
+
+  const totalCount = doneCount + procCount + waitCount;
+  if (totalCount === 0) {
+    return { doneCount: 0, procCount: 0, waitCount: 0, totalCount: 0, segs: [0, 0, 0] };
+  }
+
+  const donePct = Math.round((doneCount / totalCount) * 100);
+  const procPct = Math.round((procCount / totalCount) * 100);
+  const waitPct = Math.max(0, 100 - donePct - procPct);
+  return {
+    doneCount,
+    procCount,
+    waitCount,
+    totalCount,
+    segs: [donePct, procPct, waitPct],
+  };
+}
+
+function niceMaxY(values: number[]) {
+  const peak = Math.max(0, ...values);
+  if (peak <= 4) return 4;
+  return Math.ceil(peak / 4) * 4;
+}
+
 export default async function SupplierHomePage() {
   const { scope } = await supplierContext();
   const { orders, catalog, totals } = await supplierDashboardData(scope);
 
   const root = '/supplier/dashboard';
+  const validOrders = orders.filter(
+    (row) => !['CANCELLED', 'REJECTED'].includes(row.order.status),
+  );
   const activeOrders = orders.filter((row) =>
     ['CREATED', 'CONFIRMED', 'PREPARING', 'READY'].includes(row.order.status),
   );
   const readyCount = orders.filter((row) => row.order.status === 'READY').length;
-  const processingCount = orders.filter((row) =>
-    ['CONFIRMED', 'PREPARING'].includes(row.order.status),
-  ).length;
-  const waitingCount = orders.filter(
-    (row) => row.order.status === 'CREATED',
-  ).length;
-  const lowStockItems = catalog
-    .filter((item) => parseStockNumber(item.available) <= LOW_STOCK_THRESHOLD)
-    .sort((a, b) => parseStockNumber(a.available) - parseStockNumber(b.available));
-  const lowStockCount = lowStockItems.length;
-  const recentOrders = orders.slice(0, 2);
 
-  // Build real 7-day order trend strictly from database orders
+  const radarItems = [...catalog].sort(
+    (a, b) => parseStockNumber(a.available) - parseStockNumber(b.available),
+  );
+  const lowStockCount = radarItems.filter(
+    (item) => parseStockNumber(item.available) <= LOW_STOCK_THRESHOLD,
+  ).length;
+  const recentOrders = (activeOrders.length > 0 ? activeOrders : orders).slice(
+    0,
+    4,
+  );
+
+  // Build real 7d / 4w / 3m order trend series strictly from database orders
   const now = new Date();
-  const buckets = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(now);
-    d.setDate(d.getDate() - (6 - i));
-    const key = d.toISOString().slice(0, 10);
+  const nowMs = now.getTime();
+  const dayMs = 86_400_000;
+
+  // 1) 7 Hari
+  const dayBuckets = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(nowMs - (6 - i) * dayMs);
     return {
-      key,
+      key: jakartaKeyFmt.format(d),
       label: dayFmt.format(d),
-      total: 0,
+      count: 0,
     };
   });
-  const bucketMap = new Map(buckets.map((b) => [b.key, b]));
-  for (const row of orders) {
-    if (['CANCELLED', 'REJECTED'].includes(row.order.status)) continue;
-    const key = new Date(row.order.createdAt).toISOString().slice(0, 10);
-    const b = bucketMap.get(key);
-    if (!b) continue;
-    b.total += 1;
+  const dayBucketMap = new Map(dayBuckets.map((b) => [b.key, b]));
+  const orders7d: typeof validOrders = [];
+  for (const row of validOrders) {
+    const key = jakartaKeyFmt.format(new Date(row.order.createdAt));
+    const bucket = dayBucketMap.get(key);
+    if (bucket) {
+      bucket.count += 1;
+      orders7d.push(row);
+    }
   }
-  const hasTrendData = buckets.some((b) => b.total > 0);
-  const maxBar = Math.max(4, ...buckets.map((b) => b.total));
+  const values7d = dayBuckets.map((b) => b.count);
 
-  // Donut calculations strictly from real active orders
-  const totalStatus = readyCount + processingCount + waitingCount;
-  const circumference = 2 * Math.PI * 56;
-  const rawSegs = [
-    { key: 'ready', count: readyCount, color: '#16a34a' },
-    { key: 'proc', count: processingCount, color: '#007bcf' },
-    { key: 'wait', count: waitingCount, color: '#eab308' },
-  ].filter((s) => s.count > 0);
-  const segGap = rawSegs.length > 1 ? 3 : 0;
-  let runningOffset = 0;
-  const donutArcs =
-    totalStatus > 0
-      ? rawSegs.map((s) => {
-          const full = (s.count / totalStatus) * circumference;
-          const length = Math.max(0, full - segGap);
-          const dashOffset = -runningOffset;
-          runningOffset += full;
-          return {
-            key: s.key,
-            color: s.color,
-            dashArray: `${length.toFixed(2)} ${circumference.toFixed(2)}`,
-            dashOffset: dashOffset.toFixed(2),
-          };
-        })
-      : [];
+  // 2) 4 Minggu
+  const weekCounts = [0, 0, 0, 0];
+  const orders4w: typeof validOrders = [];
+  for (const row of validOrders) {
+    const diffDays = Math.floor(
+      (nowMs - new Date(row.order.createdAt).getTime()) / dayMs,
+    );
+    if (diffDays >= 0 && diffDays < 28) {
+      const idx = 3 - Math.floor(diffDays / 7);
+      weekCounts[idx] += 1;
+      orders4w.push(row);
+    }
+  }
+
+  // 3) 3 Bulan
+  const monthBuckets = Array.from({ length: 3 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (2 - i), 15);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return {
+      key,
+      label: monthFmt.format(d),
+      count: 0,
+    };
+  });
+  const monthBucketMap = new Map(monthBuckets.map((b) => [b.key, b]));
+  const orders3m: typeof validOrders = [];
+  for (const row of validOrders) {
+    const created = new Date(row.order.createdAt);
+    const key = jakartaKeyFmt.format(created).slice(0, 7);
+    const bucket = monthBucketMap.get(key);
+    if (bucket) {
+      bucket.count += 1;
+      orders3m.push(row);
+    }
+  }
+  const values3m = monthBuckets.map((b) => b.count);
+
+  const trendSeries: Record<OrderTrendRange, OrderTrendSeries> = {
+    '7d': {
+      subtitle: 'Jumlah pesanan masuk 7 hari terakhir.',
+      labels: dayBuckets.map((b) => b.label),
+      values: values7d,
+      maxY: niceMaxY(values7d),
+      ...summarizeOrderStatuses(orders7d),
+    },
+    '4w': {
+      subtitle: 'Jumlah pesanan masuk 4 minggu terakhir.',
+      labels: ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'],
+      values: weekCounts,
+      maxY: niceMaxY(weekCounts),
+      ...summarizeOrderStatuses(orders4w),
+    },
+    '3m': {
+      subtitle: 'Jumlah pesanan masuk 3 bulan terakhir.',
+      labels: monthBuckets.map((b) => b.label),
+      values: values3m,
+      maxY: niceMaxY(values3m),
+      ...summarizeOrderStatuses(orders3m),
+    },
+  };
 
   const kpiCards = [
     {
@@ -136,7 +240,7 @@ export default async function SupplierHomePage() {
         </div>
       </div>
 
-      {/* Row 1: 4 tonal KPI cards matching Preview v1 */}
+      {/* Row 1: 4 tonal KPI cards */}
       <section
         className="supplier-metrics"
         aria-label="Ringkasan operasional kios"
@@ -216,302 +320,181 @@ export default async function SupplierHomePage() {
         </Link>
       </section>
 
-      {/* Row 3: Tren Pesanan (7 Hari) + Status Pesanan */}
-      <div className="supplier-grid-2">
-        <section className="panel">
-          <div className="supplier-card-head">
-            <BarChart3 size={20} strokeWidth={2.2} aria-hidden="true" />
-            <h2>Tren Pesanan (7 Hari)</h2>
-          </div>
+      {/* Row 3: Tren Pesanan (Smooth Area + Range Switcher + Gauge) + Radar Persediaan */}
+      <div className="supplier-ringkasan-charts">
+        <SupplierOrderTrendCard series={trendSeries} />
 
-          {!hasTrendData ? (
-            <div className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-5 text-sm text-[#3b4a58]">
-              Belum ada transaksi pesanan dalam 7 hari terakhir. Grafik tren
-              akan muncul otomatis setelah pesanan masuk tercatat.
-            </div>
-          ) : (
+        <section className="panel flex flex-col">
+          <div className="flex items-start justify-between gap-2.5">
             <div>
-              <svg
-                viewBox="0 0 420 185"
-                width="100%"
-                role="img"
-                aria-label="Grafik batang tren pesanan 7 hari terakhir"
-              >
-                <defs>
-                  <linearGradient
-                    id="supplierTrendBarGrad"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="0%" stopColor="#6ee768" />
-                    <stop offset="100%" stopColor="#16a34a" />
-                  </linearGradient>
-                </defs>
-                {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
-                  const val = Math.round(maxBar * frac);
-                  const y = 152 - frac * 130;
-                  return (
-                    <g key={frac}>
-                      <line
-                        x1="34"
-                        y1={y}
-                        x2="408"
-                        y2={y}
-                        stroke="#e6eef5"
-                        strokeWidth="1"
-                      />
-                      <text
-                        x="26"
-                        y={y + 4}
-                        textAnchor="end"
-                        fontSize="10.5"
-                        fill="#64748b"
-                      >
-                        {val}
-                      </text>
-                    </g>
-                  );
-                })}
-                {buckets.map((b, i) => {
-                  const x = 50 + i * 52;
-                  const h = (b.total / maxBar) * 130;
-                  const y = 152 - h;
-                  return (
-                    <g key={b.key}>
-                      {h > 0 && (
-                        <rect
-                          x={x}
-                          y={y}
-                          width="30"
-                          height={h}
-                          rx="5"
-                          fill="url(#supplierTrendBarGrad)"
-                        >
-                          <title>
-                            {b.label}: {b.total} pesanan
-                          </title>
-                        </rect>
-                      )}
-                      <text
-                        x={x + 15}
-                        y="172"
-                        textAnchor="middle"
-                        fontSize="11"
-                        fill="#3b4a58"
-                        fontWeight="600"
-                      >
-                        {b.label}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+              <h2>Radar Persediaan</h2>
+              <p className="mt-0.5 text-xs text-[#3b4a58]">
+                Urutan produk dari stok paling kritis.
+              </p>
             </div>
-          )}
-        </section>
-
-        <section className="panel">
-          <div className="supplier-card-head">
-            <Layers size={20} strokeWidth={2.2} aria-hidden="true" />
-            <h2>Status Pesanan</h2>
+            <Link
+              href={root + '/inventory'}
+              className="text-link inline-flex items-center gap-1 text-xs whitespace-nowrap"
+            >
+              <span>Kelola</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
 
-          {totalStatus === 0 ? (
-            <div className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-5 text-sm text-[#3b4a58]">
-              Belum ada antrean pesanan aktif. Distribusi status pesanan akan
-              tampil di sini setelah pesanan baru masuk.
+          {radarItems.length === 0 ? (
+            <div className="mt-4 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-5 text-sm text-[#3b4a58]">
+              Belum ada produk di katalog kios. Tambahkan produk di menu Katalog
+              Produk untuk memantau radar persediaan.
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-around gap-5 pt-1">
-              <svg
-                width="168"
-                height="168"
-                viewBox="0 0 160 160"
-                role="img"
-                aria-label="Diagram donat status pesanan"
-              >
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="56"
-                  fill="none"
-                  stroke="#eef2f7"
-                  strokeWidth="20"
-                />
-                {donutArcs.map((arc) => (
-                  <circle
-                    key={arc.key}
-                    cx="80"
-                    cy="80"
-                    r="56"
-                    fill="none"
-                    stroke={arc.color}
-                    strokeWidth="20"
-                    strokeDasharray={arc.dashArray}
-                    strokeDashoffset={arc.dashOffset}
-                    transform="rotate(-90 80 80)"
-                  />
-                ))}
-                <text
-                  x="80"
-                  y="76"
-                  textAnchor="middle"
-                  fontSize="24"
-                  fontWeight="700"
-                  fill="#101719"
-                >
-                  {totalStatus}
-                </text>
-                <text
-                  x="80"
-                  y="95"
-                  textAnchor="middle"
-                  fontSize="11.5"
-                  fontWeight="600"
-                  fill="#3b4a58"
-                >
-                  Pesanan
-                </text>
-              </svg>
+            <div
+              className="supplier-radar-scroll"
+              aria-label="Daftar pantauan persediaan produk"
+            >
+              {radarItems.map((item) => {
+                const stock = parseStockNumber(item.available);
+                const isCritical = stock <= LOW_STOCK_THRESHOLD;
+                const isLow = !isCritical && stock <= 15;
+                const fillColor = isCritical
+                  ? '#d92d20'
+                  : isLow
+                    ? '#cf8100'
+                    : '#16a34a';
+                const statusLabel = isCritical
+                  ? 'Kritis'
+                  : isLow
+                    ? 'Menipis'
+                    : 'Aman';
+                const badgeCls = isCritical
+                  ? 'bg-[#fee2e2] text-[#9e351c]'
+                  : isLow
+                    ? 'bg-[#fff1d4] text-[#8a5300]'
+                    : 'bg-[#def8e2] text-[#08752a]';
+                const ratio =
+                  stock === 0
+                    ? 0
+                    : Math.max(6, Math.min(100, Math.round((stock / 30) * 100)));
 
-              <ul className="space-y-3 text-sm">
-                <li className="flex items-center gap-2.5">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full bg-[#16a34a]"
-                    aria-hidden="true"
-                  />
-                  <span>Siap Diambil</span>
-                  <strong className="ml-auto pl-4 tabular-nums">
-                    ({readyCount})
-                  </strong>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full bg-[#007bcf]"
-                    aria-hidden="true"
-                  />
-                  <span>Diproses</span>
-                  <strong className="ml-auto pl-4 tabular-nums">
-                    ({processingCount})
-                  </strong>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full bg-[#eab308]"
-                    aria-hidden="true"
-                  />
-                  <span>Menunggu</span>
-                  <strong className="ml-auto pl-4 tabular-nums">
-                    ({waitingCount})
-                  </strong>
-                </li>
-              </ul>
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* Row 4: Pesanan Terbaru + Peringatan Persediaan */}
-      <div className="supplier-grid-2">
-        <section className="panel">
-          <div className="supplier-card-head">
-            <ShoppingCart size={20} strokeWidth={2.2} aria-hidden="true" />
-            <h2>Pesanan Terbaru</h2>
-          </div>
-
-          {recentOrders.length === 0 ? (
-            <div className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-5 text-sm text-[#3b4a58]">
-              Belum ada pesanan terbaru. Pesanan dari petani mitra akan muncul
-              di sini setelah disetujui petugas lapangan.
-            </div>
-          ) : (
-            <div className="supplier-ringkasan-list">
-              {recentOrders.map((row) => {
-                const items = row.request.items ?? [];
-                const firstItem = items[0];
-                const extraCount = items.length > 1 ? items.length - 1 : 0;
-                const itemLabel = firstItem?.name
-                  ? extraCount > 0
-                    ? `${firstItem.name} (+${extraCount} lainnya)`
-                    : firstItem.name
-                  : `Pesanan ${row.number}`;
                 return (
                   <Link
-                    key={row.order.id}
-                    href={root + '/orders'}
-                    className="supplier-ringkasan-item"
+                    key={item.id}
+                    href={root + '/inventory'}
+                    className="supplier-radar-row"
                   >
-                    <span className="flex min-w-0 items-center gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="truncate text-[13px] text-[#101719]">
+                        {item.name}
+                      </strong>
                       <span
-                        className="supplier-ringkasan-icon bg-[#def8e2] text-[#0a9b26]"
-                        aria-hidden="true"
+                        className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeCls}`}
                       >
-                        <ShoppingBag size={19} />
+                        {statusLabel}
                       </span>
-                      <span className="min-w-0">
-                        <strong className="block truncate text-sm text-[#101719]">
-                          {itemLabel}
-                        </strong>
-                        <small className="mt-0.5 block truncate text-xs text-[#3b4a58]">
-                          Petani {row.meta.farmerName} ·{' '}
-                          {dateLabel(row.order.createdAt)}
-                        </small>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-[11.5px] text-[#3b4a58]">
+                      <span>Batas min {LOW_STOCK_THRESHOLD} {item.unit}</span>
+                      <span className="tabular-nums">
+                        <strong className="text-[#101719]">
+                          {formatStockInt(item.available)}
+                        </strong>{' '}
+                        {item.unit}
                       </span>
-                    </span>
-                    <strong className="shrink-0 whitespace-nowrap text-sm text-[#101719] tabular-nums">
-                      {money(row.request.total)}
-                    </strong>
+                    </div>
+                    <div className="supplier-radar-track">
+                      <div
+                        className="supplier-radar-fill"
+                        style={{ width: `${ratio}%`, background: fillColor }}
+                      />
+                    </div>
                   </Link>
                 );
               })}
             </div>
           )}
         </section>
+      </div>
 
-        <section className="panel">
-          <div className="supplier-card-head">
-            <AlertTriangle size={20} strokeWidth={2.2} aria-hidden="true" />
-            <h2>Peringatan Persediaan</h2>
-          </div>
-
-          {lowStockItems.length === 0 ? (
-            <div className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-5 text-sm text-[#3b4a58]">
-              {catalog.length === 0
-                ? 'Belum ada produk di katalog kios. Tambahkan produk untuk memantau batas persediaan.'
-                : 'Semua stok produk dalam batas aman.'}
+      {/* Row 4: Full-width Pesanan Terbaru (Opsi A) */}
+      <section className="panel" aria-label="Pesanan terbaru">
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
+          <div className="flex items-start gap-2.5">
+            <span
+              className="mt-0.5 shrink-0 text-[#08a630]"
+              aria-hidden="true"
+            >
+              <ShoppingCart size={20} strokeWidth={2.2} />
+            </span>
+            <div>
+              <h2>Pesanan Terbaru</h2>
+              <p className="mt-0.5 text-xs text-[#3b4a58]">
+                Pesanan aktif terbaru dari petani mitra yang siap
+                ditindaklanjuti.
+              </p>
             </div>
-          ) : (
-            <div className="supplier-ringkasan-list">
-              {lowStockItems.slice(0, 2).map((item) => (
-                <Link
-                  key={item.id}
-                  href={root + '/inventory'}
-                  className="supplier-ringkasan-item warn"
-                >
-                  <span className="flex min-w-0 items-center gap-3">
+          </div>
+          <Link
+            href={root + '/orders'}
+            className="text-link inline-flex items-center gap-1 text-xs whitespace-nowrap"
+          >
+            <span>Lihat Semua</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+
+        {recentOrders.length === 0 ? (
+          <div className="mt-3.5 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-5 text-sm text-[#3b4a58]">
+            Belum ada pesanan terbaru. Pesanan dari petani mitra akan muncul di
+            sini setelah disetujui petugas lapangan.
+          </div>
+        ) : (
+          <div className="mt-3.5 grid gap-2.5">
+            {recentOrders.map((row) => {
+              const items = row.request.items ?? [];
+              const firstItem = items[0];
+              const extraCount = items.length > 1 ? items.length - 1 : 0;
+              const itemLabel = firstItem?.name
+                ? extraCount > 0
+                  ? `${firstItem.name} (+${extraCount} lainnya)`
+                  : firstItem.name
+                : `Pesanan ${row.number}`;
+
+              return (
+                <div key={row.order.id} className="supplier-recent-row">
+                  <div className="flex min-w-[220px] flex-1 items-center gap-3">
                     <span
-                      className="supplier-ringkasan-icon bg-[#fff1d4] text-[#cf8100]"
+                      className="supplier-ringkasan-icon bg-[#def8e2] text-[#0a9b26]"
                       aria-hidden="true"
                     >
-                      <AlertTriangle size={19} />
+                      <ShoppingBag size={19} />
                     </span>
-                    <span className="min-w-0">
+                    <div className="min-w-0">
                       <strong className="block truncate text-sm text-[#101719]">
-                        {item.name}
+                        {itemLabel}
                       </strong>
                       <small className="mt-0.5 block truncate text-xs text-[#3b4a58]">
-                        Tersisa {formatStockInt(item.available)} {item.unit}
+                        {row.number} · Petani {row.meta.farmerName} ·{' '}
+                        {row.meta.companyName}
                       </small>
-                    </span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <OrderStatusBadge status={row.order.status} />
+                    <strong className="min-w-[104px] text-right text-sm text-[#101719] tabular-nums">
+                      {money(row.request.total)}
+                    </strong>
+                    <Link
+                      href={root + '/orders'}
+                      className="secondary inline-flex min-h-[36px] items-center justify-center rounded-lg border border-[#dce5f0] px-3 py-1.5 text-xs font-semibold hover:no-underline"
+                    >
+                      Detail
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </>
   );
 }

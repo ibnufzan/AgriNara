@@ -604,6 +604,117 @@
   margin-bottom: 16px;
 }
 
+.supplier-ringkasan-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+
+.desk .supplier-content .supplier-ringkasan-charts > .panel {
+  margin-bottom: 0;
+}
+
+.supplier-range-pills {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eff2f7;
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+
+.supplier-range-pill {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.supplier-range-pill[aria-pressed='true'] {
+  background: #ffffff;
+  color: #08752a;
+  box-shadow: 0 1px 3px #1017191a;
+}
+
+.supplier-radar-scroll {
+  margin-top: 14px;
+  height: 332px;
+  overflow-y: auto;
+  padding-right: 6px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.supplier-radar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.supplier-radar-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+.supplier-radar-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.desk .supplier-radar-row {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f8fbfd;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.desk .supplier-radar-row:hover {
+  border-color: #bfe8c7;
+  background: #edf9f0;
+  text-decoration: none;
+}
+
+.supplier-radar-track {
+  margin-top: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2eaf2;
+  overflow: hidden;
+}
+
+.supplier-radar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.supplier-recent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f8fbfd;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.supplier-recent-row:hover {
+  border-color: #bfe8c7;
+  background: #edf9f0;
+}
+
 .supplier-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -695,7 +806,8 @@
   .supplier-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .supplier-grid-2 {
+  .supplier-grid-2,
+  .supplier-ringkasan-charts {
     grid-template-columns: 1fr;
   }
 }

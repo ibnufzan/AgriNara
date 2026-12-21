@@ -234,7 +234,7 @@ export default async function Dashboard({
       name: farm.name,
       latitude: Number(farm.latitude),
       longitude: Number(farm.longitude),
-      subtitle: `${farm.latitude}, ${farm.longitude}`,
+      subtitle: farm.address,
       href: `${root}/operations?view=monitoring&farm=${farm.id}`,
     }));
 

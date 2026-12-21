@@ -85,7 +85,12 @@ export function FarmerNav({
     <aside className="farmer-sidebar">
       <div className="farmer-brand-row">
         <Link href={root} className="farmer-brand" aria-label="Beranda AgriNara">
-          <span className="farmer-brand-mark" aria-hidden="true" />
+          <Sprout
+            aria-hidden="true"
+            strokeWidth={2.4}
+            size={30}
+            className="shrink-0 text-[#d1f787]"
+          />
           AgriNara
         </Link>
         <button

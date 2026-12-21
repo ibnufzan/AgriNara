@@ -1,21 +1,21 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { FieldPreview } from './field-preview';
 import {
-  ArrowDown,
   ArrowUpRight,
-  CirclePlay,
-  TriangleAlert,
-  Leaf,
-  Bot,
-  CheckCheck,
-  ClipboardCheck,
   Handshake,
   ShieldCheck,
   Sparkles,
   Sprout,
 } from 'lucide-react';
-import { Workflow, Questions, roles } from './sections';
+import {
+  HeroStage,
+  LandingMotionProvider,
+  ParallaxMedia,
+  Reveal,
+  ReviewShowcase,
+  StaggerGroup,
+  StaggerItem,
+} from './landing-motion';
+import { Questions, Workflow, roles } from './sections';
 import './landing.css';
 
 const benefits = [
@@ -35,19 +35,19 @@ const tasks = [
 function Overview() {
   return (
     <>
-      <ul className="benefits">
+      <StaggerGroup as="ul" className="benefits">
         {benefits.map(([Icon, title, body]) => (
-          <li key={title}>
+          <StaggerItem key={title} as="li">
             <Icon aria-hidden size={34} />
             <div>
               <strong>{title}</strong>
               <p>{body}</p>
             </div>
-          </li>
+          </StaggerItem>
         ))}
-      </ul>
-      <section className="overview" id="solusi">
-        <Image
+      </StaggerGroup>
+      <Reveal as="section" className="overview" id="solusi">
+        <ParallaxMedia
           src="/images/petani-agrinara.webp"
           width={900}
           height={900}
@@ -62,25 +62,25 @@ function Overview() {
             dengan catatan kontrak yang sama.
           </p>
         </div>
-        <div className="partners">
+        <StaggerGroup className="partners">
           {roles.map(({ icon: Icon, title }, index) => (
-            <div key={title}>
+            <StaggerItem key={title} lift>
               <Icon size={42} aria-hidden />
               <div>
                 <h3>{title}</h3>
                 <p>{tasks[index]}</p>
               </div>
-            </div>
+            </StaggerItem>
           ))}
-        </div>
-      </section>
+        </StaggerGroup>
+      </Reveal>
     </>
   );
 }
 
 function Ecosystem() {
   return (
-    <section className="ecosystem">
+    <Reveal as="section" className="ecosystem">
       <div>
         <h2>Satu platform, empat peran terhubung</h2>
         <p>
@@ -88,97 +88,23 @@ function Ecosystem() {
           diterima petani.
         </p>
       </div>
-      <ul>
+      <StaggerGroup as="ul">
         {roles.map(({ title, text }) => (
-          <li key={title}>
+          <StaggerItem key={title} as="li" lift>
             <span aria-hidden />
             <h3>{title}</h3>
             <p>{text}</p>
-          </li>
+          </StaggerItem>
         ))}
-      </ul>
-    </section>
-  );
-}
-
-function Insights() {
-  return (
-    <figure className="laptop">
-      <div className="screen">
-        <figcaption>
-          <Sprout size={16} />
-          AgriNara <span>Simulasi</span>
-        </figcaption>
-        <div className="sidebar" aria-hidden="true">
-          <span>Ringkasan</span>
-          <span>Kontrak tani</span>
-          <span>Monitoring</span>
-          <strong>Insight AI</strong>
-          <span>Pengadaan</span>
-          <span>Riwayat</span>
-        </div>
-        <div className="insights">
-          <strong>Insight AI AgriNara</strong>
-          <div>
-            <TriangleAlert />
-            <span>
-              Risiko serangan ulat<small>Periksa daun cabai di Blok A</small>
-            </span>
-          </div>
-          <div>
-            <Leaf />
-            <span>
-              Rekomendasi pemupukan
-              <small>Tinjau jadwal pemupukan berikutnya</small>
-            </span>
-          </div>
-          <div>
-            <ShieldCheck />
-            <span>
-              Escrow Guard<small>Modal tersedia Rp5.000.000</small>
-            </span>
-          </div>
-        </div>
-      </div>
-    </figure>
-  );
-}
-
-function Review() {
-  return (
-    <section className="review">
-      <div>
-        <span className="topic">Keunggulan AgriNara</span>
-        <h2>Agentic AI dengan Human-in-the-Loop</h2>
-        <p>
-          Jika stok kios habis, agen AI membandingkan pemasok lain. Petugas
-          meninjau selisih harga dan sisa modal sebelum menyetujui perubahan
-          pesanan.
-        </p>
-      </div>
-      <Insights />
-      <ol>
-        <li>
-          <Bot aria-hidden />
-          AI menganalisis
-        </li>
-        <li>
-          <ClipboardCheck aria-hidden />
-          Petugas meninjau
-        </li>
-        <li>
-          <CheckCheck aria-hidden />
-          Kios menindaklanjuti
-        </li>
-      </ol>
-    </section>
+      </StaggerGroup>
+    </Reveal>
   );
 }
 
 function About() {
   return (
-    <section className="about" id="tentang">
-      <Image
+    <Reveal as="section" className="about" id="tentang">
+      <ParallaxMedia
         src="/images/lahan.webp"
         width={1240}
         height={610}
@@ -197,64 +123,30 @@ function About() {
           Kenali AgriNara <ArrowUpRight size={18} />
         </Link>
       </div>
-    </section>
+    </Reveal>
   );
 }
 
 export default function Home() {
   return (
-    <>
-      <section className="hero">
-        <Image
-          src="/images/kebun.webp"
-          alt=""
-          fill
-          preload
-          sizes="100vw"
-          className="object-cover"
-        />
-        <div className="wrap stage">
-          <div className="intro">
-            <h1>
-              Kemitraan tani,
-              <br />
-              lebih terkendali.
-            </h1>
-            <p>
-              Pantau perkembangan kebun, kelola modal, dan koordinasikan
-              pengadaan untuk petani mitra dalam satu platform.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link className="pill" href="/register?kind=company">
-                Mulai kelola kontrak <ArrowUpRight size={20} />
-              </Link>
-              <a className="pill outline-pill" href="#cara-kerja">
-                <CirclePlay size={19} /> Lihat cara kerja
-              </a>
-            </div>
-          </div>
-          <FieldPreview />
-          <a className="explore" href="#cara-kerja">
-            <ArrowDown size={17} /> Jelajahi AgriNara
-          </a>
-        </div>
-      </section>
+    <LandingMotionProvider>
+      <HeroStage />
       <div className="landing">
         <Overview />
         <Workflow />
-        <Review />
+        <ReviewShowcase />
         <Ecosystem />
         <About />
         <div id="faq">
           <Questions />
         </div>
-        <section className="start">
+        <Reveal as="section" className="start">
           <h2>Siap mengelola kemitraan tani Anda?</h2>
           <Link className="pill" href="/register?kind=company">
             Mulai kelola kontrak <ArrowUpRight size={19} />
           </Link>
-        </section>
+        </Reveal>
       </div>
-    </>
+    </LandingMotionProvider>
   );
 }

@@ -1,15 +1,19 @@
 import Link from 'next/link';
 import {
   ArrowUpRight,
-  ChevronRight,
   Handshake,
-  Plus,
   Sparkles,
   Building2,
   ClipboardCheck,
   Sprout,
   Store,
 } from 'lucide-react';
+import {
+  FaqAccordion,
+  Reveal,
+  StaggerGroup,
+  StaggerItem,
+} from './landing-motion';
 
 const steps = [
   [
@@ -48,44 +52,41 @@ function Heading({ title, page }: { title: string; page: boolean }) {
   return <Tag className="headline">{title}</Tag>;
 }
 
-const highlights = [
-  [
-    Handshake,
-    'Buat kontrak',
-    'Mitra menyepakati modal dan target panen.',
-  ],
-  [Sprout, 'Pantau kebun', 'Petani mengirim foto dan laporan tanaman.'],
-  [Sparkles, 'Tinjau saran AI', 'Petugas menilai usulan pengadaan dari AI.'],
-  [Store, 'Ambil barang', 'Petani menunjukkan voucher di kios mitra.'],
-  [ClipboardCheck, 'Konfirmasi', 'Petani mencatat penerimaan barang.'],
-] as const;
+const stepIcons = [Handshake, Sprout, Sparkles, Store, ClipboardCheck] as const;
 
 export function Workflow({ page = false }) {
   if (!page) {
     return (
       <section className="workflow" id="cara-kerja">
-        <span className="topic">Cara kerja</span>
-        <h2>Bagaimana AgriNara bekerja?</h2>
-        <p>Dari kesepakatan kontrak tani hingga barang diterima.</p>
-        <ol>
-          {highlights.map(([Icon, title, summary], index) => (
-            <li key={title}>
-              <Icon aria-hidden size={46} />
-              <div>
-                <h3>
-                  {index + 1}. {title}
-                </h3>
-                <p>{summary}</p>
-              </div>
-              {index < highlights.length - 1 && (
-                <ChevronRight aria-hidden className="connector" />
-              )}
-            </li>
-          ))}
-        </ol>
-        <Link href="/cara-kerja">
-          Lihat alur lengkap <ArrowUpRight size={17} aria-hidden />
-        </Link>
+        <div className="workflow-intro">
+          <Reveal>
+            <h2>Dari kontrak hingga barang diterima</h2>
+            <p>
+              Saat laporan kebun dan catatan belanja tercecer di berbagai
+              percakapan, perusahaan sulit menelusuri penggunaan modal. AgriNara
+              menghubungkan setiap pengadaan dengan kontrak taninya.
+            </p>
+          </Reveal>
+        </div>
+        <StaggerGroup as="ol" className="workflow-steps">
+          {steps.map(([title, body], index) => {
+            const Icon = stepIcons[index];
+            return (
+              <StaggerItem key={title} as="li">
+                <span className="workflow-num" aria-hidden>
+                  {index + 1}
+                </span>
+                <div className="workflow-copy">
+                  <h3>
+                    <Icon aria-hidden size={20} />
+                    <span>{title}</span>
+                  </h3>
+                  <p>{body}</p>
+                </div>
+              </StaggerItem>
+            );
+          })}
+        </StaggerGroup>
       </section>
     );
   }
@@ -255,25 +256,25 @@ const questions = [
     'Setelah akun perusahaan terverifikasi, lengkapi profil, undang ' +
       'petugas dan petani, lalu susun kontrak untuk lahan mitra.',
   ],
-];
+] as const;
 
 export function Questions({ page = false }) {
-  return (
-    <section className="wrap block-space split">
+  const content = (
+    <>
       <Heading title="Pertanyaan umum" page={page} />
-      <div>
-        {questions.map(([question, answer]) => (
-          <details key={question}>
-            <summary>
-              {question}
-              <Plus size={20} />
-            </summary>
-            <p>{answer}</p>
-          </details>
-        ))}
-      </div>
-    </section>
+      <FaqAccordion items={questions} stagger={!page} />
+    </>
   );
+
+  if (!page) {
+    return (
+      <Reveal as="section" className="wrap block-space split">
+        {content}
+      </Reveal>
+    );
+  }
+
+  return <section className="wrap block-space split">{content}</section>;
 }
 
 export function CallToAction() {

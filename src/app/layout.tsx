@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'AgriNara | Kemitraan Tani', template: '%s | AgriNara' },
+  applicationName: 'AgriNara',
+  title: { default: 'AgriNara', template: '%s | AgriNara' },
   description:
     'Kelola kontrak tani, perkembangan kebun, dan pengadaan dalam satu platform.',
 };

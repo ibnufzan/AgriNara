@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Bell, LayoutGrid, ShieldCheck, Store } from 'lucide-react';
+import { PartnershipMap } from '@/components/maps/partnership-map';
 import { PartnershipStatusBadge } from '@/features/supplier/badges';
 import { supplierContext, supplierCounts } from '@/features/supplier/data';
 import { ProfileEditForm } from '@/features/operations/profile-form';
@@ -140,6 +141,33 @@ export default async function SupplierProfilePage({
                   </div>
                 </dl>
               </div>
+
+              {Number.isFinite(Number(supplier.latitude)) &&
+                Number.isFinite(Number(supplier.longitude)) && (
+                  <div className="space-y-2 border-t border-[#dce5f0] pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[#101719]">
+                        Lokasi Kios di Peta (OpenStreetMap)
+                      </h3>
+                      <span className="text-xs text-[#3b4a58] tabular-nums">
+                        {supplier.latitude}, {supplier.longitude}
+                      </span>
+                    </div>
+                    <PartnershipMap
+                      farms={[
+                        {
+                          id: supplier.id,
+                          name: supplier.name,
+                          latitude: Number(supplier.latitude),
+                          longitude: Number(supplier.longitude),
+                          subtitle: supplier.address,
+                          badge: 'Kios Mitra',
+                        },
+                      ]}
+                      heightClass="h-[240px]"
+                    />
+                  </div>
+                )}
 
               <ProfileEditForm
                 initialFullName={account.fullName}

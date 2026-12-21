@@ -14,6 +14,7 @@ import {
   Menu,
   Package,
   Settings,
+  Sprout,
   TicketCheck,
   Wallet,
   X,
@@ -106,7 +107,12 @@ export function SupplierNav({
     <aside className="supplier-sidebar" aria-label="Menu utama kios tani">
       <div className="supplier-brand-row">
         <Link href={root} className="supplier-brand">
-          <span className="supplier-brand-mark" aria-hidden="true" />
+          <Sprout
+            aria-hidden="true"
+            strokeWidth={2.4}
+            size={30}
+            className="shrink-0 text-[#d1f787]"
+          />
           <span>AgriNara</span>
         </Link>
         <button

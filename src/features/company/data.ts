@@ -89,10 +89,11 @@ export async function companyDashboard(companyId: string, userId: string) {
       db().execute<{
         id: string;
         name: string;
+        address: string;
         latitude: string;
         longitude: string;
       }>(sql`
-        select id, name, latitude, longitude from farms
+        select id, name, address, latitude, longitude from farms
         where company_id = ${companyId} and status = 'active'
         order by name, id limit 50
       `),

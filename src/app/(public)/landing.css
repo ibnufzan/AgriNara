@@ -38,7 +38,8 @@
 }
 .landing .benefits,
 .landing .partners > div,
-.landing details {
+.landing details,
+.landing .faq-item {
   background: white;
   border: 1px solid #103b2b0e;
   box-shadow: var(--shadow);
@@ -84,6 +85,16 @@
   grid-template-columns: 1.1fr 1fr 1.85fr;
   gap: 3%;
 }
+.landing .media-frame {
+  overflow: hidden;
+  border-radius: 28px;
+  height: 100%;
+}
+.landing .media-inner {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
 .landing :is(.overview, .about) img {
   width: 100%;
   height: 100%;
@@ -98,6 +109,21 @@
 }
 .partners > div {
   padding: 24px 20px;
+  transition:
+    box-shadow 260ms var(--ease-out),
+    border-color 260ms var(--ease-out);
+}
+.partners > div:hover {
+  border-color: #103b2b26;
+  box-shadow: 0 14px 32px #103b2b14, 0 2px 6px #103b2b0a;
+}
+.partners > div svg,
+.benefits li svg {
+  transition: transform 280ms var(--ease-out);
+}
+.partners > div:hover svg,
+.benefits li:hover svg {
+  transform: translateY(-2px) scale(1.05);
 }
 .landing .partners h3 {
   font-size: 18px;
@@ -116,79 +142,118 @@
   padding: clamp(32px, 5vw, 80px);
 }
 .workflow {
-  --gap: clamp(30px, 2.6vw, 42px);
-  margin-top: var(--space);
-  padding: 42px 2.5% 32px;
-  border-radius: 36px;
-  text-align: center;
-  background: radial-gradient(ellipse, #fcfefa, #e4f1d9);
-}
-.workflow > p {
-  margin-top: 12px;
-}
-.workflow ol {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: var(--gap);
-  margin: 32px auto 26px;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(32px, 5vw, 76px);
+  align-items: start;
+  margin-top: var(--space);
+  padding-top: clamp(44px, 5vw, 68px);
+  border-top: 1px solid #dfe7df;
 }
-.workflow li {
+.workflow-intro {
+  padding-top: 20px;
+}
+.landing .workflow-intro h2 {
+  margin-top: 0;
+  font-size: clamp(34px, 3.4vw, 48px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+.workflow-intro p {
+  margin-top: 20px;
+  max-width: 44ch;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.workflow-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workflow-steps li {
   position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  padding: 20px 22px;
+  border-radius: 16px;
+  transition: background-color 220ms var(--ease-out);
+}
+.workflow-steps li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 41.5px;
+  top: 64px;
+  bottom: -24px;
+  width: 1.5px;
+  background: #d5e4d6;
+}
+.workflow-steps li:hover {
+  background: #f2f8ef;
+}
+.workflow-num {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #daf5c4;
+  border: 1px solid #bfe6a0;
+  color: var(--forest);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+.workflow-steps li:hover .workflow-num {
+  background: var(--lime);
+  transform: scale(1.06);
+}
+.landing .workflow-copy h3 {
   display: flex;
   align-items: center;
-  text-align: left;
-  gap: 12px;
-  padding: 24px 16px;
-  background: white;
-  border-radius: 24px;
-  box-shadow: var(--shadow);
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 650;
+  color: var(--forest);
 }
-.workflow li > svg {
+.workflow-copy h3 svg {
   color: #25a51d;
   flex: none;
 }
-.workflow .connector {
-  position: absolute;
-  left: calc(100% + var(--gap) / 2);
-  top: 50%;
-  transform: translate(-50%, -50%);
-  color: #61a91c;
-  stroke-width: 3;
-}
-.landing .workflow h3 {
-  font-size: 17px;
-  line-height: 1.25;
-  font-weight: 650;
-}
-.workflow li p {
-  font-size: 14px;
+.workflow-copy p {
   margin-top: 8px;
-  line-height: 1.5;
-}
-.workflow a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-.workflow a:hover {
-  text-decoration: underline;
-}
-@media (min-width: 901px) and (max-width: 1399px) {
-  .workflow li {
-    flex-direction: column;
-    text-align: center;
-  }
+  max-width: 58ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--muted);
 }
 @media (max-width: 900px) {
-  .workflow ol {
+  .workflow {
     grid-template-columns: 1fr;
-    max-width: 520px;
+    gap: 28px;
   }
-  .workflow .connector {
-    left: 50%;
-    top: calc(100% + var(--gap) / 2);
-    transform: translate(-50%, -50%) rotate(90deg);
+  .workflow-intro {
+    padding-top: 0;
+  }
+  .workflow-steps li {
+    gap: 14px;
+    padding: 16px 12px;
+  }
+  .workflow-steps li:not(:last-child)::before {
+    left: 31.5px;
+    top: 60px;
+    bottom: -20px;
   }
 }
 .landing :is(.review, .start) {
@@ -227,7 +292,7 @@
 }
 
 .screen figcaption,
-.insights div {
+.insights .insight-row {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -265,12 +330,56 @@
   gap: 0.7em;
   font-weight: 650;
 }
+.insights-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  flex-wrap: wrap;
+}
 .insights strong {
   font-size: 1.3em;
 }
-.insights div {
+.stage-chip {
+  font-style: normal;
+  font-size: 0.86em;
+  font-weight: 600;
+  color: #165e26;
+  background: #e6f8d3;
+  border-radius: 999px;
+  padding: 0.25em 0.65em;
+  transition: background-color 240ms var(--ease-out);
+}
+.insights .insight-row {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  border: 1px solid #103b2b0c;
   border-radius: 6px;
   box-shadow: var(--shadow);
+  transition:
+    border-color 240ms var(--ease-out),
+    box-shadow 240ms var(--ease-out);
+}
+.insights .insight-row:hover {
+  border-color: #cde3c5;
+}
+.insights .insight-row.is-active {
+  border-color: #bfe49c;
+  box-shadow: 0 8px 18px #103b2b18;
+}
+.insights .insight-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 5px;
+  background: #f5fced;
+  border-left: 3px solid #218234;
+}
+.insights .insight-copy {
+  display: block;
 }
 .insights small {
   display: block;
@@ -281,7 +390,7 @@
   width: 1.55em;
   flex: none;
 }
-.insights div:first-of-type svg {
+.insights .insight-row:first-of-type svg {
   color: #cc4031;
 }
 .review li:not(:last-child):after {
@@ -291,6 +400,14 @@
   transform: translateX(-40%);
   top: 7px;
   font-size: 24px;
+  color: #ffffff85;
+  transition:
+    color 260ms var(--ease-out),
+    transform 260ms var(--ease-out);
+}
+.review li.is-active:not(:last-child):after {
+  color: var(--lime);
+  transform: translateX(-24%);
 }
 .laptop:after {
   content: '';
@@ -307,8 +424,11 @@
   gap: 8px;
 }
 .review li {
-  display: flex;
   position: relative;
+}
+.review .review-step {
+  width: 100%;
+  display: flex;
   flex-direction: column;
   text-align: center;
   font-size: 14px;
@@ -316,8 +436,21 @@
   align-items: center;
   gap: 18px;
   font-weight: 550;
+  color: #ffffffc7;
+  background: transparent;
+  border: 0;
+  padding: 4px;
+  border-radius: 16px;
+  transition: color 240ms var(--ease-out);
 }
-.review li svg {
+.review .review-step:hover,
+.review li.is-active .review-step {
+  color: white;
+}
+.review .review-step-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
   flex: none;
   width: 52px;
   height: 52px;
@@ -325,6 +458,25 @@
   background: var(--lime);
   color: var(--forest);
   border-radius: 50%;
+  transition:
+    background-color 240ms var(--ease-out),
+    box-shadow 240ms var(--ease-out);
+}
+.review .review-step-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid #d1f787d9;
+  box-shadow: 0 0 0 5px #d1f78726;
+  pointer-events: none;
+}
+.review .review-step-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.review li.is-active .review-step-icon {
+  background: #e3ffad;
+  box-shadow: 0 10px 24px #04251644;
 }
 
 .ecosystem {
@@ -345,9 +497,17 @@
 .ecosystem li {
   padding: 18px 14px 24px;
   background: white;
+  border: 1px solid #103b2b0e;
   box-shadow: var(--shadow);
   border-radius: 22px;
   text-align: center;
+  transition:
+    box-shadow 260ms var(--ease-out),
+    border-color 260ms var(--ease-out);
+}
+.ecosystem li:hover {
+  border-color: #103b2b26;
+  box-shadow: 0 16px 34px #103b2b14, 0 2px 6px #103b2b0a;
 }
 .ecosystem span {
   display: block;
@@ -355,6 +515,10 @@
   aspect-ratio: 1;
   margin: auto;
   background: url('/images/peran.webp') 0 0/200% auto;
+  transition: transform 360ms var(--ease-out);
+}
+.ecosystem li:hover span {
+  transform: scale(1.05);
 }
 .ecosystem li:nth-child(2) span {
   background-position: 100% 0;
@@ -394,18 +558,36 @@
 .landing #faq .split {
   padding-block: 0;
 }
-.landing details {
+.landing details,
+.landing .faq-item {
   border-radius: 16px;
   padding-inline: 24px;
+  transition:
+    border-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 220ms var(--ease-out);
 }
-.landing details + details {
+.landing details:hover,
+.landing .faq-item:hover {
+  border-color: #103b2b28;
+}
+.landing details[open],
+.landing .faq-item.is-open {
+  border-color: #25a51d38;
+  background: #fcfff9;
+  box-shadow: 0 10px 26px #103b2b10, 0 1px 4px #103b2b08;
+}
+.landing details + details,
+.landing .faq-item + .faq-item {
   margin-top: 14px;
 }
-.landing summary {
+.landing summary,
+.landing .faq-trigger {
   font-size: 18px;
   font-weight: 580;
 }
-.landing details p {
+.landing details p,
+.landing .faq-panel p {
   margin-top: 0;
 }
 .landing .start {
@@ -518,14 +700,43 @@
     grid-template-columns: 1fr;
     gap: 20px;
   }
-  .review li {
+  .review .review-step {
     flex-direction: row;
     text-align: left;
   }
-  .landing details {
+  .landing details,
+  .landing .faq-item {
     padding-inline: 18px;
   }
-  .landing summary {
+  .landing summary,
+  .landing .faq-trigger {
     font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .partners > div,
+  .landing .partners > div svg,
+  .landing .benefits li svg,
+  .landing .workflow-steps li,
+  .landing .workflow-num,
+  .landing .about a svg,
+  .landing .ecosystem li,
+  .landing .ecosystem span,
+  .landing details,
+  .landing .faq-item,
+  .landing .insights .insight-row,
+  .landing .stage-chip,
+  .landing .review .review-step,
+  .landing .review .review-step-icon,
+  .landing .review li:not(:last-child):after {
+    transition: none;
+  }
+  .landing .partners > div:hover svg,
+  .landing .benefits li:hover svg,
+  .landing .workflow-steps li:hover .workflow-num,
+  .landing .about a:hover svg,
+  .landing .ecosystem li:hover span {
+    transform: none;
   }
 }

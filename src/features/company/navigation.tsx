@@ -5,7 +5,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
   BarChart3, Building2, ChevronRight, CircleHelp, Coins, FileText, HardHat,
-  House, Leaf, Menu, Settings, ShoppingCart, Sparkles, Store, UsersRound, X,
+  House, Leaf, Menu, Settings, ShoppingCart, Sparkles, Sprout, Store,
+  UsersRound, X,
 } from 'lucide-react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
 
@@ -61,7 +62,13 @@ export function CompanyNavigation({
     <aside className="company-sidebar">
       <div className="company-brand-row">
         <Link href={root} prefetch className="company-brand" aria-label="Beranda AgriNara">
-          <span className="company-brand-mark" aria-hidden /> AgriNara
+          <Sprout
+            aria-hidden="true"
+            strokeWidth={2.4}
+            size={32}
+            className="shrink-0 text-[#d1f787]"
+          />
+          AgriNara
         </Link>
         <button
           type="button"

@@ -1,5 +1,12 @@
 import Link from 'next/link';
+import { inArray } from 'drizzle-orm';
 import { Bell, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  PartnershipMap,
+  type MapFarmMarker,
+} from '@/components/maps/partnership-map';
+import { db } from '@/db';
+import { farms as farmsTable } from '@/db/schema/contracts';
 import {
   farmerContext,
   farmerContractsList,
@@ -41,6 +48,37 @@ export default async function FarmerProfilePage({
       ]),
     ).values(),
   );
+
+  const farmIds = farms.map((farm) => farm.id);
+  const farmCoords = farmIds.length
+    ? await db()
+        .select({
+          id: farmsTable.id,
+          latitude: farmsTable.latitude,
+          longitude: farmsTable.longitude,
+        })
+        .from(farmsTable)
+        .where(inArray(farmsTable.id, farmIds))
+    : [];
+  const coordMap = new Map(farmCoords.map((row) => [row.id, row]));
+
+  const farmMarkers: MapFarmMarker[] = farms
+    .map((farm) => {
+      const coord = coordMap.get(farm.id);
+      if (!coord) return null;
+      const lat = Number(coord.latitude);
+      const lng = Number(coord.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      return {
+        id: farm.id,
+        name: `${farm.name} (${farm.area} Ha)`,
+        latitude: lat,
+        longitude: lng,
+        subtitle: farm.address,
+        badge: farm.company,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
   const initials = account.fullName
     .split(/\s+/)
@@ -170,6 +208,14 @@ export default async function FarmerProfilePage({
                   <h3 className="mb-2 text-sm font-semibold text-[#101719]">
                     Lahan Kemitraan Terdaftar
                   </h3>
+                  {farmMarkers.length > 0 && (
+                    <div className="mb-3">
+                      <PartnershipMap
+                        farms={farmMarkers}
+                        heightClass="h-[240px]"
+                      />
+                    </div>
+                  )}
                   <ul className="divide-y divide-[#dce5f0]">
                     {farms.map((farm) => (
                       <li key={farm.id} className="py-3 text-xs">

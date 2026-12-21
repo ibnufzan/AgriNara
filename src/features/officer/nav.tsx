@@ -125,7 +125,12 @@ export function OfficerNav({
     >
       <div className="officer-brand-row">
         <Link href={root} className="officer-brand">
-          <span className="officer-brand-mark" aria-hidden="true" />
+          <Sprout
+            aria-hidden="true"
+            strokeWidth={2.4}
+            size={30}
+            className="shrink-0 text-[#d1f787]"
+          />
           <span>AgriNara</span>
         </Link>
         <button

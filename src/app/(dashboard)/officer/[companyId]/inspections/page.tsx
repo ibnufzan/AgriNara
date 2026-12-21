@@ -2,7 +2,11 @@ import Link from 'next/link';
 import { CalendarDays } from 'lucide-react';
 import { dateLabel } from '@/features/contracts/model';
 import { RiskBadge } from '@/features/officer/badges';
-import { officerContext, officerSummaryData } from '@/features/officer/data';
+import {
+  officerContext,
+  officerContractsList,
+  officerReportsList,
+} from '@/features/officer/data';
 
 export default async function OfficerInspectionsPage({
   params,
@@ -11,7 +15,10 @@ export default async function OfficerInspectionsPage({
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const { contracts, reports } = await officerSummaryData(scope);
+  const [contracts, reports] = await Promise.all([
+    officerContractsList(scope),
+    officerReportsList(scope),
+  ]);
 
   const root = `/officer/${companyId}`;
   const now = new Date();

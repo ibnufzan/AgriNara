@@ -193,6 +193,67 @@ export async function reportAction(
   return result;
 }
 
+export async function reportDetailsBatch(
+  scope: Scope,
+  reportList: Array<typeof farmReports.$inferSelect>,
+) {
+  if (!reportList.length) return [];
+  const reportIds = reportList.map((r) => r.id);
+  const [reviews, attachments] = await Promise.all([
+    db()
+      .select()
+      .from(reportReviews)
+      .where(inArray(reportReviews.reportId, reportIds))
+      .orderBy(desc(reportReviews.createdAt)),
+    db()
+      .select({
+        id: reportAttachments.id,
+        reportId: reportAttachments.reportId,
+        fileType: reportAttachments.fileType,
+        fileSize: reportAttachments.fileSize,
+        createdAt: reportAttachments.createdAt,
+      })
+      .from(reportAttachments)
+      .where(inArray(reportAttachments.reportId, reportIds))
+      .orderBy(reportAttachments.createdAt),
+  ]);
+
+  const reviewsByReport = new Map<string, typeof reviews>();
+  for (const rev of reviews) {
+    const list = reviewsByReport.get(rev.reportId) ?? [];
+    list.push(rev);
+    reviewsByReport.set(rev.reportId, list);
+  }
+  const attachmentsByReport = new Map<
+    string,
+    Array<{
+      id: string;
+      fileType: string;
+      fileSize: number;
+      createdAt: Date;
+    }>
+  >();
+  for (const att of attachments) {
+    const list = attachmentsByReport.get(att.reportId) ?? [];
+    list.push({
+      id: att.id,
+      fileType: att.fileType,
+      fileSize: att.fileSize,
+      createdAt: att.createdAt,
+    });
+    attachmentsByReport.set(att.reportId, list);
+  }
+
+  return reportList.map((report) => ({
+    ...report,
+    reviews: reviewsByReport.get(report.id) ?? [],
+    attachments:
+      report.status === 'DRAFT' && report.authorId !== scope.userId
+        ? []
+        : (attachmentsByReport.get(report.id) ?? []),
+  }));
+}
+
 export async function reportDetail(scope: Scope, id: string) {
   const [report] = await db()
     .select()
@@ -201,15 +262,17 @@ export async function reportDetail(scope: Scope, id: string) {
   if (!report || !(await records(scope, { id: report.contractId })).length) {
     throw new ContractError('Laporan tidak ditemukan.', 404);
   }
-  const reviews = await db()
-    .select()
-    .from(reportReviews)
-    .where(eq(reportReviews.reportId, id))
-    .orderBy(desc(reportReviews.createdAt));
-  const attachments =
-    report.status === 'DRAFT' && report.authorId !== scope.userId
-      ? []
-      : await db()
+  const hideAttachments =
+    report.status === 'DRAFT' && report.authorId !== scope.userId;
+  const [reviews, attachments] = await Promise.all([
+    db()
+      .select()
+      .from(reportReviews)
+      .where(eq(reportReviews.reportId, id))
+      .orderBy(desc(reportReviews.createdAt)),
+    hideAttachments
+      ? Promise.resolve([])
+      : db()
           .select({
             id: reportAttachments.id,
             fileType: reportAttachments.fileType,
@@ -218,6 +281,7 @@ export async function reportDetail(scope: Scope, id: string) {
           })
           .from(reportAttachments)
           .where(eq(reportAttachments.reportId, id))
-          .orderBy(reportAttachments.createdAt);
+          .orderBy(reportAttachments.createdAt),
+  ]);
   return { ...report, reviews, attachments };
 }

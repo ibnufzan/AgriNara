@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Eye, Search, Users } from 'lucide-react';
 import { statusNames } from '@/features/contracts/model';
-import { officerContext, officerSummaryData } from '@/features/officer/data';
+import { officerContext, officerContractsList } from '@/features/officer/data';
 
 export default async function OfficerFarmersPage({
   params,
@@ -12,7 +12,7 @@ export default async function OfficerFarmersPage({
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const { contracts } = await officerSummaryData(scope);
+  const contracts = await officerContractsList(scope);
 
   const sp = await searchParams;
   const query = (sp.q ?? '').trim().toLowerCase();

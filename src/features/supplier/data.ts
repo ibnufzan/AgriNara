@@ -92,6 +92,10 @@ const cachedSupplierUnread = cache((userId: string) =>
   unreadNotifications(userId),
 );
 
+export function supplierCatalogList(scope: SupplierScope) {
+  return cachedSupplierCatalog(scope.userId, scope.supplierId);
+}
+
 const loadSupplierCounts = cache(async (userId: string, supplierId: string) => {
   const [rows, catalog, unread] = await Promise.all([
     cachedSupplierTrades(userId, supplierId),

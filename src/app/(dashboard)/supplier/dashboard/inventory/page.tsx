@@ -12,8 +12,8 @@ import {
   LOW_STOCK_THRESHOLD,
   formatStockInt,
   parseStockNumber,
+  supplierCatalogList,
   supplierContext,
-  supplierDashboardData,
 } from '@/features/supplier/data';
 
 export default async function SupplierInventoryPage({
@@ -22,7 +22,7 @@ export default async function SupplierInventoryPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { scope } = await supplierContext();
-  const { catalog } = await supplierDashboardData(scope);
+  const catalog = await supplierCatalogList(scope);
 
   const query = ((await searchParams).q ?? '').trim();
   const filtered = catalog.filter(

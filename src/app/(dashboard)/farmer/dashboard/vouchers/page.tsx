@@ -5,7 +5,7 @@ import {
   ConfirmReceiptButton,
   CopyCodeButton,
 } from '@/features/farmer/actions';
-import { farmerContext, farmerDashboardData } from '@/features/farmer/data';
+import { farmerContext, farmerVouchersData } from '@/features/farmer/data';
 import { VoucherQrModal } from '@/features/farmer/ui';
 import { TradeStatusBadge } from '@/features/officer/badges';
 
@@ -17,7 +17,7 @@ export default async function FarmerVouchersPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const { scope } = await farmerContext();
-  const { nowMs, trades } = await farmerDashboardData(scope);
+  const { trades, nowMs } = await farmerVouchersData(scope);
 
   const rawStatus = (await searchParams).status?.toUpperCase() ?? 'ALL';
   const filter: VoucherFilter =

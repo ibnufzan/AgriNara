@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useFastNav } from '@/features/operations/use-fast-nav';
 import {
   CalendarDays,
   ChevronRight,
@@ -104,6 +105,11 @@ export function OfficerNav({
     },
   ];
 
+  const { warm, isActive, markNavigating } = useFastNav(
+    pathname,
+    groups.flatMap((group) => group.items.map((item) => item.href)),
+  );
+
   const initials =
     officerName
       .split(/\s+/)
@@ -142,14 +148,19 @@ export function OfficerNav({
           <div className="officer-nav-group">{group.label}</div>
           <nav aria-label={group.label}>
             {group.items.map(({ href, label, icon: Icon, exact, badge }) => {
-              const active = exact
-                ? pathname === href
-                : pathname === href || pathname.startsWith(href + '/');
+              const active = isActive(href, exact);
               return (
                 <Link
                   key={href}
                   href={href}
-                  onClick={() => setOpen(false)}
+                  prefetch
+                  onMouseEnter={() => warm(href)}
+                  onFocus={() => warm(href)}
+                  onTouchStart={() => warm(href)}
+                  onClick={() => {
+                    markNavigating(href);
+                    setOpen(false);
+                  }}
                   aria-current={active ? 'page' : undefined}
                 >
                   <Icon size={18} aria-hidden="true" />
@@ -168,8 +179,14 @@ export function OfficerNav({
 
       <Link
         href={root + '/profile'}
+        prefetch
         className="officer-sidebar-org"
-        onClick={() => setOpen(false)}
+        onMouseEnter={() => warm(root + '/profile')}
+        onFocus={() => warm(root + '/profile')}
+        onClick={() => {
+          markNavigating(root + '/profile');
+          setOpen(false);
+        }}
       >
         <span className="officer-sidebar-org-icon" aria-hidden="true">
           {initials}

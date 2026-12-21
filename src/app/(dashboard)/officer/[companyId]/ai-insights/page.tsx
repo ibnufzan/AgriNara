@@ -1,6 +1,9 @@
-import { officerAgentInsights, officerContext } from '@/features/officer/data';
+import {
+  officerAgentInsights,
+  officerContext,
+  officerContractsList,
+} from '@/features/officer/data';
 import { OfficerInsightsClient } from '@/features/officer/insights-client';
-import { records } from '@/server/repositories/contracts';
 
 export default async function OfficerAiInsightsPage({
   params,
@@ -11,7 +14,7 @@ export default async function OfficerAiInsightsPage({
   const { scope } = await officerContext(companyId);
   const [insights, contractList] = await Promise.all([
     officerAgentInsights(scope),
-    records(scope),
+    officerContractsList(scope),
   ]);
   const activeContracts = contractList
     .filter((c) => c.status === 'ACTIVE')

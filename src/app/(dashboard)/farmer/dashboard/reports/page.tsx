@@ -5,14 +5,15 @@ import { EditReportForm, FarmerReportForm } from '@/features/farmer/actions';
 import {
   farmerAttachmentHref,
   farmerContext,
-  farmerDashboardData,
+  farmerContractsList,
+  farmerReportsList,
 } from '@/features/farmer/data';
 import {
   ReportStatusBadge,
   RiskBadge,
   formatFileSize,
 } from '@/features/officer/badges';
-import { reportDetail } from '@/server/services/monitoring';
+import { reportDetailsBatch } from '@/server/services/monitoring';
 
 type ReportsTab = 'mine' | 'reviews';
 
@@ -22,15 +23,19 @@ export default async function FarmerReportsPage({
   searchParams: Promise<{ tab?: string; create?: string }>;
 }) {
   const { scope } = await farmerContext();
-  const { contracts, reports: reportRows } = await farmerDashboardData(scope);
+  const [contracts, reportRows] = await Promise.all([
+    farmerContractsList(scope),
+    farmerReportsList(scope),
+  ]);
 
   const params = await searchParams;
   const activeTab: ReportsTab = params.tab === 'reviews' ? 'reviews' : 'mine';
   const showCreate = params.create === '1';
 
   const activeContracts = contracts.filter((c) => c.status === 'ACTIVE');
-  const details = await Promise.all(
-    reportRows.map(({ report }) => reportDetail(scope, report.id)),
+  const details = await reportDetailsBatch(
+    scope,
+    reportRows.map(({ report }) => report),
   );
 
   const root = '/farmer/dashboard/reports';

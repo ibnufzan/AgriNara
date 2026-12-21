@@ -14,10 +14,10 @@ import {
 import {
   attachmentViewHref,
   officerContext,
-  officerSummaryData,
+  officerReportsList,
 } from '@/features/officer/data';
 import { ReportDecisionForm } from '@/features/officer/decision-forms';
-import { reportDetail } from '@/server/services/monitoring';
+import { reportDetailsBatch } from '@/server/services/monitoring';
 
 type VerifyFilter = 'PENDING' | 'VERIFIED' | 'REVISION';
 
@@ -30,7 +30,7 @@ export default async function OfficerVerificationsPage({
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const { reports } = await officerSummaryData(scope);
+  const reports = await officerReportsList(scope);
 
   const sp = await searchParams;
   const rawStatus = (sp.status ?? 'PENDING').toUpperCase();
@@ -56,8 +56,9 @@ export default async function OfficerVerificationsPage({
     );
   });
 
-  const details = await Promise.all(
-    filtered.map(({ report }) => reportDetail(scope, report.id)),
+  const details = await reportDetailsBatch(
+    scope,
+    filtered.map(({ report }) => report),
   );
 
   const root = `/officer/${companyId}/verifications`;

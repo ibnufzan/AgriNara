@@ -21,13 +21,28 @@ export const verifiedUser = cache(async () => {
   return !error && data.user.email_confirmed_at ? data.user : null;
 });
 
-export const profile = cache(async () => {
+const verifiedSessionUserId = cache(async () => {
+  const client = await authClient();
+  if (!client) return null;
+  const { data, error } = await client.auth.getClaims();
+  const claims = !error ? data?.claims : null;
+  if (
+    typeof claims?.sub === 'string' &&
+    claims.user_metadata?.email_verified === true
+  ) {
+    return claims.sub;
+  }
   const identity = await verifiedUser();
-  if (!identity) return null;
+  return identity?.id ?? null;
+});
+
+export const profile = cache(async () => {
+  const userId = await verifiedSessionUserId();
+  if (!userId) return null;
   const [account] = await db()
     .select()
     .from(users)
-    .where(eq(users.id, identity.id));
+    .where(eq(users.id, userId));
   return account ?? null;
 });
 

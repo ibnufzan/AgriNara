@@ -51,6 +51,19 @@ export function farmerContractsList(scope: Scope) {
   return cachedFarmerRecords(scope.userId);
 }
 
+export function farmerReportsList(scope: Scope) {
+  return cachedFarmerReports(scope.userId);
+}
+
+export function farmerTradesList(scope: Scope) {
+  return cachedFarmerTrades(scope.userId);
+}
+
+export async function farmerVouchersData(scope: Scope) {
+  const trades = await cachedFarmerTrades(scope.userId);
+  return { trades, nowMs: Date.now() };
+}
+
 export function farmerUnreadCount(scope: Scope) {
   return cachedFarmerUnread(scope.userId);
 }

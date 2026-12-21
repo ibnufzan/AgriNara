@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
+import { useFastNav } from '@/features/operations/use-fast-nav';
 import {
   ChevronRight,
   ClipboardList,
@@ -69,10 +70,10 @@ export function FarmerNav({
     { href: root + '/profile', label: 'Pengaturan', icon: Settings },
   ];
 
-  const isActive = (href: string, exact?: boolean) =>
-    exact
-      ? pathname === href
-      : pathname === href || pathname.startsWith(href + '/');
+  const { warm, isActive, markNavigating } = useFastNav(
+    pathname,
+    items.map((item) => item.href),
+  );
 
   const initials = farmerName
     .split(/\s+/)
@@ -120,8 +121,15 @@ export function FarmerNav({
             <Link
               key={href}
               href={href}
+              prefetch
               aria-current={active ? 'page' : undefined}
-              onClick={() => setOpen(false)}
+              onMouseEnter={() => warm(href)}
+              onFocus={() => warm(href)}
+              onTouchStart={() => warm(href)}
+              onClick={() => {
+                markNavigating(href);
+                setOpen(false);
+              }}
             >
               <Icon aria-hidden="true" />
               <span className="truncate">{label}</span>
@@ -143,8 +151,14 @@ export function FarmerNav({
       <Link
         className="farmer-sidebar-org"
         href={root + '/profile'}
+        prefetch
         aria-label={'Buka profil ' + farmerName}
-        onClick={() => setOpen(false)}
+        onMouseEnter={() => warm(root + '/profile')}
+        onFocus={() => warm(root + '/profile')}
+        onClick={() => {
+          markNavigating(root + '/profile');
+          setOpen(false);
+        }}
       >
         <span className="farmer-sidebar-org-icon" aria-hidden="true">
           {initials || 'PT'}

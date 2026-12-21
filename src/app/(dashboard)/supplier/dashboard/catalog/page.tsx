@@ -8,8 +8,8 @@ import {
 import {
   formatStockInt,
   parseStockNumber,
+  supplierCatalogList,
   supplierContext,
-  supplierDashboardData,
 } from '@/features/supplier/data';
 
 function inferCategory(name: string): 'Pupuk' | 'Benih' | 'Pestisida' | 'Lainnya' {
@@ -38,7 +38,7 @@ export default async function SupplierCatalogPage({
   searchParams: Promise<{ q?: string; cat?: string; create?: string }>;
 }) {
   const { scope } = await supplierContext();
-  const { catalog } = await supplierDashboardData(scope);
+  const catalog = await supplierCatalogList(scope);
 
   const params = await searchParams;
   const query = (params.q ?? '').trim();

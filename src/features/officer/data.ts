@@ -37,6 +37,18 @@ const cachedOfficerUnread = cache((userId: string, companyId: string) =>
   unreadNotifications(userId, companyId),
 );
 
+export function officerContractsList(scope: Scope) {
+  return cachedOfficerRecords(scope.companyId ?? '', scope.userId);
+}
+
+export function officerReportsList(scope: Scope) {
+  return cachedOfficerReports(scope.companyId ?? '', scope.userId);
+}
+
+export function officerTradesList(scope: Scope) {
+  return cachedOfficerTrades(scope.companyId ?? '', scope.userId);
+}
+
 export const officerContext = cache(async (companyId: string) => {
   const membership = await requireCompany(companyId, 'FIELD_OFFICER');
   const scope: Scope = {

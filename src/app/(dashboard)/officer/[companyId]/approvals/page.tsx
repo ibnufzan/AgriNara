@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { FileCheck2, Search } from 'lucide-react';
 import { dateLabel, money } from '@/features/contracts/model';
 import { TradeStatusBadge } from '@/features/officer/badges';
-import { officerContext, officerSummaryData } from '@/features/officer/data';
+import { officerContext, officerTradesList } from '@/features/officer/data';
 import { ApprovalDecisionForm } from '@/features/officer/decision-forms';
 
 type ApprovalFilter = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -16,7 +16,7 @@ export default async function OfficerApprovalsPage({
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const { trades } = await officerSummaryData(scope);
+  const trades = await officerTradesList(scope);
 
   const sp = await searchParams;
   const rawStatus = (sp.status ?? 'PENDING').toUpperCase();

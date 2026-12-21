@@ -4,13 +4,24 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
 function connect(url: string) {
-  return drizzle(postgres(url, { prepare: false, max: 3 }));
+  return drizzle(
+    postgres(url, {
+      prepare: false,
+      max: 10,
+      idle_timeout: 20,
+      connect_timeout: 10,
+    }),
+  );
 }
 
-let database: ReturnType<typeof connect> | undefined;
+type Database = ReturnType<typeof connect>;
 
-export function db() {
+const globalForDb = globalThis as typeof globalThis & {
+  __agrinaraDb?: Database;
+};
+
+export function db(): Database {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is missing');
-  return (database ??= connect(url));
+  return (globalForDb.__agrinaraDb ??= connect(url));
 }

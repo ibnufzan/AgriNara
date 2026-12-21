@@ -62,7 +62,7 @@ export function Header() {
               <Link
                 key={url}
                 aria-current={path === url ? 'page' : undefined}
-                href={url}
+                href={path === '/' && url !== '/' ? '#' + url.slice(1) : url}
               >
                 {title}
               </Link>

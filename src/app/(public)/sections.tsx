@@ -49,6 +49,7 @@ export function Workflow({ page = false }) {
   return (
     <section className="wrap block-space split" id="cara-kerja">
       <div>
+        {!page && <span className="topic">Cara kerja</span>}
         <Heading title="Dari kontrak hingga barang diterima" page={page} />
         <p className="lead">
           Saat laporan kebun dan catatan belanja tercecer di berbagai
@@ -71,7 +72,7 @@ export function Workflow({ page = false }) {
   );
 }
 
-const roles = [
+export const roles = [
   {
     icon: Building2,
     title: 'Perusahaan',
@@ -133,36 +134,39 @@ export function Solutions({ page = false }) {
               menyetujui pengadaan.
             </p>
           </div>
-          <figure className="preview">
-            <figcaption>Dashboard perusahaan · Simulasi</figcaption>
-            <h3>Kontrak cabai merah</h3>
-            <p>Kebun Cisarua</p>
-            <div className="mt-7 flex justify-between">
-              Modal virtual <strong>Rp10.000.000</strong>
-            </div>
-            <div
-              className="flex overflow-hidden rounded-full h-3 my-5"
-              aria-hidden
-            >
-              <span className="w-1/2 bg-green-700" />
-              <span className="w-1/5 bg-amber-400" />
-              <span className="grow bg-slate-400" />
-            </div>
-            {[
-              ['Tersedia', 'Rp5.000.000', 'bg-green-700'],
-              ['Dicadangkan', 'Rp2.000.000', 'bg-amber-400'],
-              ['Tersalurkan', 'Rp3.000.000', 'bg-slate-400'],
-            ].map(([label, value, color]) => (
-              <div key={label} className="flex items-center gap-2 mt-3">
-                <span className={'size-2 rounded-full ' + color} />
-                {label}
-                <strong className="ml-auto">{value}</strong>
-              </div>
-            ))}
-          </figure>
+          <BudgetPreview />
         </div>
       </div>
     </section>
+  );
+}
+
+export function BudgetPreview() {
+  return (
+    <figure className="preview">
+      <figcaption>Dashboard perusahaan · Simulasi</figcaption>
+      <h3>Kontrak cabai merah</h3>
+      <p>Kebun Cisarua</p>
+      <div className="mt-7 flex justify-between">
+        Modal virtual <strong>Rp10.000.000</strong>
+      </div>
+      <div className="flex overflow-hidden rounded-full h-3 my-5" aria-hidden>
+        <span className="w-1/2 bg-green-700" />
+        <span className="w-1/5 bg-amber-400" />
+        <span className="grow bg-slate-400" />
+      </div>
+      {[
+        ['Tersedia', 'Rp5.000.000', 'bg-green-700'],
+        ['Dicadangkan', 'Rp2.000.000', 'bg-amber-400'],
+        ['Tersalurkan', 'Rp3.000.000', 'bg-slate-400'],
+      ].map(([label, value, color]) => (
+        <div key={label} className="flex items-center gap-2 mt-3">
+          <span className={'size-2 rounded-full ' + color} />
+          {label}
+          <strong className="ml-auto">{value}</strong>
+        </div>
+      ))}
+    </figure>
   );
 }
 

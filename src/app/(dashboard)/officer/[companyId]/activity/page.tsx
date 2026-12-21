@@ -1,13 +1,18 @@
 import Link from 'next/link';
-import { dateLabel } from '@/features/contracts/model';
-import {
-  ReportStatusBadge,
-  TradeStatusBadge,
-} from '@/features/officer/badges';
+import { History } from 'lucide-react';
 import {
   officerActivityData,
   officerContext,
 } from '@/features/officer/data';
+
+const timeFmt = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
 
 export default async function OfficerActivityPage({
   params,
@@ -18,106 +23,100 @@ export default async function OfficerActivityPage({
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const rawType = (await searchParams).type;
+  const items = await officerActivityData(scope);
+
+  const rawType = ((await searchParams).type ?? 'ALL').toUpperCase();
   const filter =
     rawType === 'VERIFICATION' || rawType === 'APPROVAL' ? rawType : 'ALL';
-
-  const items = await officerActivityData(scope);
   const filtered =
     filter === 'ALL' ? items : items.filter((item) => item.type === filter);
-  const root = '/officer/' + companyId + '/activity';
+
+  const root = `/officer/${companyId}/activity`;
 
   return (
     <>
       <div className="title">
         <div>
-          <h1>Riwayat aktivitas</h1>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Catatan kronologis verifikasi laporan dan keputusan pengadaan Anda.
+          <h1>Riwayat</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Catatan seluruh aktivitas dan tindakan Anda di sistem.
           </p>
         </div>
       </div>
 
-      <section className="panel">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            className="inline-flex flex-wrap gap-1 rounded-xl border border-[#dfe7e1] bg-[#f5f8f5] p-1"
-            role="tablist"
-            aria-label="Filter jenis aktivitas"
-          >
-            {[
-              ['ALL', 'Semua'],
-              ['VERIFICATION', 'Verifikasi'],
-              ['APPROVAL', 'Persetujuan'],
-            ].map(([value, label]) => (
-              <Link
-                key={value}
-                role="tab"
-                aria-selected={filter === value}
-                href={value === 'ALL' ? root : `${root}?type=${value}`}
-                className={
-                  'inline-flex min-h-[40px] items-center rounded-[10px] px-3.5 py-1.5 text-xs font-semibold hover:no-underline ' +
-                  (filter === value
-                    ? 'bg-white text-[#113e30]'
-                    : 'text-[#52685e] hover:text-[#113e30]')
-                }
-              >
-                {label}
-              </Link>
-            ))}
-          </div>
-          <small className="tabular-nums">
-            {filtered.length} aktivitas tercatat
-          </small>
-        </div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {(
+          [
+            ['ALL', 'Semua Aktivitas', items.length],
+            [
+              'VERIFICATION',
+              'Verifikasi Laporan',
+              items.filter((i) => i.type === 'VERIFICATION').length,
+            ],
+            [
+              'APPROVAL',
+              'Persetujuan Pengadaan',
+              items.filter((i) => i.type === 'APPROVAL').length,
+            ],
+          ] as const
+        ).map(([key, label, count]) => {
+          const isCurrent = filter === key;
+          const href = key === 'ALL' ? root : `${root}?type=${key}`;
+          return (
+            <Link
+              key={key}
+              href={href}
+              aria-current={isCurrent ? 'page' : undefined}
+              className={
+                'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:no-underline ' +
+                (isCurrent
+                  ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
+                  : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
+              }
+            >
+              <span>{label}</span>
+              <span className="tabular-nums">({count})</span>
+            </Link>
+          );
+        })}
+      </div>
 
+      <section className="panel">
         {!filtered.length ? (
           <div className="empty">
-            <p className="font-medium text-[#113e30]">
-              Belum ada riwayat aktivitas untuk filter ini.
+            <History size={28} aria-hidden="true" className="text-[#08a630]" />
+            <p className="font-medium text-[#101719]">
+              Belum ada riwayat aktivitas tercatat.
             </p>
-            <p className="text-xs text-[#52685e]">
-              Setiap keputusan verifikasi dan pengadaan akan tersimpan otomatis
-              di sini.
-            </p>
+            <small className="text-[#3b4a58]">
+              Seluruh keputusan verifikasi laporan dan persetujuan pengadaan
+              akan tampil berurutan di sini.
+            </small>
           </div>
         ) : (
-          <ul className="mt-4 divide-y divide-[#dfe7e1]">
+          <ol className="relative ml-3 space-y-3 border-l-2 border-[#d6ecdc] pl-6">
             {filtered.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-wrap items-start justify-between gap-3 py-4 first:pt-2 last:pb-1"
+                className="relative rounded-xl border border-[#dce5f0] bg-[#f8fbfd] px-4 py-3"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {item.type === 'VERIFICATION' ? (
-                      <ReportStatusBadge status={item.decision} />
-                    ) : (
-                      <TradeStatusBadge status={item.decision} />
-                    )}
-                    <strong className="text-[#113e30]">{item.title}</strong>
-                  </div>
-                  <p className="mt-1 text-xs text-[#52685e]">
-                    <Link
-                      className="text-link inline"
-                      href={
-                        '/officer/' + companyId + '/contracts/' + item.contractId
-                      }
-                    >
-                      {item.contractNumber}
-                    </Link>{' '}
-                    · Oleh {item.actor}
-                  </p>
-                  <p className="mt-1 whitespace-pre-wrap text-xs text-[#113e30]">
-                    {item.notes}
-                  </p>
-                </div>
-                <small className="whitespace-nowrap">
-                  {dateLabel(item.createdAt)}
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[33px] top-4 h-3 w-3 rounded-full border-2 border-[#28a141] bg-white"
+                />
+                <small className="block font-semibold text-[#08752a]">
+                  {timeFmt.format(item.createdAt)} WIB
+                </small>
+                <strong className="mt-0.5 block text-sm text-[#101719]">
+                  {item.title}
+                </strong>
+                <small className="mt-0.5 block text-xs text-[#3b4a58]">
+                  {item.contractNumber} · Oleh {item.actor}
+                  {item.notes ? ` · ${item.notes}` : ''}
                 </small>
               </li>
             ))}
-          </ul>
+          </ol>
         )}
       </section>
     </>

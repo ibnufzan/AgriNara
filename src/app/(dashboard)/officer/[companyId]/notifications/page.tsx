@@ -20,8 +20,8 @@ export default async function OfficerNotificationsPage({
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
   const [items, unread] = await Promise.all([
-    listNotifications(scope.userId, companyId),
-    unreadNotifications(scope.userId, companyId),
+    listNotifications(scope.userId, scope.companyId),
+    unreadNotifications(scope.userId, scope.companyId),
   ]);
 
   return (
@@ -29,9 +29,9 @@ export default async function OfficerNotificationsPage({
       <div className="title">
         <div>
           <h1>Notifikasi</h1>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Pemberitahuan laporan kebun, risiko tinggi, pengadaan, dan status
-            pesanan petani binaan Anda.
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Pemberitahuan laporan masuk, draf pengadaan AI, dan peringatan
+            lapangan.
           </p>
         </div>
         {unread > 0 && (
@@ -42,16 +42,14 @@ export default async function OfficerNotificationsPage({
       <section className="panel" aria-label="Riwayat notifikasi petugas">
         {!items.length ? (
           <div className="empty">
-            <p className="font-medium text-[#113e30]">
-              Belum ada notifikasi.
-            </p>
-            <p className="text-xs text-[#52685e]">
-              Notifikasi otomatis muncul saat petani mengirim laporan baru,
-              kontrak diaktifkan, atau pengadaan menunggu persetujuan.
-            </p>
+            <p className="font-medium text-[#101719]">Belum ada notifikasi.</p>
+            <small className="text-[#3b4a58]">
+              Notifikasi akan muncul otomatis saat petani mengirim laporan atau
+              draf pengadaan memerlukan persetujuan Anda.
+            </small>
           </div>
         ) : (
-          <ul className="divide-y divide-[#dfe7e1]">
+          <ul className="divide-y divide-[#dce5f0]">
             {items.map((item) => (
               <li
                 key={item.id}
@@ -60,18 +58,18 @@ export default async function OfficerNotificationsPage({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
-                      className="font-semibold text-[#167549] hover:underline"
+                      className="font-semibold text-[#08752a] hover:underline"
                       href={item.href}
                     >
                       {item.title}
                     </Link>
                     {!item.readAt && (
-                      <span className="inline-flex items-center rounded-full bg-[#fff1ca] px-2.5 py-0.5 text-xs font-medium text-[#815007]">
+                      <span className="inline-flex items-center rounded-full bg-[#fff1d4] px-2.5 py-0.5 text-xs font-semibold text-[#8a5300]">
                         Belum dibaca
                       </span>
                     )}
                   </div>
-                  <small className="mt-1">
+                  <small className="mt-1 block text-[#3b4a58]">
                     <time dateTime={item.createdAt.toISOString()}>
                       {timestamp.format(item.createdAt)} WIB
                     </time>

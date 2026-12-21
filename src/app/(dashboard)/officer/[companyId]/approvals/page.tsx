@@ -1,197 +1,199 @@
 import Link from 'next/link';
+import { FileCheck2, Search } from 'lucide-react';
 import { dateLabel, money } from '@/features/contracts/model';
 import { TradeStatusBadge } from '@/features/officer/badges';
-import { officerContext } from '@/features/officer/data';
+import { officerContext, officerSummaryData } from '@/features/officer/data';
 import { ApprovalDecisionForm } from '@/features/officer/decision-forms';
-import { ProcurementForm } from '@/features/operations/procurement-form';
-import { records } from '@/server/repositories/contracts';
-import { tradeRows } from '@/server/services/procurement';
+
+type ApprovalFilter = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export default async function OfficerApprovalsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ companyId: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ status?: string; q?: string }>;
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const tab = (await searchParams).tab === 'decided' ? 'decided' : 'pending';
+  const { trades } = await officerSummaryData(scope);
 
-  const contractList = await records(scope);
-  const allTrades = contractList.length ? await tradeRows(scope) : [];
-  const pending = allTrades.filter(
-    ({ request }) => request.status === 'PENDING_APPROVAL',
-  );
-  const decided = allTrades.filter(
-    ({ request }) => request.status !== 'PENDING_APPROVAL',
-  );
-  const list = tab === 'pending' ? pending : decided;
-  const activeContracts = contractList.filter((c) => c.status === 'ACTIVE');
-  const root = '/officer/' + companyId + '/approvals';
+  const sp = await searchParams;
+  const rawStatus = (sp.status ?? 'PENDING').toUpperCase();
+  const filter: ApprovalFilter =
+    rawStatus === 'APPROVED' || rawStatus === 'REJECTED'
+      ? rawStatus
+      : 'PENDING';
+  const query = (sp.q ?? '').trim().toLowerCase();
+
+  const matchFilter = (status: string, f: ApprovalFilter) => {
+    if (f === 'PENDING') return status === 'PENDING_APPROVAL';
+    if (f === 'APPROVED') return status === 'APPROVED';
+    return status === 'REJECTED' || status === 'CANCELLED';
+  };
+
+  const filtered = trades.filter((row) => {
+    if (!matchFilter(row.request.status, filter)) return false;
+    if (!query) return true;
+    const itemsText = row.request.items
+      .map((i) => i.name ?? '')
+      .join(' ')
+      .toLowerCase();
+    return (
+      row.number.toLowerCase().includes(query) ||
+      row.supplier.toLowerCase().includes(query) ||
+      itemsText.includes(query) ||
+      row.request.rationale.toLowerCase().includes(query)
+    );
+  });
+
+  const root = `/officer/${companyId}/approvals`;
+  const counts = {
+    PENDING: trades.filter((r) => matchFilter(r.request.status, 'PENDING'))
+      .length,
+    APPROVED: trades.filter((r) => matchFilter(r.request.status, 'APPROVED'))
+      .length,
+    REJECTED: trades.filter((r) => matchFilter(r.request.status, 'REJECTED'))
+      .length,
+  };
 
   return (
     <>
       <div className="title">
         <div>
-          <h1>Persetujuan pengadaan</h1>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Pengadaan dan reservasi saldo virtual hanya dijalankan setelah
-            persetujuan sah Anda (Human-in-the-Loop).
+          <h1>Persetujuan Pengadaan</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Tinjau dan ambil keputusan atas rekomendasi pengadaan dari AI
+            AgriNara.
           </p>
         </div>
       </div>
 
-      <div
-        className="mb-5 inline-flex flex-wrap gap-1 rounded-xl border border-[#dfe7e1] bg-white p-1"
-        role="tablist"
-        aria-label="Filter status pengadaan"
-      >
-        <Link
-          role="tab"
-          aria-selected={tab === 'pending'}
-          href={root + '?tab=pending'}
-          className={
-            'inline-flex min-h-[44px] items-center rounded-[10px] px-4 py-2 text-sm font-semibold hover:no-underline ' +
-            (tab === 'pending'
-              ? 'bg-[#e9f4e8] text-[#113e30]'
-              : 'text-[#52685e] hover:bg-[#f5f8f5]')
-          }
+      {/* Filter pills + search bar on same row matching Image 2 */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <nav
+          aria-label="Filter status pengadaan"
+          className="flex flex-wrap gap-2 overflow-visible whitespace-normal max-[760px]:!flex max-[760px]:!flex-wrap"
         >
-          Menunggu persetujuan ({pending.length})
-        </Link>
-        <Link
-          role="tab"
-          aria-selected={tab === 'decided'}
-          href={root + '?tab=decided'}
-          className={
-            'inline-flex min-h-[44px] items-center rounded-[10px] px-4 py-2 text-sm font-semibold hover:no-underline ' +
-            (tab === 'decided'
-              ? 'bg-[#e9f4e8] text-[#113e30]'
-              : 'text-[#52685e] hover:bg-[#f5f8f5]')
-          }
-        >
-          Diputuskan dan pesanan ({decided.length})
-        </Link>
-      </div>
-
-      {!list.length ? (
-        <section className="panel">
-          <div className="empty">
-            <p className="font-medium text-[#113e30]">
-              {tab === 'pending'
-                ? 'Tidak ada pengadaan yang menunggu persetujuan.'
-                : 'Belum ada riwayat pengadaan atau pesanan.'}
-            </p>
-            <p className="text-xs text-[#52685e]">
-              {tab === 'pending'
-                ? 'Ajukan kebutuhan manual di bawah jika ada laporan kebun yang sudah terverifikasi.'
-                : 'Pengadaan yang sudah disetujui, diminta revisi, atau ditolak akan tampil di sini.'}
-            </p>
-          </div>
-        </section>
-      ) : (
-        <div className="space-y-5">
-          {list.map(({ request, order, supplier, number }) => {
-            const displayStatus = order?.status ?? request.status;
+          {(
+            [
+              ['PENDING', 'Menunggu', counts.PENDING],
+              ['APPROVED', 'Disetujui', counts.APPROVED],
+              ['REJECTED', 'Ditolak', counts.REJECTED],
+            ] as const
+          ).map(([key, label, count]) => {
+            const isCurrent = filter === key;
+            const qs = new URLSearchParams();
+            if (key !== 'PENDING') qs.set('status', key);
+            if (sp.q) qs.set('q', sp.q);
+            const href = qs.toString() ? `${root}?${qs.toString()}` : root;
             return (
-              <article key={request.id} className="panel">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#dfe7e1] pb-4">
-                  <div>
-                    <h2>
-                      {number} · {supplier}
-                    </h2>
-                    <small className="mt-1">
-                      Diajukan {dateLabel(request.createdAt)} · Versi{' '}
-                      {request.version.slice(0, 8)}
-                    </small>
-                  </div>
-                  <TradeStatusBadge status={displayStatus} />
-                </div>
-
-                <dl className="fields my-4">
-                  <div>
-                    <dt>Total estimasi biaya (virtual)</dt>
-                    <dd className="text-xl font-semibold text-[#113e30] tabular-nums">
-                      {money(request.total)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Kios mitra</dt>
-                    <dd>{supplier}</dd>
-                  </div>
-                </dl>
-
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Produk</th>
-                        <th>Jumlah</th>
-                        <th>Harga satuan</th>
-                        <th>Subtotal</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {request.items.map((item) => (
-                        <tr key={item.productId}>
-                          <td>{item.name ?? 'Produk'}</td>
-                          <td className="tabular-nums">
-                            {item.quantity} {item.unit ?? ''}
-                          </td>
-                          <td className="tabular-nums">
-                            {money(item.unitPrice)}
-                          </td>
-                          <td className="tabular-nums">
-                            {money(
-                              BigInt(item.unitPrice) * BigInt(item.quantity),
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="mt-4">
-                  <h3 className="text-xs font-semibold text-[#52685e]">
-                    Alasan kebutuhan
-                  </h3>
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-[#113e30]">
-                    {request.rationale}
-                  </p>
-                </div>
-
-                {request.status === 'PENDING_APPROVAL' && (
-                  <ApprovalDecisionForm
-                    requestId={request.id}
-                    version={request.version}
-                    companyId={companyId}
-                  />
-                )}
-              </article>
+              <Link
+                key={key}
+                href={href}
+                aria-current={isCurrent ? 'page' : undefined}
+                className={
+                  'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:no-underline ' +
+                  (isCurrent
+                    ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
+                    : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
+                }
+              >
+                <span>{label}</span>
+                <span className="tabular-nums">({count})</span>
+              </Link>
             );
           })}
-        </div>
-      )}
+        </nav>
 
-      {activeContracts.length > 0 && (
-        <details className="panel">
-          <summary className="min-h-[44px] cursor-pointer py-2 font-semibold text-[#113e30]">
-            Ajukan pengadaan manual untuk kontrak aktif
-          </summary>
-          <div className="mt-4 space-y-5">
-            {activeContracts.map((contract) => (
-              <div key={contract.id} className="border-t border-[#dfe7e1] pt-4">
-                <p className="mb-2 text-xs font-semibold text-[#52685e]">
-                  {contract.number} · {contract.farmer} ({contract.farm})
-                </p>
-                <ProcurementForm scope={scope} contractId={contract.id} />
-              </div>
-            ))}
+        <form
+          action={root}
+          method="get"
+          className="officer-search-bar max-w-[320px]"
+        >
+          <Search size={16} aria-hidden="true" />
+          <label htmlFor="approval-search" className="sr-only">
+            Cari rekomendasi pengadaan
+          </label>
+          <input
+            id="approval-search"
+            name="q"
+            type="search"
+            defaultValue={sp.q ?? ''}
+            placeholder="Cari rekomendasi..."
+          />
+          {filter !== 'PENDING' && (
+            <input type="hidden" name="status" value={filter} />
+          )}
+        </form>
+      </div>
+
+      <section className="panel !p-4">
+        {!filtered.length ? (
+          <div className="empty">
+            <FileCheck2
+              size={28}
+              aria-hidden="true"
+              className="text-[#08a630]"
+            />
+            <p className="font-medium text-[#101719]">
+              Belum ada pengadaan pada status ini.
+            </p>
+            <small className="text-[#3b4a58]">
+              Draf pengadaan sarana produksi yang memerlukan persetujuan manusia
+              akan muncul di sini.
+            </small>
           </div>
-        </details>
-      )}
+        ) : (
+          <div className="divide-y divide-[#dce5f0]">
+            {filtered.map(({ request, supplier, number }) => {
+              const itemsText = request.items
+                .map(
+                  (i) =>
+                    `${i.name ?? 'Produk'} (${i.quantity} ${i.unit ?? ''})`,
+                )
+                .join(', ');
+              return (
+                <article key={request.id} className="py-4 first:pt-1 last:pb-1">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-sm text-[#101719]">
+                          {itemsText || `Pengadaan ${number}`}
+                        </strong>
+                        <TradeStatusBadge status={request.status} />
+                      </div>
+                      <small className="mt-1 block text-xs text-[#3b4a58]">
+                        {number} · Kios: {supplier} ·{' '}
+                        {dateLabel(request.createdAt)}
+                      </small>
+                    </div>
+                    <strong className="text-base text-[#101719] tabular-nums">
+                      {money(request.total)}
+                    </strong>
+                  </div>
+
+                  {request.rationale && (
+                    <p className="mt-2 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-xs text-[#3b4a58]">
+                      {request.rationale}
+                    </p>
+                  )}
+
+                  {request.status === 'PENDING_APPROVAL' && (
+                    <div className="mt-3">
+                      <ApprovalDecisionForm
+                        requestId={request.id}
+                        version={request.version}
+                        companyId={companyId}
+                      />
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </>
   );
 }

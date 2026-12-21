@@ -1,0 +1,302 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  ChevronRight,
+  Compass,
+  Leaf,
+  X,
+} from 'lucide-react';
+import type { OfficerAgentInsight } from '@/features/officer/data';
+
+const timeFmt = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
+
+export function OfficerInsightsClient({
+  companyId,
+  insights,
+}: {
+  companyId: string;
+  insights: OfficerAgentInsight[];
+}) {
+  const [filter, setFilter] = useState<
+    'Semua' | 'Peringatan' | 'Rekomendasi' | 'Informasi'
+  >('Semua');
+  const [selected, setSelected] = useState<OfficerAgentInsight | null>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setSelected(null);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected]);
+
+  const filtered = insights.filter(
+    (item) => filter === 'Semua' || item.category === filter,
+  );
+  const root = `/officer/${companyId}`;
+
+  const filters = ['Semua', 'Peringatan', 'Rekomendasi', 'Informasi'] as const;
+
+  return (
+    <>
+      <div
+        className="mb-4 flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="Filter kategori insight AI"
+      >
+        {filters.map((cat) => {
+          const count =
+            cat === 'Semua'
+              ? insights.length
+              : insights.filter((i) => i.category === cat).length;
+          const isCurrent = filter === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              role="tab"
+              aria-selected={isCurrent}
+              onClick={() => setFilter(cat)}
+              className={
+                'inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold ' +
+                (isCurrent
+                  ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
+                  : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
+              }
+            >
+              <span>{cat}</span>
+              <span className="tabular-nums">({count})</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {!filtered.length ? (
+        <section className="panel">
+          <div className="empty">
+            <Compass size={28} aria-hidden="true" className="text-[#08a630]" />
+            <p className="font-medium text-[#101719]">
+              Belum ada insight dari Agen AI AgriNara.
+            </p>
+            <small className="text-[#3b4a58]">
+              Analisis risiko cuaca, rekomendasi pemupukan, dan jejak tool
+              calling agen AI akan tampil otomatis di sini saat eksekusi agen
+              tercatat di database.
+            </small>
+          </div>
+        </section>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((item) => {
+            const isWarn = item.category === 'Peringatan';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelected(item)}
+                className={
+                  'panel !mb-0 flex w-full cursor-pointer items-center justify-between gap-4 text-left transition-shadow hover:shadow-md ' +
+                  (isWarn ? '!border-[#f6d5c5]' : '!border-[#cce9d4]')
+                }
+              >
+                <div className="flex min-w-0 items-start gap-3.5">
+                  <span
+                    className={
+                      'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ' +
+                      (isWarn
+                        ? 'bg-[#fee2e2] text-[#d92d20]'
+                        : 'bg-[#def8e2] text-[#0a9b26]')
+                    }
+                  >
+                    {isWarn ? (
+                      <AlertTriangle size={20} aria-hidden="true" />
+                    ) : (
+                      <Leaf size={20} aria-hidden="true" />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <strong className="block text-sm font-bold text-[#101719]">
+                      {item.farmName} ({item.crop}) · {item.farmerName}
+                    </strong>
+                    <p className="mt-0.5 line-clamp-2 text-sm text-[#3b4a58]">
+                      {item.summary}
+                    </p>
+                    <small className="mt-1.5 block text-xs font-semibold text-[#08752a]">
+                      {item.toolCalls.length} tool dipanggil ·{' '}
+                      {timeFmt.format(new Date(item.createdAt))} WIB
+                    </small>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2.5">
+                  <span
+                    className={
+                      'inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ' +
+                      (isWarn
+                        ? 'bg-[#fee2e2] text-[#9e351c]'
+                        : 'bg-[#def8e2] text-[#08752a]')
+                    }
+                  >
+                    {item.category}
+                  </span>
+                  <ChevronRight
+                    size={18}
+                    aria-hidden="true"
+                    className="text-[#3b4a58]"
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {selected && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setSelected(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detail Analisis Agen AI"
+            className="max-h-[90svh] w-full max-w-lg overflow-y-auto rounded-[18px] border border-[#dce5f0] bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#dce5f0] pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-[#101719]">
+                  Detail Analisis AI · {selected.farmName}
+                </h2>
+                <small className="mt-0.5 block text-xs text-[#3b4a58]">
+                  {selected.triggerType} · {selected.modelName} ·{' '}
+                  {timeFmt.format(new Date(selected.createdAt))} WIB
+                </small>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup detail insight"
+                onClick={() => setSelected(null)}
+                className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[10px] border border-[#dce5f0] bg-white text-[#101719]"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={
+                    'inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ' +
+                    (selected.category === 'Peringatan'
+                      ? 'bg-[#fee2e2] text-[#9e351c]'
+                      : 'bg-[#def8e2] text-[#08752a]')
+                  }
+                >
+                  {selected.category}
+                </span>
+                <span className="inline-flex rounded-full bg-[#dfedfc] px-2.5 py-0.5 text-xs font-semibold text-[#0061a8]">
+                  {selected.status}
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-3.5 text-[#101719]">
+                <small className="mb-1 block text-[11px] font-bold uppercase text-[#3b4a58]">
+                  Ringkasan &amp; Alasan Agen AI
+                </small>
+                <p className="whitespace-pre-wrap leading-relaxed">
+                  {selected.summary}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#dce5f0] bg-white p-3.5 text-xs">
+                <div className="flex justify-between py-1">
+                  <span className="text-[#3b4a58]">Kontrak</span>
+                  <strong className="text-[#101719]">
+                    {selected.contractNumber}
+                  </strong>
+                </div>
+                <div className="flex justify-between border-t border-[#dce5f0] py-1">
+                  <span className="text-[#3b4a58]">Petani &amp; Komoditas</span>
+                  <strong className="text-[#101719]">
+                    {selected.farmerName} ({selected.crop})
+                  </strong>
+                </div>
+              </div>
+
+              <div>
+                <strong className="mb-2 block text-xs text-[#3b4a58]">
+                  Jejak Tool Calling ({selected.toolCalls.length} langkah)
+                </strong>
+                {!selected.toolCalls.length ? (
+                  <p className="text-xs text-[#3b4a58]">
+                    Belum ada log pemanggilan tool pada eksekusi ini.
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {selected.toolCalls.map((tc) => (
+                      <li
+                        key={tc.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-[#dce5f0] bg-white px-3 py-2 text-xs"
+                      >
+                        <code className="font-semibold text-[#08752a]">
+                          {tc.toolName}
+                        </code>
+                        <span className="flex items-center gap-2">
+                          {tc.durationMs !== null && (
+                            <span className="text-[#3b4a58] tabular-nums">
+                              {tc.durationMs} ms
+                            </span>
+                          )}
+                          <span
+                            className={
+                              'rounded-full px-2 py-0.5 text-[10px] font-semibold ' +
+                              (tc.status === 'SUCCESS'
+                                ? 'bg-[#def8e2] text-[#08752a]'
+                                : tc.status === 'FAILED'
+                                  ? 'bg-[#fee2e2] text-[#9e351c]'
+                                  : 'bg-[#fff1d4] text-[#8a5300]')
+                            }
+                          >
+                            {tc.status}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Link
+                  href={
+                    selected.status === 'WAITING_APPROVAL'
+                      ? `${root}/approvals`
+                      : `${root}/verifications`
+                  }
+                  onClick={() => setSelected(null)}
+                  className="primary min-h-[44px] flex-1 hover:no-underline"
+                >
+                  {selected.status === 'WAITING_APPROVAL'
+                    ? 'Tinjau di Persetujuan Pengadaan'
+                    : 'Buka Verifikasi Laporan'}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,7 +1,9 @@
 import 'server-only';
 
 import { and, desc, eq, inArray } from 'drizzle-orm';
+import { cache } from 'react';
 import { db } from '@/db';
+import { agentRuns, agentToolCalls } from '@/db/schema/agents';
 import { accounts, contracts } from '@/db/schema/contracts';
 import { companyMembers, users } from '@/db/schema/identity';
 import {
@@ -19,7 +21,7 @@ import {
 } from '@/server/services/notifications';
 import { tradeRows } from '@/server/services/procurement';
 
-export async function officerContext(companyId: string) {
+export const officerContext = cache(async (companyId: string) => {
   const membership = await requireCompany(companyId, 'FIELD_OFFICER');
   const scope: Scope = {
     role: 'officer',
@@ -27,7 +29,7 @@ export async function officerContext(companyId: string) {
     userId: membership.userId,
   };
   return { membership, scope };
-}
+});
 
 export async function officerCounts(scope: Scope) {
   const contractList = await records(scope);
@@ -50,22 +52,138 @@ export async function officerCounts(scope: Scope) {
   };
 }
 
+export function computeContractProgress(
+  startDate: string,
+  harvestDate: string,
+  referenceMs: number,
+) {
+  const startMs = new Date(startDate + 'T00:00:00+07:00').getTime();
+  const harvestMs = new Date(harvestDate + 'T00:00:00+07:00').getTime();
+  const totalSpan = Math.max(1, harvestMs - startMs);
+  const elapsedMs = Math.max(0, referenceMs - startMs);
+  return Math.max(0, Math.min(100, Math.round((elapsedMs / totalSpan) * 100)));
+}
+
+export type OfficerAgentInsight = {
+  id: string;
+  contractId: string;
+  contractNumber: string;
+  farmName: string;
+  farmerName: string;
+  crop: string;
+  triggerType: string;
+  modelName: string;
+  status: string;
+  category: 'Peringatan' | 'Rekomendasi' | 'Informasi';
+  summary: string;
+  contextSnapshot: Record<string, unknown> | null;
+  createdAt: string;
+  toolCalls: Array<{
+    id: string;
+    toolName: string;
+    status: string;
+    durationMs: number | null;
+  }>;
+};
+
+export async function officerAgentInsights(
+  scope: Scope,
+): Promise<OfficerAgentInsight[]> {
+  const contractList = await records(scope);
+  if (!contractList.length) return [];
+
+  const contractIds = contractList.map((c) => c.id);
+  const contractById = new Map(contractList.map((c) => [c.id, c]));
+
+  const runs = await db()
+    .select()
+    .from(agentRuns)
+    .where(inArray(agentRuns.contractId, contractIds))
+    .orderBy(desc(agentRuns.createdAt))
+    .limit(30);
+
+  if (!runs.length) return [];
+
+  const runIds = runs.map((r) => r.id);
+  const calls = await db()
+    .select()
+    .from(agentToolCalls)
+    .where(inArray(agentToolCalls.agentRunId, runIds))
+    .orderBy(agentToolCalls.createdAt);
+
+  const callsByRun = new Map<string, typeof calls>();
+  for (const call of calls) {
+    const arr = callsByRun.get(call.agentRunId) ?? [];
+    arr.push(call);
+    callsByRun.set(call.agentRunId, arr);
+  }
+
+  return runs.map((run) => {
+    const c = contractById.get(run.contractId);
+    const category: 'Peringatan' | 'Rekomendasi' | 'Informasi' =
+      run.triggerType === 'WEATHER_RISK_DETECTION' ||
+      run.triggerType === 'INVENTORY_EXCEPTION' ||
+      run.status === 'FAILED'
+        ? 'Peringatan'
+        : run.status === 'WAITING_APPROVAL' ||
+            run.triggerType === 'FARM_REPORT_VERIFIED' ||
+            run.triggerType === 'FARM_REPORT_SUBMITTED'
+          ? 'Rekomendasi'
+          : 'Informasi';
+
+    return {
+      id: run.id,
+      contractId: run.contractId,
+      contractNumber: c?.number ?? '-',
+      farmName: c?.farm ?? 'Lahan binaan',
+      farmerName: c?.farmer ?? 'Petani binaan',
+      crop: c?.crop ?? '-',
+      triggerType: run.triggerType,
+      modelName: run.modelName,
+      status: run.status,
+      category,
+      summary:
+        run.resultSummary ??
+        `Analisis agen (${run.triggerType}) untuk ${c?.farm ?? 'lahan binaan'}.`,
+      contextSnapshot:
+        run.contextSnapshot && typeof run.contextSnapshot === 'object'
+          ? (run.contextSnapshot as Record<string, unknown>)
+          : null,
+      createdAt: run.createdAt.toISOString(),
+      toolCalls: (callsByRun.get(run.id) ?? []).map((tc) => ({
+        id: tc.id,
+        toolName: tc.toolName,
+        status: tc.status,
+        durationMs: tc.durationMs,
+      })),
+    };
+  });
+}
+
 export async function officerSummaryData(scope: Scope) {
+  const nowMs = Date.now();
   const contractList = await records(scope);
   const contractIds = contractList.map((row) => row.id);
-  const [reportRows, tradeList, escrowRows, notificationItems, unreadCount] =
-    await Promise.all([
-      contractIds.length ? reports(scope) : Promise.resolve([]),
-      contractIds.length ? tradeRows(scope) : Promise.resolve([]),
-      contractIds.length
-        ? db()
-            .select()
-            .from(accounts)
-            .where(inArray(accounts.contractId, contractIds))
-        : Promise.resolve([]),
-      listNotifications(scope.userId, scope.companyId),
-      unreadNotifications(scope.userId, scope.companyId),
-    ]);
+  const [
+    reportRows,
+    tradeList,
+    escrowRows,
+    notificationItems,
+    unreadCount,
+    insights,
+  ] = await Promise.all([
+    contractIds.length ? reports(scope) : Promise.resolve([]),
+    contractIds.length ? tradeRows(scope) : Promise.resolve([]),
+    contractIds.length
+      ? db()
+          .select()
+          .from(accounts)
+          .where(inArray(accounts.contractId, contractIds))
+      : Promise.resolve([]),
+    listNotifications(scope.userId, scope.companyId),
+    unreadNotifications(scope.userId, scope.companyId),
+    officerAgentInsights(scope),
+  ]);
 
   let allocated = 0n;
   let available = 0n;
@@ -81,11 +199,21 @@ export async function officerSummaryData(scope: Scope) {
     returned += row.returned;
   }
 
+  const contractProgress = new Map(
+    contractList.map((c) => [
+      c.id,
+      computeContractProgress(c.start, c.harvest, nowMs),
+    ]),
+  );
+
   return {
+    nowMs,
     contracts: contractList,
+    contractProgress,
     reports: reportRows,
     trades: tradeList,
     escrowRows,
+    insights,
     notifications: notificationItems.slice(0, 4),
     unreadCount,
     escrowTotals: {

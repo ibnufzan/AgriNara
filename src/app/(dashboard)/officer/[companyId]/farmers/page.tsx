@@ -1,154 +1,176 @@
 import Link from 'next/link';
-import { z } from 'zod';
-import { contractStatus } from '@/db/schema/contracts';
-import { dateLabel, money, statusNames } from '@/features/contracts/model';
-import { officerContext } from '@/features/officer/data';
-import { records } from '@/server/repositories/contracts';
+import { Eye, Search, Users } from 'lucide-react';
+import { statusNames } from '@/features/contracts/model';
+import { officerContext, officerSummaryData } from '@/features/officer/data';
 
 export default async function OfficerFarmersPage({
   params,
   searchParams,
 }: {
   params: Promise<{ companyId: string }>;
-  searchParams: Promise<{ q?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; crop?: string }>;
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const query = await searchParams;
-  const status = z.enum(contractStatus.enumValues).safeParse(query.status).data;
-  const q = typeof query.q === 'string' ? query.q.slice(0, 120) : '';
-  const rows = await records(scope, { q, status });
-  const root = '/officer/' + companyId;
+  const { contracts } = await officerSummaryData(scope);
+
+  const sp = await searchParams;
+  const query = (sp.q ?? '').trim().toLowerCase();
+  const cropFilter = sp.crop ?? 'Semua';
+
+  const crops = Array.from(new Set(contracts.map((c) => c.crop))).sort();
+  const filtered = contracts.filter((c) => {
+    const matchCrop = cropFilter === 'Semua' || c.crop === cropFilter;
+    const matchQ =
+      !query ||
+      c.farmer.toLowerCase().includes(query) ||
+      c.farm.toLowerCase().includes(query) ||
+      c.crop.toLowerCase().includes(query) ||
+      c.address.toLowerCase().includes(query);
+    return matchCrop && matchQ;
+  });
+
+  const root = `/officer/${companyId}`;
 
   return (
     <>
       <div className="title">
         <div>
-          <h1>Petani binaan</h1>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Daftar petani, lahan, dan kontrak kemitraan yang ditugaskan kepada
-            Anda.
+          <h1>Petani Binaan</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Kelola daftar petani binaan dan kontrak lahan di wilayah kerja Anda.
           </p>
         </div>
       </div>
 
-      <section className="panel">
-        <form className="filters">
-          <label className="min-w-[220px] flex-1">
-            Cari petani atau kontrak
-            <input
-              placeholder="Nomor kontrak, nama petani, lahan, komoditas"
-              name="q"
-              defaultValue={q}
-            />
+      {/* Toolbar outside table matching Image 2 */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <form
+          action={`${root}/farmers`}
+          method="get"
+          className="officer-search-bar"
+        >
+          <Search size={17} aria-hidden="true" />
+          <label htmlFor="officer-farmers-search" className="sr-only">
+            Cari nama petani, desa, atau komoditas
           </label>
-          <label className="min-w-[180px]">
-            Status kontrak
-            <select name="status" defaultValue={status ?? ''}>
-              <option value="">Semua status</option>
-              {Object.entries(statusNames).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex items-end gap-3 self-end">
-            <button
-              className="secondary min-h-[44px] cursor-pointer"
-              type="submit"
-            >
-              Terapkan
-            </button>
-            <Link
-              className="inline-flex min-h-[44px] items-center px-2 text-sm text-[#167549]"
-              href={root + '/farmers'}
-            >
-              Reset
-            </Link>
-          </div>
+          <input
+            id="officer-farmers-search"
+            name="q"
+            type="search"
+            defaultValue={sp.q ?? ''}
+            placeholder="Cari nama petani, desa, atau komoditas..."
+          />
+          {cropFilter !== 'Semua' && (
+            <input type="hidden" name="crop" value={cropFilter} />
+          )}
         </form>
 
-        {!rows.length ? (
+        {crops.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {['Semua', ...crops].map((crop) => {
+              const isCurrent = cropFilter === crop;
+              const qs = new URLSearchParams();
+              if (crop !== 'Semua') qs.set('crop', crop);
+              if (sp.q) qs.set('q', sp.q);
+              const href = qs.toString()
+                ? `${root}/farmers?${qs.toString()}`
+                : `${root}/farmers`;
+              return (
+                <Link
+                  key={crop}
+                  href={href}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={
+                    'inline-flex min-h-[40px] items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold hover:no-underline ' +
+                    (isCurrent
+                      ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
+                      : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
+                  }
+                >
+                  {crop}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <section className="panel !p-4">
+        {!filtered.length ? (
           <div className="empty">
-            <p className="font-medium text-[#113e30]">
-              {q || status
-                ? 'Tidak ada petani binaan yang sesuai filter.'
-                : 'Belum ada petani binaan yang ditugaskan.'}
+            <Users size={28} aria-hidden="true" className="text-[#08a630]" />
+            <p className="font-medium text-[#101719]">
+              Belum ada petani binaan yang ditugaskan.
             </p>
-            <p className="text-xs text-[#52685e]">
-              {q || status
-                ? 'Coba ubah kata kunci pencarian atau tekan Reset untuk melihat seluruh daftar.'
-                : 'Admin perusahaan perlu menugaskan petani kepada akun Anda melalui menu Mitra.'}
-            </p>
+            <small className="text-[#3b4a58]">
+              Daftar petani dan lahan akan muncul di sini setelah admin
+              perusahaan menugaskan petani kepada akun Anda.
+            </small>
           </div>
         ) : (
-          <ul className="mt-6 divide-y divide-[#dfe7e1]">
-            {rows.map((row) => (
-              <li key={row.id} className="py-5 first:pt-2 last:pb-1">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-semibold text-[#113e30]">
-                        {row.farmer}
-                      </h2>
-                      <span className={'tag ' + row.status}>
-                        {statusNames[row.status]}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#52685e]">
-                      {row.farm} ({row.area} ha) · {row.address}
-                    </p>
-                  </div>
-                  <div className="text-left sm:text-right">
-                    <small>Modal virtual</small>
-                    <strong className="text-[#113e30] tabular-nums">
-                      {money(row.budget)}
-                    </strong>
-                  </div>
-                </div>
-
-                <dl className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-                  <div>
-                    <dt>Kontrak</dt>
-                    <dd>{row.number}</dd>
-                  </div>
-                  <div>
-                    <dt>Komoditas</dt>
-                    <dd>
-                      {row.crop}
-                      {row.variety ? ` (${row.variety})` : ''}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Target panen</dt>
-                    <dd className="tabular-nums">
-                      {Number(row.target).toLocaleString('id-ID')} {row.unit}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Estimasi panen</dt>
-                    <dd>{dateLabel(row.harvest)}</dd>
-                  </div>
-                </dl>
-
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link
-                    href={root + '/contracts/' + row.id}
-                    className="primary min-h-[44px] hover:no-underline"
-                  >
-                    Detail kontrak
-                  </Link>
-                  <Link
-                    href={root + '/monitoring?farm=' + row.farmId}
-                    className="secondary min-h-[44px] hover:no-underline"
-                  >
-                    Cuaca dan monitoring
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Nama Petani</th>
+                  <th>Komoditas Utama</th>
+                  <th>Luas Lahan</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((c, idx) => {
+                  const initials =
+                    c.farmer
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((p) => p[0]?.toUpperCase() ?? '')
+                      .join('') || 'PT';
+                  return (
+                    <tr key={c.id}>
+                      <td className="text-[#3b4a58] tabular-nums">{idx + 1}</td>
+                      <td>
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#def8e2] text-xs font-bold text-[#08752a]">
+                            {initials}
+                          </span>
+                          <div>
+                            <strong className="block text-sm text-[#101719]">
+                              {c.farmer}
+                            </strong>
+                            <small className="text-xs text-[#3b4a58]">
+                              {c.farm} · {c.address}
+                            </small>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="text-[#101719]">{c.crop}</td>
+                      <td className="tabular-nums">
+                        {Number(c.area).toLocaleString('id-ID')} Ha
+                      </td>
+                      <td>
+                        <span className={'tag ' + c.status}>
+                          {statusNames[c.status]}
+                        </span>
+                      </td>
+                      <td>
+                        <Link
+                          href={`${root}/contracts/${c.id}`}
+                          aria-label={`Lihat detail kontrak ${c.farmer}`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#dce5f0] bg-white text-[#3b4a58] hover:border-[#bfe8c7] hover:bg-[#edf9f0] hover:text-[#08752a]"
+                        >
+                          <Eye size={16} aria-hidden="true" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </>

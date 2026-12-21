@@ -1,325 +1,472 @@
 import Link from 'next/link';
-import { Bell, ChevronRight, CloudRain } from 'lucide-react';
-import { ContractList } from '@/features/contracts/list';
-import { money } from '@/features/contracts/model';
-import { RiskBadge } from '@/features/officer/badges';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BarChart3,
+  CalendarDays,
+  ChevronRight,
+  ClipboardCheck,
+  Compass,
+  FileText,
+  Leaf,
+  Package,
+  Users,
+} from 'lucide-react';
+import { dateLabel, money } from '@/features/contracts/model';
 import { officerContext, officerSummaryData } from '@/features/officer/data';
 
-const timestamp = new Intl.DateTimeFormat('id-ID', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Jakarta',
-});
-
-const riskRank: Record<string, number> = {
-  HIGH: 0,
-  MEDIUM: 1,
-  LOW: 2,
-};
-
-export default async function OfficerSummaryPage({
+export default async function OfficerHomePage({
   params,
 }: {
   params: Promise<{ companyId: string }>;
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const { contracts, reports, trades, notifications, unreadCount, escrowTotals } =
+  const { contracts, contractProgress, reports, trades, insights } =
     await officerSummaryData(scope);
 
-  const root = '/officer/' + companyId;
-  const uniqueFarmers = new Set(contracts.map((row) => row.farmerId)).size;
-  const pendingReports = reports
-    .filter(({ report }) => report.status === 'SUBMITTED')
-    .sort((a, b) => (riskRank[a.report.risk] ?? 3) - (riskRank[b.report.risk] ?? 3));
-  const pendingProcurements = trades.filter(
+  const root = `/officer/${companyId}`;
+  const uniqueFarmers = new Set(contracts.map((c) => c.farmerId)).size;
+  const pendingReports = reports.filter(
+    ({ report }) => report.status === 'SUBMITTED',
+  );
+  const pendingApprovals = trades.filter(
     ({ request }) => request.status === 'PENDING_APPROVAL',
   );
+  const activeContracts = contracts.filter((c) => c.status === 'ACTIVE');
+  const avgProgress = activeContracts.length
+    ? Math.round(
+        activeContracts.reduce(
+          (sum, c) => sum + (contractProgress.get(c.id) ?? 0),
+          0,
+        ) / activeContracts.length,
+      )
+    : 0;
 
-  const balances = [
-    ['Tersedia', escrowTotals.available, '#c9f68a'],
-    ['Dicadangkan', escrowTotals.reserved, '#ffd283'],
-    ['Tersalurkan', escrowTotals.disbursed, '#81d5c6'],
-    ['Dikembalikan', escrowTotals.returned, '#c2cad2'],
+  const upcomingHarvests = [...activeContracts]
+    .sort((a, b) => a.harvest.localeCompare(b.harvest))
+    .slice(0, 2);
+
+  const kpiCards = [
+    {
+      label: 'Petani Binaan',
+      value: String(uniqueFarmers),
+      tone: 'tone-green',
+      icon: Users,
+      href: `${root}/farmers`,
+    },
+    {
+      label: 'Laporan Menunggu Verifikasi',
+      value: String(pendingReports.length),
+      tone: 'tone-blue',
+      icon: ClipboardCheck,
+      href: `${root}/verifications`,
+    },
+    {
+      label: 'Pengadaan Menunggu Persetujuan',
+      value: String(pendingApprovals.length),
+      tone: 'tone-amber',
+      icon: Package,
+      href: `${root}/approvals`,
+    },
+    {
+      label: 'Jadwal Inspeksi',
+      value: String(upcomingHarvests.length),
+      tone: 'tone-violet',
+      icon: CalendarDays,
+      href: `${root}/inspections`,
+    },
   ] as const;
-
-  const pulse = [
-    {
-      label: 'Laporan menunggu',
-      value: pendingReports.length,
-      href: root + '/verifications',
-    },
-    {
-      label: 'Pengadaan pending',
-      value: pendingProcurements.length,
-      href: root + '/approvals',
-    },
-    {
-      label: 'Petani binaan',
-      value: uniqueFarmers,
-      href: root + '/farmers',
-    },
-    {
-      label: 'Notifikasi belum dibaca',
-      value: unreadCount,
-      href: root + '/notifications',
-    },
-  ];
 
   return (
     <>
       <div className="title">
         <div>
-          <h1>Ringkasan tugas lapangan</h1>
-          <p className="mt-1 text-sm text-[#52685e]">
-            Utamakan verifikasi laporan berisiko tinggi dan persetujuan pengadaan
-            petani binaan Anda.
+          <h1>Ringkasan</h1>
+          <p className="mt-1 text-sm text-[#3b4a58]">
+            Pantau tugas lapangan, hasil survei, dan rekomendasi AI di wilayah
+            binaan Anda.
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={root + '/verifications'}
-            className="secondary min-h-[44px] hover:no-underline"
-          >
-            Buka verifikasi
-          </Link>
-          <Link
-            href={root + '/approvals'}
-            className="primary min-h-[44px] hover:no-underline"
-          >
-            Tinjau pengadaan
-          </Link>
         </div>
       </div>
 
-      {/* Single divided operational pulse strip instead of 4 boxy stat cards */}
+      {/* 4 tonal KPI cards matching Image 1 */}
       <section
-        aria-label="Ringkasan antrean operasional"
-        className="mb-5 grid grid-cols-2 divide-y divide-[#dfe7e1] rounded-[18px]
-          border border-[#dfe7e1] bg-white sm:grid-cols-2
-          lg:grid-cols-4 lg:divide-x lg:divide-y-0"
+        className="officer-metrics"
+        aria-label="Ringkasan wilayah binaan"
       >
-        {pulse.map((item, idx) => (
+        {kpiCards.map(({ label, value, tone, icon: Icon, href }) => (
           <Link
-            key={item.label}
-            href={item.href}
-            className={
-              'flex min-h-[88px] flex-col justify-between p-5 ' +
-              'transition-colors hover:bg-[#f5f8f5] hover:no-underline ' +
-              (idx % 2 === 1 ? 'border-l border-[#dfe7e1] lg:border-l-0' : '')
-            }
+            key={label}
+            href={href}
+            className={`officer-metric ${tone} hover:no-underline`}
           >
-            <span className="text-xs font-medium text-[#52685e]">
-              {item.label}
+            <span className="officer-metric-icon" aria-hidden="true">
+              <Icon size={23} strokeWidth={1.9} />
             </span>
-            <strong className="mt-2 block text-3xl font-semibold tracking-tight text-[#113e30] tabular-nums">
-              {item.value}
-            </strong>
+            <span className="officer-metric-copy">
+              <span>{label}</span>
+              <strong className="tabular-nums">{value}</strong>
+            </span>
+            <span className="officer-metric-foliage" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
           </Link>
         ))}
       </section>
 
-      {/* Asymmetric triage layout: primary queue on left, context rail on right */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(290px,1fr)] lg:items-start">
-        <div className="min-w-0 space-y-5">
+      {/* Asymmetric 2-column layout matching Image 1 */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start">
+        {/* Left column */}
+        <div>
           <section className="panel">
-            <div className="pair mb-2">
-              <h2>Antrean keputusan hari ini</h2>
-              <span className="text-xs font-medium text-[#52685e] tabular-nums">
-                {pendingReports.length + pendingProcurements.length} perlu
-                tindakan
-              </span>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Leaf
+                  size={21}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-[#08a630]"
+                />
+                <div>
+                  <h2>Progress Monitoring Budidaya</h2>
+                  <small className="mt-0.5 block text-[#3b4a58]">
+                    Rata-rata perkembangan lahan binaan aktif.
+                  </small>
+                </div>
+              </div>
+              <strong className="text-2xl font-bold text-[#08752a] tabular-nums">
+                {avgProgress}%
+              </strong>
+            </div>
+            <div
+              className="officer-progress-track mt-3.5 !h-3"
+              role="progressbar"
+              aria-valuenow={avgProgress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Rata-rata progress lahan binaan"
+            >
+              <div
+                className="officer-progress-fill"
+                style={{ width: `${avgProgress}%` }}
+              />
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="flex items-start gap-2.5">
+              <BarChart3
+                size={20}
+                aria-hidden="true"
+                className="mt-0.5 shrink-0 text-[#08a630]"
+              />
+              <div>
+                <h2>Perkembangan Budidaya Terbaru</h2>
+                <small className="mt-0.5 block text-[#3b4a58]">
+                  Progress lahan petani binaan.
+                </small>
+              </div>
             </div>
 
-            {!pendingProcurements.length && !pendingReports.length ? (
-              <div className="py-8 text-center">
-                <p className="font-medium text-[#113e30]">
-                  Tidak ada antrean yang menunggu keputusan Anda.
-                </p>
-                <p className="mt-1 text-xs text-[#52685e]">
-                  Pantau perkembangan kebun atau cek cuaca lahan petani binaan
-                  di menu Monitoring kebun.
-                </p>
+            {!activeContracts.length ? (
+              <div className="mt-4 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-4 text-sm text-[#3b4a58]">
+                Belum ada kontrak budidaya aktif di wilayah binaan Anda.
               </div>
             ) : (
-              <ul className="divide-y divide-[#dfe7e1]">
-                {pendingProcurements
-                  .slice(0, 4)
-                  .map(({ request, supplier, number }) => (
+              <ul className="mt-4 space-y-3">
+                {activeContracts.slice(0, 3).map((c) => {
+                  const pct = contractProgress.get(c.id) ?? 0;
+                  return (
+                    <li key={c.id}>
+                      <Link
+                        href={`${root}/contracts/${c.id}`}
+                        className="flex flex-wrap items-center gap-3 rounded-xl border border-[#dce5f0] bg-[#f8fbfd] px-3.5 py-3 hover:bg-[#edf9f0] hover:no-underline"
+                      >
+                        <div className="min-w-[150px] flex-1">
+                          <strong className="block text-sm text-[#101719]">
+                            {c.farm} - {c.crop}
+                          </strong>
+                          <small className="text-xs text-[#3b4a58]">
+                            Petani: {c.farmer}
+                          </small>
+                        </div>
+                        <div className="officer-progress-track min-w-[100px]">
+                          <div
+                            className="officer-progress-fill"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <strong className="min-w-[38px] text-right text-sm text-[#101719] tabular-nums">
+                          {pct}%
+                        </strong>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <Package
+                  size={20}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-[#08a630]"
+                />
+                <div>
+                  <h2>Rekomendasi Pengadaan</h2>
+                  <small className="mt-0.5 block text-[#3b4a58]">
+                    Pengadaan sarana produksi menunggu persetujuan.
+                  </small>
+                </div>
+              </div>
+              <Link href={`${root}/approvals`} className="text-link text-xs">
+                <span>Lihat Semua</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+
+            {!pendingApprovals.length ? (
+              <div className="mt-4 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-4 text-sm text-[#3b4a58]">
+                Belum ada draf pengadaan yang menunggu persetujuan.
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {pendingApprovals.slice(0, 3).map(({ request, number }) => {
+                  const first = request.items[0];
+                  return (
                     <li key={request.id}>
                       <Link
-                        href={root + '/approvals'}
-                        className="flex min-h-[60px] flex-wrap items-center
-                          justify-between gap-3 py-3.5 transition-colors
-                          hover:bg-[#fafcfa] hover:no-underline"
+                        href={`${root}/approvals`}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[#dce5f0] bg-[#f8fbfd] px-3.5 py-2.5 hover:bg-[#edf9f0] hover:no-underline"
                       >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center rounded-full bg-[#fff1ca] px-2.5 py-0.5 text-xs font-medium text-[#815007]">
-                              Persetujuan pengadaan
+                        <div className="min-w-0">
+                          <strong className="block truncate text-sm text-[#101719]">
+                            {first?.name ?? `Pengadaan ${number}`}
+                          </strong>
+                          <small className="text-xs text-[#3b4a58]">
+                            {number} · {money(request.total)}
+                          </small>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center gap-1.5">
+                          {first && (
+                            <span className="rounded-full bg-[#def8e2] px-2.5 py-0.5 text-xs font-semibold text-[#08752a] tabular-nums">
+                              {first.quantity} {first.unit ?? ''}
                             </span>
-                            <span className="text-xs text-[#52685e]">
-                              {number}
-                            </span>
-                          </div>
-                          <div className="mt-1 font-semibold text-[#113e30]">
-                            {supplier} ·{' '}
-                            <span className="tabular-nums">
-                              {money(request.total)}
-                            </span>
+                          )}
+                          <ChevronRight
+                            size={16}
+                            aria-hidden="true"
+                            className="text-[#3b4a58]"
+                          />
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* Right column */}
+        <div>
+          <section className="panel officer-panel-accent">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <Compass
+                  size={21}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-[#08a630]"
+                />
+                <div>
+                  <h2>Insight AI AgriNara</h2>
+                  <small className="mt-0.5 block text-[#3b4a58]">
+                    Rekomendasi, peringatan, dan potensi risiko berdasarkan
+                    analisis data lahan.
+                  </small>
+                </div>
+              </div>
+              <Link href={`${root}/ai-insights`} className="text-link text-xs">
+                <span>Buka</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+
+            {!insights.length ? (
+              <div className="mt-4 rounded-xl border border-[#dceee1] bg-white/80 p-4 text-sm text-[#3b4a58]">
+                Belum ada insight dari Agen AI. Analisis risiko dan rekomendasi
+                otomatis akan tampil di sini setelah agen berjalan.
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {insights.slice(0, 2).map((item) => {
+                  const isWarn = item.category === 'Peringatan';
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={`${root}/ai-insights`}
+                        className={
+                          'flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 hover:no-underline ' +
+                          (isWarn
+                            ? 'border-[#f6d5c5] bg-[#fff7f2]'
+                            : 'border-[#cce9d4] bg-white/85')
+                        }
+                      >
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          {isWarn ? (
+                            <AlertTriangle
+                              size={18}
+                              aria-hidden="true"
+                              className="mt-0.5 shrink-0 text-[#d92d20]"
+                            />
+                          ) : (
+                            <Leaf
+                              size={18}
+                              aria-hidden="true"
+                              className="mt-0.5 shrink-0 text-[#0a9b26]"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <strong className="block truncate text-sm text-[#101719]">
+                              {item.farmName} ({item.crop})
+                            </strong>
+                            <p className="mt-0.5 line-clamp-2 text-xs text-[#3b4a58]">
+                              {item.summary}
+                            </p>
                           </div>
                         </div>
                         <ChevronRight
-                          size={18}
+                          size={16}
                           aria-hidden="true"
-                          className="shrink-0 text-[#52685e]"
+                          className="shrink-0 text-[#3b4a58]"
                         />
                       </Link>
                     </li>
-                  ))}
+                  );
+                })}
+              </ul>
+            )}
+          </section>
 
-                {pendingReports.slice(0, 5).map(({ report, farm, number }) => (
-                  <li key={report.id}>
-                    <Link
-                      href={root + '/verifications'}
-                      className="flex min-h-[60px] flex-wrap items-center
-                        justify-between gap-3 py-3.5 transition-colors
-                        hover:bg-[#fafcfa] hover:no-underline"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <RiskBadge risk={report.risk} />
-                          <span className="text-xs text-[#52685e]">
-                            Laporan · {number}
+          <section className="panel">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <ClipboardCheck
+                  size={20}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-[#08a630]"
+                />
+                <div>
+                  <h2>Laporan Perlu Verifikasi</h2>
+                  <small className="mt-0.5 block text-[#3b4a58]">
+                    Laporan budidaya yang menunggu tindakan.
+                  </small>
+                </div>
+              </div>
+              <Link
+                href={`${root}/verifications`}
+                className="text-link text-xs"
+              >
+                <span>Lihat Semua</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+
+            {!pendingReports.length ? (
+              <div className="mt-4 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-4 text-sm text-[#3b4a58]">
+                Tidak ada laporan budidaya yang menunggu verifikasi saat ini.
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {pendingReports
+                  .slice(0, 3)
+                  .map(({ report, number, farm }) => (
+                    <li key={report.id}>
+                      <Link
+                        href={`${root}/verifications`}
+                        className="flex items-center justify-between gap-2.5 rounded-xl border border-[#dce5f0] bg-[#f8fbfd] px-3.5 py-2.5 hover:bg-[#edf9f0] hover:no-underline"
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <FileText
+                            size={16}
+                            aria-hidden="true"
+                            className="shrink-0 text-[#3b4a58]"
+                          />
+                          <span className="truncate text-sm text-[#101719]">
+                            <strong>
+                              {number} ({report.stage})
+                            </strong>{' '}
+                            <span className="text-[#3b4a58]">· {farm}</span>
                           </span>
-                        </div>
-                        <div className="mt-1 font-semibold text-[#113e30]">
-                          {farm} · {report.stage}
-                        </div>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-[#fff1d4] px-2.5 py-0.5 text-xs font-semibold text-[#8a5300]">
+                          Menunggu
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <CalendarDays
+                  size={20}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-[#08a630]"
+                />
+                <div>
+                  <h2>Jadwal Inspeksi Terdekat</h2>
+                  <small className="mt-0.5 block text-[#3b4a58]">
+                    Prioritas kunjungan berdasarkan target panen lahan aktif.
+                  </small>
+                </div>
+              </div>
+              <Link href={`${root}/inspections`} className="text-link text-xs">
+                <span>Lihat Semua</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+
+            {!upcomingHarvests.length ? (
+              <div className="mt-4 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] p-4 text-sm text-[#3b4a58]">
+                Belum ada jadwal kunjungan lahan aktif tercatat.
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {upcomingHarvests.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      href={`${root}/inspections`}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#dce5f0] bg-[#f8fbfd] px-3.5 py-2.5 hover:bg-[#edf9f0] hover:no-underline"
+                    >
+                      <div className="min-w-0">
+                        <strong className="block truncate text-sm text-[#101719]">
+                          Inspeksi {c.farm} - {c.crop}
+                        </strong>
+                        <small className="text-xs text-[#3b4a58]">
+                          Petani: {c.farmer} · Target panen{' '}
+                          {dateLabel(c.harvest)}
+                        </small>
                       </div>
                       <ChevronRight
-                        size={18}
+                        size={16}
                         aria-hidden="true"
-                        className="shrink-0 text-[#52685e]"
+                        className="shrink-0 text-[#3b4a58]"
                       />
                     </Link>
                   </li>
                 ))}
               </ul>
             )}
-          </section>
-
-          <section className="panel">
-            <div className="pair">
-              <h2>Kontrak petani binaan terkini</h2>
-              <Link href={root + '/farmers'} className="text-link text-sm">
-                Semua petani binaan
-              </Link>
-            </div>
-            <ContractList
-              rows={contracts.slice(0, 5)}
-              root={root + '/contracts'}
-            />
-          </section>
-        </div>
-
-        <div className="min-w-0 space-y-5">
-          <section className="funds">
-            <div className="flex items-center justify-between gap-2">
-              <h2>Modal virtual petani binaan</h2>
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
-                Simulasi
-              </span>
-            </div>
-            <strong className="tabular-nums">
-              {money(escrowTotals.allocated)}
-            </strong>
-            <div className="track" aria-hidden="true">
-              {balances.map(([name, value, color]) => (
-                <span
-                  key={name}
-                  style={{
-                    background: color,
-                    flexGrow: value > 0n ? Number(value) : 0,
-                  }}
-                />
-              ))}
-            </div>
-            <div className="balances">
-              {balances.map(([name, value, color]) => (
-                <div key={name}>
-                  <span>
-                    <i style={{ background: color }} />
-                    {name}
-                  </span>
-                  <b className="tabular-nums">{money(value)}</b>
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 border-t border-white/15 pt-3 text-xs text-[#e3f0e9]">
-              Pencatatan escrow virtual untuk simulasi kemitraan. Tidak ada dana
-              riil atau pencairan tunai.
-            </p>
-          </section>
-
-          <section className="panel">
-            <div className="pair mb-2">
-              <h2 className="flex items-center gap-2">
-                <Bell size={18} aria-hidden="true" className="text-[#167549]" />
-                Notifikasi terbaru
-              </h2>
-              <Link
-                href={root + '/notifications'}
-                className="text-link text-xs"
-              >
-                Lihat semua
-              </Link>
-            </div>
-            {!notifications.length ? (
-              <p className="hint">Belum ada notifikasi untuk ruang kerja ini.</p>
-            ) : (
-              <ul className="divide-y divide-[#dfe7e1]">
-                {notifications.map((item) => (
-                  <li key={item.id} className="py-3">
-                    <Link
-                      href={item.href}
-                      className="block font-medium text-[#113e30] hover:underline"
-                    >
-                      {item.title}
-                    </Link>
-                    <small className="mt-0.5">
-                      <time dateTime={item.createdAt.toISOString()}>
-                        {timestamp.format(item.createdAt)} WIB
-                      </time>
-                      {!item.readAt && ' · Belum dibaca'}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="panel">
-            <div className="flex items-start gap-3">
-              <CloudRain
-                size={20}
-                aria-hidden="true"
-                className="mt-0.5 shrink-0 text-[#167549]"
-              />
-              <div>
-                <h2 className="text-base">Cuaca kebun (Open-Meteo)</h2>
-                <p className="mt-1 text-xs text-[#52685e]">
-                  Periksa suhu, kelembapan, dan curah hujan aktual berdasarkan
-                  koordinat lahan petani binaan sebelum menyetujui pengadaan.
-                </p>
-                <Link
-                  href={root + '/monitoring'}
-                  className="secondary mt-3 min-h-[44px] text-sm hover:no-underline"
-                >
-                  Cek cuaca lahan
-                </Link>
-              </div>
-            </div>
           </section>
         </div>
       </div>

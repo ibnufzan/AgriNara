@@ -12,6 +12,22 @@ export default async function OnboardingPage({
   if (!identity) redirect('/login');
   if (await profile()) redirect('/workspace');
   const kind = identity.user_metadata.registration_kind;
+  const metaFullName =
+    typeof identity.user_metadata.full_name === 'string'
+      ? identity.user_metadata.full_name
+      : undefined;
+  const metaOrgName =
+    typeof identity.user_metadata.organization_name === 'string'
+      ? identity.user_metadata.organization_name
+      : undefined;
+  const metaPhone =
+    typeof identity.user_metadata.phone === 'string'
+      ? identity.user_metadata.phone
+      : undefined;
+  const metaAddress =
+    typeof identity.user_metadata.address === 'string'
+      ? identity.user_metadata.address
+      : undefined;
   const { notice } = await searchParams;
   return (
     <section className="wrap block-space reading">
@@ -22,17 +38,24 @@ export default async function OnboardingPage({
           <form action={onboard} className="grid content-start gap-4">
             <h2>Perusahaan</h2>
             <input type="hidden" name="kind" value="company" />
-            <Field label="Nama lengkap" name="fullName" autoComplete="name" />
+            <Field
+              label="Nama lengkap"
+              name="fullName"
+              autoComplete="name"
+              defaultValue={metaFullName}
+            />
             <Field
               label="Nama perusahaan"
               name="name"
               autoComplete="organization"
+              defaultValue={metaOrgName}
             />
             <Field label="Industri" name="industry" />
             <Field
               label="Alamat usaha"
               name="address"
               autoComplete="street-address"
+              defaultValue={metaAddress}
             />
             <button className="pill">Buat ruang kerja</button>
           </form>
@@ -41,14 +64,31 @@ export default async function OnboardingPage({
           <form action={onboard} className="grid gap-4">
             <h2>Kios</h2>
             <input type="hidden" name="kind" value="supplier" />
-            <Field label="Nama lengkap" name="fullName" autoComplete="name" />
-            <Field label="Nama kios" name="name" autoComplete="organization" />
+            <Field
+              label="Nama lengkap"
+              name="fullName"
+              autoComplete="name"
+              defaultValue={metaFullName}
+            />
+            <Field
+              label="Nama kios"
+              name="name"
+              autoComplete="organization"
+              defaultValue={metaOrgName}
+            />
             <Field
               label="Alamat kios"
               name="address"
               autoComplete="street-address"
+              defaultValue={metaAddress}
             />
-            <Field label="Telepon" name="phone" type="tel" autoComplete="tel" />
+            <Field
+              label="Telepon"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              defaultValue={metaPhone}
+            />
             <Field label="Lintang (desimal)" name="latitude" />
             <Field label="Bujur (desimal)" name="longitude" />
             <button className="pill">Daftarkan kios</button>

@@ -73,12 +73,14 @@ export function Field({
   type = 'text',
   autoComplete,
   minLength,
+  defaultValue,
 }: {
   label: string;
   name: string;
   type?: string;
   autoComplete?: string;
   minLength?: number;
+  defaultValue?: string;
 }) {
   return (
     <label className="grid gap-1 font-medium">
@@ -90,6 +92,7 @@ export function Field({
         autoComplete={autoComplete}
         minLength={minLength}
         maxLength={type === 'password' ? 72 : 254}
+        defaultValue={defaultValue}
         required
       />
     </label>

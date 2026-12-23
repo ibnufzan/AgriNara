@@ -4,13 +4,36 @@ import { z } from 'zod';
 import { authClient } from './client';
 import { ContractError } from '@/server/services/contracts';
 
-const credentials = z.object({
-  email: z
-    .email()
-    .max(254)
-    .transform((value) => value.toLowerCase()),
-  password: z.string().min(8).max(72),
-});
+const optionalText = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().trim().max(240).optional(),
+);
+
+const credentials = z
+  .object({
+    email: z
+      .email()
+      .max(254)
+      .transform((value) => value.toLowerCase()),
+    password: z.string().min(8).max(72),
+    confirmPassword: optionalText,
+    fullName: optionalText,
+    organizationName: optionalText,
+    phone: optionalText,
+    address: optionalText,
+    province: optionalText,
+    regency: optionalText,
+    district: optionalText,
+    village: optionalText,
+  })
+  .refine(
+    (data) => !data.confirmPassword || data.password === data.confirmPassword,
+    {
+      message: 'Konfirmasi kata sandi tidak cocok.',
+      path: ['confirmPassword'],
+    },
+  );
+
 export type PublicRole = 'company' | 'supplier';
 
 export async function signUpPublic(role: PublicRole, input: unknown) {
@@ -18,9 +41,29 @@ export async function signUpPublic(role: PublicRole, input: unknown) {
   const client = await authClient();
   if (!client)
     throw new ContractError('Layanan akun belum dikonfigurasi.', 503);
+
+  const fullAddress = [
+    data.address,
+    data.village,
+    data.district,
+    data.regency,
+    data.province,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const metadata: Record<string, string> = {
+    registration_kind: role,
+  };
+  if (data.fullName) metadata.full_name = data.fullName;
+  if (data.organizationName) metadata.organization_name = data.organizationName;
+  if (data.phone) metadata.phone = data.phone;
+  if (fullAddress) metadata.address = fullAddress;
+
   const { data: result, error } = await client.auth.signUp({
-    ...data,
-    options: { data: { registration_kind: role } },
+    email: data.email,
+    password: data.password,
+    options: { data: metadata },
   });
   if (error?.code === 'over_email_send_rate_limit') {
     throw new ContractError(

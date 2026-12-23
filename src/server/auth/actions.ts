@@ -40,6 +40,21 @@ export async function login(form: FormData) {
   redirect(destination);
 }
 
+export async function loginWithGoogle() {
+  const client = await authClient();
+  if (!client) notice('/login', 'unavailable');
+  const { data, error } = await client.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: appUrl('/auth/confirm').href,
+    },
+  });
+  if (error || !data.url) {
+    notice('/login', 'google_unavailable');
+  }
+  redirect(data.url);
+}
+
 async function register(kind: PublicRole, form: FormData) {
   let verified = false;
   try {

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  ChevronDown,
   Handshake,
   Sparkles,
   Building2,
@@ -73,16 +74,17 @@ export function Workflow({ page = false }) {
             const Icon = stepIcons[index];
             return (
               <StaggerItem key={title} as="li">
-                <span className="workflow-num" aria-hidden>
-                  {index + 1}
-                </span>
+                <Icon className="workflow-icon" aria-hidden size={52} />
                 <div className="workflow-copy">
                   <h3>
-                    <Icon aria-hidden size={20} />
-                    <span>{title}</span>
+                    <span className="workflow-num">{index + 1}</span>
+                    {title}
                   </h3>
                   <p>{body}</p>
                 </div>
+                {index < steps.length - 1 && (
+                  <ChevronDown className="workflow-arrow" aria-hidden />
+                )}
               </StaggerItem>
             );
           })}

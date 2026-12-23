@@ -6,10 +6,10 @@ import { Sprout, Menu, X, ArrowUpRight } from 'lucide-react';
 
 const links = [
   ['/', 'Beranda'],
-  ['/cara-kerja', 'Cara kerja'],
-  ['/solusi', 'Solusi'],
+  ['/#cara-kerja', 'Cara kerja'],
+  ['/#solusi', 'Solusi'],
   ['/tentang', 'Tentang kami'],
-  ['/faq', 'FAQ'],
+  ['/#faq', 'FAQ'],
 ];
 
 export function Brand() {
@@ -58,15 +58,21 @@ export function Header() {
           className={open ? 'expanded' : ''}
         >
           <div className="links">
-            {links.map(([url, title]) => (
-              <Link
-                key={url}
-                aria-current={path === url ? 'page' : undefined}
-                href={path === '/' && url !== '/' ? '#' + url.slice(1) : url}
-              >
-                {title}
-              </Link>
-            ))}
+            {links.map(([url, title]) => {
+              const href =
+                path === '/' && url.startsWith('/#')
+                  ? url.slice(1)
+                  : url;
+              return (
+                <Link
+                  key={url}
+                  aria-current={path === url ? 'page' : undefined}
+                  href={href}
+                >
+                  {title}
+                </Link>
+              );
+            })}
           </div>
           <div className="actions">
             <Link href="/login">Masuk</Link>

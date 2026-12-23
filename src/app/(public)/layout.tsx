@@ -19,7 +19,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
           <Brand />
           <div className="flex flex-wrap gap-x-7 gap-y-4 text-sm">
             <Link href="/tentang">Tentang kami</Link>
-            <Link href="/faq">FAQ</Link>
+            <Link href="/#faq">FAQ</Link>
             <Link href="/privasi">Kebijakan privasi</Link>
             <Link href="/ketentuan">Syarat dan ketentuan</Link>
           </div>

@@ -177,81 +177,89 @@ export function weatherLabelFromCode(code: number): string {
   return 'Badai petir';
 }
 
-export async function farmerWeatherForecast(
+export function farmerWeatherForecast(
   companyId: string,
   farmId: string,
 ): Promise<FarmerWeatherForecast | null> {
-  const [farm] = await db()
-    .select()
-    .from(farms)
-    .where(and(eq(farms.companyId, companyId), eq(farms.id, farmId)));
-  if (!farm) return null;
+  return cachedRead(
+    `farmer:weather:${companyId}:${farmId}`,
+    async () => {
+      const [farm] = await db()
+        .select()
+        .from(farms)
+        .where(and(eq(farms.companyId, companyId), eq(farms.id, farmId)));
+      if (!farm) return null;
 
-  const url = new URL('https://api.open-meteo.com/v1/forecast');
-  url.search = new URLSearchParams({
-    latitude: farm.latitude,
-    longitude: farm.longitude,
-    current:
-      'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',
-    daily: 'weather_code,temperature_2m_max,precipitation_probability_max',
-    forecast_days: '5',
-    timezone: 'Asia/Jakarta',
-  }).toString();
+      const url = new URL('https://api.open-meteo.com/v1/forecast');
+      url.search = new URLSearchParams({
+        latitude: farm.latitude,
+        longitude: farm.longitude,
+        current:
+          'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',
+        daily: 'weather_code,temperature_2m_max,precipitation_probability_max',
+        forecast_days: '5',
+        timezone: 'Asia/Jakarta',
+      }).toString();
 
-  try {
-    const response = await fetch(url, {
-      next: { revalidate: 900 },
-      signal: AbortSignal.timeout(1500),
-    });
-    if (!response.ok) return null;
-    const parsed = forecastSchema.safeParse(await response.json());
-    if (!parsed.success) return null;
+      try {
+        const response = await fetch(url, {
+          next: { revalidate: 900 },
+          signal: AbortSignal.timeout(1500),
+        });
+        if (!response.ok) return null;
+        const parsed = forecastSchema.safeParse(await response.json());
+        if (!parsed.success) return null;
 
-    const { current, daily } = parsed.data;
-    const todayProb = daily.precipitation_probability_max?.[0] ?? 0;
-    const rainChanceLabel: 'Rendah' | 'Sedang' | 'Tinggi' =
-      todayProb >= 60 || current.precipitation >= 2
-        ? 'Tinggi'
-        : todayProb >= 30 || current.precipitation > 0
-          ? 'Sedang'
-          : 'Rendah';
+        const { current, daily } = parsed.data;
+        const todayProb = daily.precipitation_probability_max?.[0] ?? 0;
+        const rainChanceLabel: 'Rendah' | 'Sedang' | 'Tinggi' =
+          todayProb >= 60 || current.precipitation >= 2
+            ? 'Tinggi'
+            : todayProb >= 30 || current.precipitation > 0
+              ? 'Sedang'
+              : 'Rendah';
 
-    const dayFmt = new Intl.DateTimeFormat('id-ID', {
-      weekday: 'short',
-      timeZone: 'Asia/Jakarta',
-    });
+        const dayFmt = new Intl.DateTimeFormat('id-ID', {
+          weekday: 'short',
+          timeZone: 'Asia/Jakarta',
+        });
 
-    const days = daily.time.slice(0, 5).map((dateStr, idx) => {
-      const label =
-        idx === 0
-          ? 'Hari ini'
-          : idx === 1
-            ? 'Besok'
-            : dayFmt.format(new Date(dateStr + 'T12:00:00Z'));
-      return {
-        date: dateStr,
-        label,
-        maxTemp: Math.round(daily.temperature_2m_max[idx] ?? current.temperature_2m),
-        code: daily.weather_code[idx] ?? 0,
-      };
-    });
+        const days = daily.time.slice(0, 5).map((dateStr, idx) => {
+          const label =
+            idx === 0
+              ? 'Hari ini'
+              : idx === 1
+                ? 'Besok'
+                : dayFmt.format(new Date(dateStr + 'T12:00:00Z'));
+          return {
+            date: dateStr,
+            label,
+            maxTemp: Math.round(
+              daily.temperature_2m_max[idx] ?? current.temperature_2m,
+            ),
+            code: daily.weather_code[idx] ?? 0,
+          };
+        });
 
-    const code = current.weather_code ?? daily.weather_code[0] ?? 0;
-    return {
-      farmName: farm.name,
-      temperature: Math.round(current.temperature_2m),
-      humidity: Math.round(current.relative_humidity_2m),
-      windSpeed: Math.round(current.wind_speed_10m),
-      precipitation: current.precipitation,
-      rainChanceLabel,
-      rainProbability: todayProb,
-      conditionLabel: weatherLabelFromCode(code),
-      conditionCode: code,
-      days,
-    };
-  } catch {
-    return null;
-  }
+        const code = current.weather_code ?? daily.weather_code[0] ?? 0;
+        return {
+          farmName: farm.name,
+          temperature: Math.round(current.temperature_2m),
+          humidity: Math.round(current.relative_humidity_2m),
+          windSpeed: Math.round(current.wind_speed_10m),
+          precipitation: current.precipitation,
+          rainChanceLabel,
+          rainProbability: todayProb,
+          conditionLabel: weatherLabelFromCode(code),
+          conditionCode: code,
+          days,
+        };
+      } catch {
+        return null;
+      }
+    },
+    600_000,
+  );
 }
 
 export function derivePhaseInfo(

@@ -19,7 +19,6 @@ import {
   Map,
   MapPin,
   Phone,
-  Sprout,
   Store,
   User,
 } from 'lucide-react';
@@ -130,10 +129,6 @@ export function RegisterPanel({
   return (
     <AuthSplitShell mode="register" wide>
       <div className="auth-header">
-        <Link href="/" className="auth-brand-dark">
-          <Sprout size={32} strokeWidth={2.4} aria-hidden />
-          <span>AgriNara</span>
-        </Link>
         <h1>
           Buat Akun <span>AgriNara</span>
         </h1>

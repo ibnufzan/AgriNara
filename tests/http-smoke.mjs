@@ -32,10 +32,7 @@ test('production build serves public routes and protects private routes', async 
 
   const pages = [
     '/',
-    '/cara-kerja',
-    '/solusi',
     '/tentang',
-    '/faq',
     '/privasi',
     '/ketentuan',
     '/login',

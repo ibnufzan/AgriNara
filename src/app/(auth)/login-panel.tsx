@@ -1,10 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
+  ArrowRight,
+  Building2,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -12,9 +16,44 @@ import {
   Lock,
   Mail,
   Sprout,
+  Store,
+  UserRound,
+  Users,
+  X,
 } from 'lucide-react';
 import { login, loginWithGoogle } from '@/server/auth/actions';
 import { AuthSplitShell } from './auth-showcase';
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+
+const DEMO_PASSWORD = ['demo', '1234'].join('');
+
+const DEMO_ACCOUNTS = [
+  {
+    role: 'Perusahaan',
+    description: 'Kelola kontrak, modal & pantau kemitraan',
+    email: 'ptpangannusantara@agrinara.com',
+    icon: Building2,
+  },
+  {
+    role: 'Petugas Lapangan',
+    description: 'Verifikasi laporan kebun & tinjau rekomendasi AI',
+    email: 'petugas.pangannusantara@agrinara.com',
+    icon: UserRound,
+  },
+  {
+    role: 'Petani',
+    description: 'Lapor kondisi tanaman & gunakan voucher kios',
+    email: 'petani.pangannusantara@agrinara.com',
+    icon: Sprout,
+  },
+  {
+    role: 'Kios Tani',
+    description: 'Kelola stok, pesanan & validasi voucher',
+    email: 'kiostanimakmur@agrinara.com',
+    icon: Store,
+  },
+] as const;
 
 const notices: Record<string, { message: string; tone: 'error' | 'success' }> =
   {
@@ -84,12 +123,7 @@ function GoogleButton({ disabled }: { disabled?: boolean }) {
       {pending ? (
         <Loader2 size={18} className="animate-spin" aria-hidden />
       ) : (
-        <svg
-          width="19"
-          height="19"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
+        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
             fill="#4285F4"
@@ -120,17 +154,57 @@ export function LoginPanel({
   notice?: string;
   available: boolean;
 }) {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [loadingEmail, setLoadingEmail] = useState<string | null>(null);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!demoOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !loadingEmail) setDemoOpen(false);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [demoOpen, loadingEmail]);
+
+  async function handleDemoLogin(email: string) {
+    if (loadingEmail) return;
+    setLoadingEmail(email);
+    setDemoError(null);
+    try {
+      const response = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: DEMO_PASSWORD }),
+      });
+      const payload = (await response.json()) as {
+        success?: boolean;
+        data?: { destination?: string };
+        error?: { message?: string };
+      };
+      if (!response.ok || !payload.success || !payload.data?.destination) {
+        setDemoError(
+          payload.error?.message ?? 'Gagal masuk ke akun demo. Coba lagi.',
+        );
+        setLoadingEmail(null);
+        return;
+      }
+      router.push(payload.data.destination);
+    } catch {
+      setDemoError('Koneksi ke server terputus. Silakan coba lagi.');
+      setLoadingEmail(null);
+    }
+  }
+
   const activeNotice =
     notice && Object.hasOwn(notices, notice) ? notices[notice] : null;
 
   return (
     <AuthSplitShell mode="login">
       <div className="auth-header">
-        <Link href="/" className="auth-brand-dark">
-          <Sprout size={32} strokeWidth={2.4} aria-hidden />
-          <span>AgriNara</span>
-        </Link>
         <h1>
           Masuk ke <span>AgriNara</span>
         </h1>
@@ -228,6 +302,26 @@ export function LoginPanel({
           <form action={loginWithGoogle}>
             <GoogleButton />
           </form>
+
+          <button
+            type="button"
+            className="demo-trigger-btn"
+            onClick={() => {
+              setDemoError(null);
+              setDemoOpen(true);
+            }}
+          >
+            <span className="demo-trigger-left">
+              <span className="demo-trigger-icon" aria-hidden="true">
+                <Users size={17} />
+              </span>
+              <span>
+                <strong>Akun Demo</strong>
+                <small>Masuk cepat sebagai 4 peran AgriNara</small>
+              </span>
+            </span>
+            <ArrowRight size={17} aria-hidden />
+          </button>
         </>
       )}
 
@@ -237,6 +331,108 @@ export function LoginPanel({
           Daftar sekarang
         </Link>
       </p>
+
+      <AnimatePresence>
+        {demoOpen && (
+          <motion.div
+            className="demo-backdrop"
+            role="presentation"
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget && !loadingEmail) {
+                setDemoOpen(false);
+              }
+            }}
+          >
+            <motion.div
+              className="demo-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="demo-modal-title"
+              initial={
+                reducedMotion ? false : { opacity: 0, y: 12, scale: 0.97 }
+              }
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reducedMotion ? undefined : { opacity: 0, y: 8, scale: 0.97 }}
+              transition={{ duration: 0.24, ease: EASE_OUT }}
+            >
+              <button
+                type="button"
+                className="demo-close"
+                aria-label="Tutup Akun Demo"
+                disabled={Boolean(loadingEmail)}
+                onClick={() => setDemoOpen(false)}
+              >
+                <X size={20} />
+              </button>
+
+              <div className="demo-modal-header">
+                <span className="demo-modal-badge" aria-hidden="true">
+                  <Users size={22} strokeWidth={1.85} />
+                </span>
+                <div>
+                  <h2 id="demo-modal-title">Akun Demo</h2>
+                  <p>Pilih peran dan langsung jelajahi AgriNara.</p>
+                </div>
+              </div>
+
+              {demoError && (
+                <div role="alert" className="auth-notice">
+                  <AlertCircle
+                    size={17}
+                    className="mt-0.5 shrink-0"
+                    aria-hidden
+                  />
+                  <span>{demoError}</span>
+                </div>
+              )}
+
+              <div className="demo-account-list">
+                {DEMO_ACCOUNTS.map((account) => {
+                  const Icon = account.icon;
+                  const isLoading = loadingEmail === account.email;
+                  return (
+                    <button
+                      key={account.email}
+                      type="button"
+                      className="demo-account-card"
+                      disabled={Boolean(loadingEmail)}
+                      onClick={() => handleDemoLogin(account.email)}
+                    >
+                      <span className="demo-account-icon" aria-hidden="true">
+                        <Icon size={20} strokeWidth={1.9} />
+                      </span>
+                      <span className="demo-account-copy">
+                        <strong>{account.role}</strong>
+                        <span className="demo-account-desc">
+                          {account.description}
+                        </span>
+                        <span className="demo-account-email">
+                          {account.email}
+                        </span>
+                      </span>
+                      <span className="demo-account-arrow" aria-hidden="true">
+                        {isLoading ? (
+                          <Loader2 size={18} className="animate-spin" />
+                        ) : (
+                          <ArrowRight size={18} />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <p className="demo-modal-footer">
+                Password semua akun: <strong>{DEMO_PASSWORD}</strong>
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AuthSplitShell>
   );
 }

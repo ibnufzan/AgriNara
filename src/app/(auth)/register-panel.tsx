@@ -31,7 +31,10 @@ const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 const notices: Record<string, string> = {
   unavailable: 'Layanan akun belum dikonfigurasi.',
-  invalid: 'Periksa kembali isian formulir dan pastikan kata sandi cocok (minimal 8 karakter).',
+  invalid:
+    'Periksa kembali isian formulir dan pastikan kata sandi cocok (minimal 8 karakter).',
+  email_exists:
+    'Email ini sudah terdaftar. Silakan masuk menggunakan akun Anda.',
   failed: 'Pendaftaran belum berhasil. Periksa email Anda atau coba lagi.',
   email_limit:
     'Batas pengiriman email verifikasi tercapai. Periksa kotak masuk/spam atau coba lagi nanti.',
@@ -278,7 +281,7 @@ export function RegisterPanel({
                       isCompany ? 'Nama Lengkap' : 'Nama Penanggung Jawab'
                     }
                     maxLength={120}
-                    required={!isCompany}
+                    required
                   />
                 </div>
 
@@ -298,7 +301,7 @@ export function RegisterPanel({
                       isCompany ? 'Nama Perusahaan' : 'Nama Kios Tani'
                     }
                     maxLength={140}
-                    required={!isCompany}
+                    required
                   />
                 </div>
 

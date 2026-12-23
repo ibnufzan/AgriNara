@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { body } from '@/server/auth/contract-api';
+import { provisionAccountFromMetadata } from '@/server/auth/provision';
 import { signUpPublic } from '@/server/auth/signup';
 import { ContractError } from '@/server/services/contracts';
 
@@ -15,8 +16,14 @@ export async function POST(
   if (!role.success) return Response.json({ success: false }, { status: 404 });
 
   try {
-    const data = await signUpPublic(role.data, await body(request));
-    return Response.json({ success: true, data }, { status: 202 });
+    const result = await signUpPublic(role.data, await body(request));
+    if (result.verified && result.user) {
+      await provisionAccountFromMetadata(result.user);
+    }
+    return Response.json(
+      { success: true, data: { verified: result.verified } },
+      { status: 202 },
+    );
   } catch (error) {
     return Response.json(
       {

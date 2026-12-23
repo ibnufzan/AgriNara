@@ -7,6 +7,7 @@ import { users } from '@/db/schema/identity';
 import { ContractError } from '@/server/services/contracts';
 import { resolveWorkspaceDestination } from './access';
 import { authClient } from './client';
+import { provisionAccountFromMetadata } from './provision';
 
 const credentials = z.object({
   email: z.email().max(254).transform((email) => email.toLowerCase()),
@@ -47,6 +48,12 @@ export async function signIn(input: unknown) {
       (!account && login.user.app_metadata.agrinara_managed_activation)
     ) {
       throw new ContractError('Akun belum aktif atau telah dinonaktifkan.', 403);
+    }
+    if (!account) {
+      const provisioned = await provisionAccountFromMetadata(login.user);
+      if (provisioned) {
+        return await resolveWorkspaceDestination(login.user.id);
+      }
     }
     return await resolveWorkspaceDestination(login.user.id, account ?? null);
   } catch (error) {

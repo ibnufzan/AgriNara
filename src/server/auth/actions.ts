@@ -13,6 +13,7 @@ import {
 } from '@/db/schema/identity';
 import { signUpPublic, type PublicRole } from './signup';
 import { signIn } from './sign-in';
+import { provisionAccountFromMetadata } from './provision';
 import { resolveWorkspaceDestination, verifiedUser } from './access';
 import { authClient } from './client';
 import { appUrl } from './config';
@@ -57,11 +58,15 @@ export async function loginWithGoogle() {
 
 async function register(kind: PublicRole, form: FormData) {
   let verified = false;
+  let signedUpUser: Awaited<ReturnType<typeof signUpPublic>>['user'] = null;
   try {
-    verified = (await signUpPublic(kind, Object.fromEntries(form))).verified;
+    const result = await signUpPublic(kind, Object.fromEntries(form));
+    verified = result.verified;
+    signedUpUser = result.user;
   } catch (error) {
     const path = '/register?kind=' + kind + '&notice=';
     if (error instanceof ContractError) {
+      if (error.status === 409) redirect(path + 'email_exists');
       if (error.status === 429) redirect(path + 'email_limit');
       if (error.status === 403) redirect(path + 'email_restricted');
       if (error.status === 503) redirect(path + 'unavailable');
@@ -69,8 +74,12 @@ async function register(kind: PublicRole, form: FormData) {
     redirect(path + (error instanceof z.ZodError ? 'invalid' : 'failed'));
   }
   if (verified) {
-    const user = await verifiedUser();
-    redirect(user ? await resolveWorkspaceDestination(user.id) : '/workspace');
+    const user = (await verifiedUser()) ?? signedUpUser;
+    if (user) {
+      await provisionAccountFromMetadata(user);
+      redirect(await resolveWorkspaceDestination(user.id));
+    }
+    redirect('/workspace');
   }
   redirect('/register?kind=' + kind + '&notice=check_email');
 }
@@ -157,12 +166,18 @@ export async function onboard(form: FormData) {
     const kind = identity.user_metadata.registration_kind;
     if ((kind === 'company' || kind === 'supplier') && input.kind !== kind)
       return;
+    const metaPhone =
+      typeof identity.user_metadata.phone === 'string' &&
+      identity.user_metadata.phone.trim() !== ''
+        ? identity.user_metadata.phone.trim()
+        : null;
     await tx
       .insert(users)
       .values({
         id: identity.id,
         email,
         fullName: input.fullName,
+        phone: input.kind === 'supplier' ? input.phone : metaPhone,
       })
       .onConflictDoNothing({ target: users.id });
 
@@ -198,6 +213,7 @@ export async function onboard(form: FormData) {
       .values({
         name: input.name,
         email,
+        phone: metaPhone,
         address: input.address,
         industry: input.industry,
       })

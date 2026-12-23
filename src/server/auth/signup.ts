@@ -2,10 +2,12 @@ import 'server-only';
 
 import { z } from 'zod';
 import { authClient } from './client';
+import { appUrl } from './config';
 import { ContractError } from '@/server/services/contracts';
 
 const optionalText = z.preprocess(
-  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  (value) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : value,
   z.string().trim().max(240).optional(),
 );
 
@@ -59,12 +61,22 @@ export async function signUpPublic(role: PublicRole, input: unknown) {
   if (data.organizationName) metadata.organization_name = data.organizationName;
   if (data.phone) metadata.phone = data.phone;
   if (fullAddress) metadata.address = fullAddress;
+  if (data.province) metadata.province = data.province;
 
   const { data: result, error } = await client.auth.signUp({
     email: data.email,
     password: data.password,
-    options: { data: metadata },
+    options: {
+      emailRedirectTo: appUrl('/auth/confirm').href,
+      data: metadata,
+    },
   });
+  if (error?.code === 'user_already_exists') {
+    throw new ContractError(
+      'Email ini sudah terdaftar. Silakan masuk menggunakan akun Anda.',
+      409,
+    );
+  }
   if (error?.code === 'over_email_send_rate_limit') {
     throw new ContractError(
       'Batas pengiriman email verifikasi tercapai. Coba lagi nanti.',
@@ -78,5 +90,20 @@ export async function signUpPublic(role: PublicRole, input: unknown) {
     );
   }
   if (error) throw new ContractError('Pendaftaran belum berhasil.', 400);
-  return { verified: Boolean(result.session) };
+
+  if (
+    result.user &&
+    Array.isArray(result.user.identities) &&
+    result.user.identities.length === 0
+  ) {
+    throw new ContractError(
+      'Email ini sudah terdaftar. Silakan masuk menggunakan akun Anda.',
+      409,
+    );
+  }
+
+  return {
+    verified: Boolean(result.session),
+    user: result.user,
+  };
 }

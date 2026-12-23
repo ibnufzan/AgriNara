@@ -478,7 +478,7 @@ export function FaqAccordion({
   items: ReadonlyArray<readonly [string, string]>;
   stagger?: boolean;
 }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   const baseId = useId();
   const reducedMotion = useReducedMotion();
 

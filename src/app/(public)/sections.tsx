@@ -1,3 +1,4 @@
+import type { SVGProps } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -8,6 +9,7 @@ import {
   ClipboardCheck,
   Sprout,
   Store,
+  UserRound,
 } from 'lucide-react';
 import {
   FaqAccordion,
@@ -74,12 +76,9 @@ export function Workflow({ page = false }) {
             const Icon = stepIcons[index];
             return (
               <StaggerItem key={title} as="li">
-                <Icon className="workflow-icon" aria-hidden size={52} />
+                <Icon className="workflow-icon" aria-hidden size={42} />
                 <div className="workflow-copy">
-                  <h3>
-                    <span className="workflow-num">{index + 1}</span>
-                    {title}
-                  </h3>
+                  <h3>{title}</h3>
                   <p>{body}</p>
                 </div>
                 {index < steps.length - 1 && (
@@ -118,6 +117,31 @@ export function Workflow({ page = false }) {
   );
 }
 
+function FarmerIcon({
+  size = 24,
+  ...props
+}: SVGProps<SVGSVGElement> & { size?: number }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M8 8V6.2a4 4 0 0 1 8 0V8" />
+      <path d="M4.5 8h15" />
+      <path d="M8.5 8v1.5a3.5 3.5 0 0 0 7 0V8" />
+      <path d="M4 21a8 6.5 0 0 1 16 0" />
+    </svg>
+  );
+}
+
 export const roles = [
   {
     icon: Building2,
@@ -127,14 +151,14 @@ export const roles = [
       'setiap mitra.',
   },
   {
-    icon: ClipboardCheck,
+    icon: UserRound,
     title: 'Petugas lapangan',
     text:
       'Verifikasi laporan kebun dan tinjau alasan di balik usulan ' +
       'pengadaan AI.',
   },
   {
-    icon: Sprout,
+    icon: FarmerIcon,
     title: 'Petani',
     text:
       'Cek jadwal budidaya, laporkan kondisi tanaman, dan gunakan ' +

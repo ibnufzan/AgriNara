@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  CloudRain,
+  Coins,
   Handshake,
+  Settings,
   ShieldCheck,
   Sparkles,
   Sprout,
@@ -25,11 +28,29 @@ const benefits = [
   [ShieldCheck, 'Escrow Guard', 'Telusuri penggunaan modal tiap kontrak.'],
 ] as const;
 
+const challenges = [
+  [
+    Coins,
+    'Modal Tidak Tepat Sasaran',
+    'Dana tunai berisiko disalahgunakan dan tidak sesuai kebutuhan budidaya.',
+  ],
+  [
+    CloudRain,
+    'Risiko Budidaya Tinggi',
+    'Perubahan cuaca dan hama dapat menurunkan hasil panen.',
+  ],
+  [
+    Settings,
+    'Operasional Kurang Efisien',
+    'Perhitungan kebutuhan, pencarian kios, dan koordinasi masih dilakukan manual.',
+  ],
+] as const;
+
 const tasks = [
-  'Kelola kontrak dan modal.',
-  'Periksa laporan kebun.',
-  'Catat kegiatan budidaya.',
-  'Proses pesanan mitra.',
+  'Kelola kemitraan, modal, dan pengadaan.',
+  'Monitoring, verifikasi laporan, dan persetujuan pengadaan.',
+  'Catat budidaya, terima rekomendasi, dan lapor perkembangan.',
+  'Kelola pesanan, validasi voucher, dan penyelesaian transaksi.',
 ];
 
 function Overview() {
@@ -46,26 +67,45 @@ function Overview() {
           </StaggerItem>
         ))}
       </StaggerGroup>
+      <Reveal as="section" className="challenges" id="permasalahan">
+        <div>
+          <span className="topic">Permasalahan di Lapangan</span>
+          <h2>Tantangan Kemitraan Pertanian Saat Ini</h2>
+          <p>
+            Pengelolaan contract farming masih menghadapi berbagai kendala yang
+            menghambat produktivitas dan kepastian hasil.
+          </p>
+        </div>
+        <StaggerGroup as="ul" className="challenge-list">
+          {challenges.map(([Icon, title, body]) => (
+            <StaggerItem key={title} as="li" lift>
+              <Icon aria-hidden size={36} strokeWidth={1.85} />
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </StaggerItem>
+          ))}
+        </StaggerGroup>
+      </Reveal>
       <Reveal as="section" className="overview" id="solusi">
         <ParallaxMedia
           src="/images/petani-agrinara.webp"
           width={900}
           height={900}
           alt="Petani menggunakan tablet di kebun"
-          sizes="(max-width: 700px) 95vw, 40vw"
+          sizes="(max-width: 740px) 92vw, 46vw"
         />
         <div>
           <span className="topic">Solusi AgriNara</span>
           <h2>Satu platform untuk ekosistem pertanian</h2>
           <p>
-            Dari laporan pertama hingga penyerahan barang, setiap mitra bekerja
-            dengan catatan kontrak yang sama.
+            Menghubungkan perusahaan, petani, kios tani, dan petugas lapangan
+            dalam pengelolaan budidaya yang terintegrasi dan transparan.
           </p>
         </div>
         <StaggerGroup className="partners">
           {roles.map(({ icon: Icon, title }, index) => (
             <StaggerItem key={title} lift>
-              <Icon size={42} aria-hidden />
+              <Icon size={36} aria-hidden />
               <div>
                 <h3>{title}</h3>
                 <p>{tasks[index]}</p>

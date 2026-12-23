@@ -63,11 +63,12 @@ export function Workflow({ page = false }) {
       <section className="workflow" id="cara-kerja">
         <div className="workflow-intro">
           <Reveal>
+            <span className="topic">Cara Kerja</span>
             <h2>Dari kontrak hingga barang diterima</h2>
             <p>
-              Saat laporan kebun dan catatan belanja tercecer di berbagai
-              percakapan, perusahaan sulit menelusuri penggunaan modal. AgriNara
-              menghubungkan setiap pengadaan dengan kontrak taninya.
+              Lima tahap terhubung untuk memastikan setiap kebutuhan budidaya
+              tercatat, diverifikasi petugas, dan tersalurkan tepat guna
+              melalui kios mitra.
             </p>
           </Reveal>
         </div>

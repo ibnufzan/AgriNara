@@ -59,7 +59,7 @@
 .site .brand:hover svg {
   transform: scale(1.07) rotate(-4deg);
 }
-.site :is(.overlay, footer) .brand svg {
+.site .overlay .brand svg {
   color: var(--lime);
 }
 .site nav {
@@ -529,17 +529,79 @@
 .site .faq-panel {
   overflow: hidden;
 }
-.site .cta,
-.site footer {
+.site .cta {
   background: var(--forest);
   color: white;
-}
-.site .cta {
   padding-block: 80px;
   border-bottom: 1px solid #ffffff38;
 }
-.site footer {
-  padding-block: 42px;
+.site footer.site-footer {
+  background: #edf4e9;
+  color: var(--forest);
+  border-top: 1px solid #d5e3cf;
+  padding-block: clamp(48px, 6vw, 72px) 32px;
+}
+.site footer.site-footer .brand svg {
+  color: #2a7d22;
+}
+.site .footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 4vw, 56px);
+  align-items: start;
+}
+.site .footer-brand p {
+  margin-top: 14px;
+  max-width: 36ch;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.site .footer-col h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--forest);
+  margin-bottom: 14px;
+}
+.site .footer-col ul {
+  display: grid;
+  gap: 10px;
+}
+.site .footer-col a {
+  font-size: 14.5px;
+  color: #3a5447;
+  transition: color 180ms var(--ease-out);
+}
+.site .footer-col a:hover {
+  color: #166524;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.site .footer-bottom {
+  margin-top: clamp(36px, 4vw, 52px);
+  padding-top: 22px;
+  border-top: 1px solid #d2e0cc;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  color: #4f665a;
+}
+@media (max-width: 960px) {
+  .site .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .site .footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .site .footer-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .site .reading {
   max-width: 740px;

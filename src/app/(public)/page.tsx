@@ -47,10 +47,10 @@ const challenges = [
 ] as const;
 
 const tasks = [
-  'Kelola kemitraan, modal, dan pengadaan.',
-  'Monitoring, verifikasi laporan, dan persetujuan pengadaan.',
-  'Catat budidaya, terima rekomendasi, dan lapor perkembangan.',
-  'Kelola pesanan, validasi voucher, dan penyelesaian transaksi.',
+  'Kelola kontrak aktif, pantau perkembangan lahan, dan alokasi modal tiap mitra.',
+  'Verifikasi laporan kebun, tinjau alasan rekomendasi AI, dan setujui pengadaan.',
+  'Cek jadwal budidaya, kirim laporan kondisi tanaman, dan gunakan voucher di kios mitra.',
+  'Kelola stok dan harga, konfirmasi pesanan, validasi voucher, dan catat penyerahan barang.',
 ];
 
 function Overview() {
@@ -118,29 +118,6 @@ function Overview() {
   );
 }
 
-function Ecosystem() {
-  return (
-    <Reveal as="section" className="ecosystem">
-      <div>
-        <h2>Satu platform, empat peran terhubung</h2>
-        <p>
-          Ikuti perjalanan pesanan dari kontrak perusahaan sampai barang
-          diterima petani.
-        </p>
-      </div>
-      <StaggerGroup as="ul">
-        {roles.map(({ title, text }) => (
-          <StaggerItem key={title} as="li" lift>
-            <span aria-hidden />
-            <h3>{title}</h3>
-            <p>{text}</p>
-          </StaggerItem>
-        ))}
-      </StaggerGroup>
-    </Reveal>
-  );
-}
-
 function About() {
   return (
     <Reveal as="section" className="about" id="tentang">
@@ -175,7 +152,6 @@ export default function Home() {
         <Overview />
         <Workflow />
         <ReviewShowcase />
-        <Ecosystem />
         <About />
         <div id="faq">
           <Questions />

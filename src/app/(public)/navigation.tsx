@@ -6,10 +6,10 @@ import { Sprout, Menu, X, ArrowUpRight } from 'lucide-react';
 
 const links = [
   ['/', 'Beranda'],
-  ['/#cara-kerja', 'Cara kerja'],
   ['/#solusi', 'Solusi'],
-  ['/tentang', 'Tentang kami'],
+  ['/#cara-kerja', 'Cara kerja'],
   ['/#faq', 'FAQ'],
+  ['/tentang', 'Tentang kami'],
 ];
 
 export function Brand() {

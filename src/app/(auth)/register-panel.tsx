@@ -546,22 +546,20 @@ export function RegisterPanel({
                 </p>
               )}
 
-              {!isCompany && (
-                <label className="auth-check-label mt-1">
-                  <input type="checkbox" name="agreeTerms" value="1" required />
-                  <span>
-                    Saya menyetujui{' '}
-                    <Link href="/ketentuan" className="auth-link">
-                      Syarat dan Ketentuan
-                    </Link>{' '}
-                    serta{' '}
-                    <Link href="/privasi" className="auth-link">
-                      Kebijakan Privasi
-                    </Link>{' '}
-                    AgriNara.
-                  </span>
-                </label>
-              )}
+              <label className="auth-check-label mt-1">
+                <input type="checkbox" name="agreeTerms" value="1" required />
+                <span>
+                  Saya menyetujui{' '}
+                  <Link href="/ketentuan" className="auth-link">
+                    Syarat dan Ketentuan
+                  </Link>{' '}
+                  serta{' '}
+                  <Link href="/privasi" className="auth-link">
+                    Kebijakan Privasi
+                  </Link>{' '}
+                  AgriNara.
+                </span>
+              </label>
 
               <SubmitButton
                 label={isCompany ? 'Daftar' : 'Daftar sebagai Mitra'}

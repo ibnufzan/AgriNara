@@ -227,7 +227,7 @@
   border-top: 1px solid #dfe7df;
 }
 .workflow-intro {
-  padding-top: 16px;
+  padding-top: 10px;
 }
 .landing .workflow-intro h2 {
   margin-top: 0;
@@ -440,8 +440,8 @@
   inset: 0;
   z-index: -1;
   border-radius: 5px;
-  background: #f5fced;
-  border-left: 3px solid #218234;
+  background: #f1fce4;
+  border: 1px solid #9ad978;
 }
 .insights .insight-copy {
   display: block;
@@ -544,66 +544,6 @@
   box-shadow: 0 10px 24px #04251644;
 }
 
-.ecosystem {
-  margin-top: var(--space);
-  display: grid;
-  grid-template-columns: 1fr 2.5fr;
-  align-items: center;
-  gap: 32px;
-  padding: 32px;
-  background: linear-gradient(120deg, #faf6e5, #eef6ec);
-  border-radius: 32px;
-}
-.ecosystem ul {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-.ecosystem li {
-  padding: 18px 14px 24px;
-  background: white;
-  border: 1px solid #103b2b0e;
-  box-shadow: var(--shadow);
-  border-radius: 22px;
-  text-align: center;
-  transition:
-    box-shadow 260ms var(--ease-out),
-    border-color 260ms var(--ease-out);
-}
-.ecosystem li:hover {
-  border-color: #103b2b26;
-  box-shadow: 0 16px 34px #103b2b14, 0 2px 6px #103b2b0a;
-}
-.ecosystem span {
-  display: block;
-  width: min(100%, 130px);
-  aspect-ratio: 1;
-  margin: auto;
-  background: url('/images/peran.webp') 0 0/200% auto;
-  transition: transform 360ms var(--ease-out);
-}
-.ecosystem li:hover span {
-  transform: scale(1.05);
-}
-.ecosystem li:nth-child(2) span {
-  background-position: 100% 0;
-}
-.ecosystem li:nth-child(3) span {
-  background-position: 0 100%;
-}
-.ecosystem li:last-child span {
-  background-position: 100% 100%;
-}
-.landing .ecosystem h3 {
-  font-size: 18px;
-}
-.ecosystem p {
-  margin-top: 10px;
-}
-.ecosystem li p {
-  font-size: 14px;
-  line-height: 1.5;
-}
 .landing .about {
   grid-template-columns: 0.9fr 1.1fr;
   width: 92%;
@@ -661,21 +601,7 @@
 .start h2 {
   font-size: clamp(28px, 2.6vw, 40px);
 }
-.site:has(.landing) footer {
-  background: #eaf2e5;
-  color: var(--forest);
-}
-.site:has(.landing) footer .brand svg {
-  color: #368127;
-}
-.site:has(.landing) footer a:hover {
-  color: #246918;
-  text-decoration: underline;
-}
 @media (max-width: 1199px) {
-  .ecosystem {
-    grid-template-columns: 1fr;
-  }
   .landing .overview,
   .landing .review {
     grid-template-columns: 1fr 1fr;
@@ -699,9 +625,6 @@
   }
 }
 @media (max-width: 900px) {
-  .ecosystem ul {
-    grid-template-columns: 1fr 1fr;
-  }
   .landing .wrap.split,
   .landing .start {
     grid-template-columns: 1fr;
@@ -713,14 +636,6 @@
   .landing .about {
     gap: 30px;
     width: 100%;
-  }
-}
-@media (max-width: 540px) {
-  .ecosystem {
-    padding: 22px;
-  }
-  .ecosystem ul {
-    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 800px) {
@@ -798,8 +713,6 @@
   .landing .partners > div svg,
   .landing .benefits li svg,
   .landing .about a svg,
-  .landing .ecosystem li,
-  .landing .ecosystem span,
   .landing details,
   .landing .faq-item,
   .landing .insights .insight-row,
@@ -812,8 +725,7 @@
   .landing .challenges li:hover svg,
   .landing .partners > div:hover svg,
   .landing .benefits li:hover svg,
-  .landing .about a:hover svg,
-  .landing .ecosystem li:hover span {
+  .landing .about a:hover svg {
     transform: none;
   }
 }

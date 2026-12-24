@@ -1,8 +1,8 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Check, Copy, Download, QrCode, Search, Sprout, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Copy, Download, QrCode, Sprout, X } from 'lucide-react';
 import QRCode from 'qrcode';
 
 export type FarmOption = {
@@ -51,53 +51,6 @@ export function FarmerFarmPicker({ farms }: { farms: FarmOption[] }) {
         </span>
       )}
     </div>
-  );
-}
-
-export function FarmerSearch() {
-  const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        inputRef.current?.focus();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const cleaned = query.trim();
-    router.push(
-      cleaned
-        ? `/farmer/dashboard/help?q=${encodeURIComponent(cleaned)}`
-        : '/farmer/dashboard/help',
-    );
-  }
-
-  return (
-    <form className="farmer-search" onSubmit={onSubmit} role="search">
-      <button type="submit" aria-label="Cari bantuan">
-        <Search size={18} aria-hidden="true" />
-      </button>
-      <label htmlFor="farmer-global-search" className="sr-only">
-        Cari informasi, panduan, atau bantuan
-      </label>
-      <input
-        ref={inputRef}
-        id="farmer-global-search"
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Cari informasi, panduan, atau bantuan..."
-      />
-      <kbd aria-hidden="true">Ctrl K</kbd>
-    </form>
   );
 }
 

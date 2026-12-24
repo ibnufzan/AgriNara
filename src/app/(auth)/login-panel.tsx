@@ -302,26 +302,6 @@ export function LoginPanel({
           <form action={loginWithGoogle}>
             <GoogleButton />
           </form>
-
-          <button
-            type="button"
-            className="demo-trigger-btn"
-            onClick={() => {
-              setDemoError(null);
-              setDemoOpen(true);
-            }}
-          >
-            <span className="demo-trigger-left">
-              <span className="demo-trigger-icon" aria-hidden="true">
-                <Users size={17} />
-              </span>
-              <span>
-                <strong>Akun Demo</strong>
-                <small>Masuk cepat sebagai 4 peran AgriNara</small>
-              </span>
-            </span>
-            <ArrowRight size={17} aria-hidden />
-          </button>
         </>
       )}
 
@@ -331,6 +311,28 @@ export function LoginPanel({
           Daftar sekarang
         </Link>
       </p>
+
+      {available && (
+        <button
+          type="button"
+          className="demo-trigger-btn"
+          onClick={() => {
+            setDemoError(null);
+            setDemoOpen(true);
+          }}
+        >
+          <span className="demo-trigger-left">
+            <span className="demo-trigger-icon" aria-hidden="true">
+              <Users size={17} />
+            </span>
+            <span>
+              <strong>Akun Demo</strong>
+              <small>Masuk cepat sebagai 4 peran AgriNara</small>
+            </span>
+          </span>
+          <ArrowRight size={17} aria-hidden />
+        </button>
+      )}
 
       <AnimatePresence>
         {demoOpen && (

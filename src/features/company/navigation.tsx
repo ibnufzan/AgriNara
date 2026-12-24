@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  BarChart3, Building2, ChevronRight, CircleHelp, Coins, FileText, HardHat,
-  House, Leaf, Menu, Settings, ShoppingCart, Sparkles, Sprout, Store,
-  UsersRound, X,
+  BarChart3, Building2, ChevronUp, CircleHelp, Coins, FileText, HardHat,
+  House, Leaf, LogOut, Menu, Settings, ShoppingCart, Sparkles,
+  Sprout, Store, UsersRound, X,
 } from 'lucide-react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
+import { logout } from '@/server/auth/actions';
 
 const groups = [
   ['Utama', [['Ringkasan', '', House]]],
@@ -43,6 +44,33 @@ export function CompanyNavigation({
   const pathname = usePathname();
   const view = useSearchParams().get('view');
   const [open, setOpen] = useState(false);
+  const [orgMenuOpen, setOrgMenuOpen] = useState(false);
+  const orgMenuRef = useRef<HTMLDivElement>(null);
+  const orgTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!orgMenuOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (
+        orgMenuRef.current &&
+        !orgMenuRef.current.contains(event.target as Node)
+      ) {
+        setOrgMenuOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOrgMenuOpen(false);
+        orgTriggerRef.current?.focus();
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [orgMenuOpen]);
   const currentFull = view ? `${pathname}?view=${view}` : pathname;
   const allHrefs = groups.flatMap(([, links]) =>
     links.map(([, target]) => root + target),
@@ -132,30 +160,71 @@ export function CompanyNavigation({
         ))}
       </nav>
       <div className="company-sidebar-scenery" aria-hidden />
-      <Link
-        className="company-sidebar-org"
-        href={root + '/partners?view=settings'}
-        prefetch
-        aria-label={'Buka profil perusahaan ' + company}
-        onMouseEnter={() => warm(root + '/partners?view=settings')}
-        onFocus={() => warm(root + '/partners?view=settings')}
-        onClick={() => {
-          const href = root + '/partners?view=settings';
-          if (href !== currentFull) {
-            setPendingTarget({ from: currentFull, target: href });
-            markNavigating(href);
-          }
-          setOpen(false);
-        }}
-      >
-        <span className="company-sidebar-org-icon">
-          <Building2 size={24} aria-hidden />
-        </span>
-        <span className="company-sidebar-org-name">
-          <strong>{company}</strong><small>Perusahaan / Pabrik</small>
-        </span>
-        <ChevronRight size={17} aria-hidden />
-      </Link>
+      <div className="company-sidebar-org-wrap" ref={orgMenuRef}>
+        {orgMenuOpen && (
+          <div
+            className="company-sidebar-org-menu"
+            role="menu"
+            aria-label={'Menu akun ' + company}
+          >
+            <Link
+              href={root + '/partners?view=settings'}
+              prefetch
+              role="menuitem"
+              onMouseEnter={() => warm(root + '/partners?view=settings')}
+              onFocus={() => warm(root + '/partners?view=settings')}
+              onClick={() => {
+                const href = root + '/partners?view=settings';
+                if (href !== currentFull) {
+                  setPendingTarget({ from: currentFull, target: href });
+                  markNavigating(href);
+                }
+                setOrgMenuOpen(false);
+                setOpen(false);
+              }}
+            >
+              <Settings size={15} aria-hidden="true" />
+              <span>Profil perusahaan</span>
+            </Link>
+            <form action={logout}>
+              <button
+                type="submit"
+                role="menuitem"
+                className="company-sidebar-org-logout"
+              >
+                <LogOut size={15} aria-hidden="true" />
+                <span>Keluar</span>
+              </button>
+            </form>
+          </div>
+        )}
+        <button
+          ref={orgTriggerRef}
+          type="button"
+          className="company-sidebar-org"
+          aria-haspopup="menu"
+          aria-expanded={orgMenuOpen}
+          aria-label={'Menu akun ' + company}
+          onClick={() => setOrgMenuOpen((prev) => !prev)}
+        >
+          <span className="company-sidebar-org-icon">
+            <Building2 size={19} aria-hidden />
+          </span>
+          <span className="company-sidebar-org-name">
+            <strong title={company}>{company}</strong>
+            <small>Perusahaan</small>
+          </span>
+          <ChevronUp
+            size={15}
+            aria-hidden
+            className={
+              orgMenuOpen
+                ? 'company-sidebar-org-chevron is-open'
+                : 'company-sidebar-org-chevron'
+            }
+          />
+        </button>
+      </div>
     </aside>
   );
 }

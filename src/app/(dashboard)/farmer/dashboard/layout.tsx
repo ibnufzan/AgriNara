@@ -13,7 +13,7 @@ import {
   farmerCounts,
 } from '@/features/farmer/data';
 import { FarmerNav } from '@/features/farmer/nav';
-import { FarmerFarmPicker, FarmerSearch } from '@/features/farmer/ui';
+import { FarmerFarmPicker } from '@/features/farmer/ui';
 import { logout } from '@/server/auth/actions';
 import './farmer.css';
 
@@ -67,7 +67,6 @@ export default async function FarmerLayout({
           <Suspense>
             <FarmerFarmPicker farms={farms} />
           </Suspense>
-          <FarmerSearch />
           <Link
             href="/farmer/dashboard/notifications"
             className="farmer-bell"

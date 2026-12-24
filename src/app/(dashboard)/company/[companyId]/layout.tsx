@@ -1,16 +1,7 @@
 import Link from 'next/link';
-import {
-  Bell,
-  Building2,
-  CalendarDays,
-  ChevronDown,
-  LogOut,
-  Settings,
-} from 'lucide-react';
+import { Bell, CalendarDays } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
 import { CompanyNavigation } from '@/features/company/navigation';
-import { CompanySearch } from '@/features/company/search';
-import { logout } from '@/server/auth/actions';
 import { requireCompany } from '@/server/auth/route-access';
 import { cachedRead } from '@/server/read-cache';
 import { unreadNotifications } from '@/server/services/notifications';
@@ -49,37 +40,6 @@ export default async function Layout({
       </Suspense>
       <div className="company-main">
         <header className="company-top">
-          <details className="company-account">
-            <summary className="company-select">
-              <Building2
-                size={20}
-                aria-hidden="true"
-                className="text-[#1a2b34]"
-              />
-              <span className="truncate">{company.companyName}</span>
-              <ChevronDown
-                size={16}
-                aria-hidden="true"
-                className="text-[#3b4a58]"
-              />
-            </summary>
-            <div>
-              <Link href="/workspace">Ruang kerja</Link>
-              <Link href={root + '/partners?view=settings'}>
-                <Settings size={15} aria-hidden="true" />
-                Profil perusahaan
-              </Link>
-              <form action={logout}>
-                <button type="submit">
-                  <LogOut size={15} aria-hidden="true" />
-                  Keluar
-                </button>
-              </form>
-            </div>
-          </details>
-
-          <CompanySearch action={root + '/contracts'} />
-
           <div className="company-top-right">
             <Link
               href={root + '/notifications'}

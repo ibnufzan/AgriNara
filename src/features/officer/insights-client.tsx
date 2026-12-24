@@ -414,7 +414,7 @@ export function OfficerInsightsClient({
 
               <div className="flex flex-wrap gap-2 pt-2">
                 {(selected.status === 'FAILED' ||
-                  selected.status === 'CANCELLED') && (
+                  selected.status === 'REVISION_REQUIRED') && (
                   <button
                     type="button"
                     disabled={busy}
@@ -425,9 +425,16 @@ export function OfficerInsightsClient({
                     {busy ? 'Memproses...' : 'Jalankan ulang'}
                   </button>
                 )}
-                {['QUEUED', 'RUNNING', 'WAITING_APPROVAL'].includes(
-                  selected.status,
-                ) && (
+                {[
+                  'QUEUED',
+                  'ANALYZING',
+                  'PLANNING',
+                  'WAITING_VERIFICATION',
+                  'WAITING_APPROVAL',
+                  'REVISION_REQUIRED',
+                  'APPROVED',
+                  'WAITING_SUPPLIER',
+                ].includes(selected.status) && (
                   <button
                     type="button"
                     disabled={busy}

@@ -32,12 +32,46 @@ export async function POST(request: Request, { params }: Context) {
         throw new ContractError('Agent run tidak ditemukan.', 404);
       }
     }
+    let revisionNote: string | null = null;
     try {
-      await transitionAgentState({
-        runId: run.id,
-        companyId: actor.companyId,
-        to: 'QUEUED',
-      });
+      const contentType = request.headers.get('content-type') ?? '';
+      if (contentType.startsWith('application/json')) {
+        const raw = z
+          .object({ revisionNote: z.string().trim().min(1).max(1500).optional() })
+          .safeParse(await request.json());
+        if (raw.success && raw.data.revisionNote) {
+          revisionNote = raw.data.revisionNote;
+        }
+      }
+    } catch {
+      // Allow empty body for legacy retry calls
+    }
+
+    if (run.status === 'REVISION_REQUIRED' && !revisionNote) {
+      const state =
+        run.stateData && typeof run.stateData === 'object'
+          ? (run.stateData as Record<string, unknown>)
+          : {};
+      if (typeof state.revisionReason === 'string' && state.revisionReason.trim()) {
+        revisionNote = state.revisionReason.trim();
+      }
+    }
+
+    if (run.status !== 'FAILED' && run.status !== 'REVISION_REQUIRED') {
+      throw new ContractError(
+        'Hanya analisis berstatus FAILED atau REVISION_REQUIRED yang dapat dijalankan ulang.',
+        409,
+      );
+    }
+
+    try {
+      if (run.status === 'FAILED') {
+        await transitionAgentState({
+          runId: run.id,
+          companyId: actor.companyId,
+          to: 'QUEUED',
+        });
+      }
       return await runProcurementAgent({
         companyId: actor.companyId,
         contractId: run.contractId,
@@ -45,6 +79,7 @@ export async function POST(request: Request, { params }: Context) {
         triggeredBy: actor.userId,
         triggerType: run.triggerType,
         triggerKey: run.triggerKey,
+        revisionNote,
         modelName: run.modelName,
       });
     } catch (error) {

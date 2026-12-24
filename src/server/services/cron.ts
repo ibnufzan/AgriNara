@@ -184,14 +184,28 @@ export async function runReconcileWorkflows() {
   }
 
   const retryCandidates = await db()
-    .select({ id: agentRuns.id, companyId: agentRuns.companyId })
+    .select({
+      id: agentRuns.id,
+      companyId: agentRuns.companyId,
+      contractId: agentRuns.contractId,
+      reportId: agentRuns.reportId,
+      triggeredBy: agentRuns.triggeredBy,
+      triggerType: agentRuns.triggerType,
+      triggerKey: agentRuns.triggerKey,
+      modelName: agentRuns.modelName,
+    })
     .from(agentRuns)
     .where(
       and(eq(agentRuns.status, 'FAILED'), sql`${agentRuns.retryCount} < 3`),
     )
-    .limit(25);
+    .limit(5);
+
+  const geminiReady = Boolean(
+    process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim(),
+  );
 
   let requeued = 0;
+  let reexecuted = 0;
   for (const run of retryCandidates) {
     try {
       await transitionAgentState({
@@ -200,8 +214,23 @@ export async function runReconcileWorkflows() {
         to: 'QUEUED',
       });
       requeued += 1;
-    } catch {
-      // Ignore concurrent state transition
+      if (geminiReady) {
+        await runProcurementAgent({
+          companyId: run.companyId,
+          contractId: run.contractId,
+          reportId: run.reportId,
+          triggeredBy: run.triggeredBy,
+          triggerType: run.triggerType,
+          triggerKey: run.triggerKey,
+          modelName: run.modelName,
+        });
+        reexecuted += 1;
+      }
+    } catch (error) {
+      console.error(
+        'Cron workflow retry failed',
+        error instanceof Error ? error.message : 'unknown',
+      );
     }
   }
 
@@ -209,6 +238,7 @@ export async function runReconcileWorkflows() {
     schemaReady: true,
     markedFailed,
     requeued,
+    reexecuted,
     executedAt: new Date().toISOString(),
   };
 }

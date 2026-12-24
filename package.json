@@ -15,7 +15,8 @@
     "db:migrate": "drizzle-kit migrate",
     "test:smoke": "node --test tests/http-smoke.mjs",
     "test:supabase": "node --conditions=react-server --import tsx tests/supabase-smoke.ts",
-    "test:activation": "node --conditions=react-server --import tsx tests/activation-smoke.ts"
+    "test:activation": "node --conditions=react-server --import tsx tests/activation-smoke.ts",
+    "test:agent": "node --conditions=react-server --import tsx tests/agent-smoke.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.146",

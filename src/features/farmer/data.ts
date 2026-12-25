@@ -16,7 +16,7 @@ import { farmers } from '@/db/schema/identity';
 import { reportAttachments } from '@/db/schema/report-attachments';
 import { requireFarmer } from '@/server/auth/route-access';
 import { records, type Scope } from '@/server/repositories/contracts';
-import { reports } from '@/server/services/monitoring';
+import { reportDetailsBatch, reports } from '@/server/services/monitoring';
 import {
   listNotifications,
   unreadNotifications,
@@ -66,6 +66,17 @@ export function farmerContractsList(scope: Scope) {
 
 export function farmerReportsList(scope: Scope) {
   return cachedFarmerReports(scope.userId);
+}
+
+export function farmerReportDetails(
+  scope: Scope,
+  reportList: Parameters<typeof reportDetailsBatch>[1],
+) {
+  if (!reportList.length) return Promise.resolve([]);
+  const key = `farmer:report-details:${scope.userId}:${reportList
+    .map((r) => `${r.id}:${r.status}`)
+    .join(',')}`;
+  return cachedRead(key, () => reportDetailsBatch(scope, reportList));
 }
 
 export function farmerTradesList(scope: Scope) {

@@ -77,8 +77,28 @@ export async function farmerVouchersData(scope: Scope) {
   return { trades, nowMs: Date.now() };
 }
 
+export function farmerNotificationsList(scope: Scope) {
+  return cachedFarmerNotifications(scope.userId);
+}
+
 export function farmerUnreadCount(scope: Scope) {
   return cachedFarmerUnread(scope.userId);
+}
+
+export function farmerFarmCoords(userId: string, farmIds: string[]) {
+  const sortedIds = Array.from(new Set(farmIds)).sort();
+  if (!sortedIds.length) return Promise.resolve([]);
+  const key = sortedIds.join(',');
+  return cachedRead(`farmer:farm-coords:${userId}:${key}`, () =>
+    db()
+      .select({
+        id: farms.id,
+        latitude: farms.latitude,
+        longitude: farms.longitude,
+      })
+      .from(farms)
+      .where(inArray(farms.id, sortedIds)),
+  );
 }
 
 export const farmerContext = cache(async () => {

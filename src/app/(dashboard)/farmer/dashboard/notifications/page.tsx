@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { FarmerNotificationReadButton } from '@/features/farmer/actions';
-import { farmerContext } from '@/features/farmer/data';
 import {
-  listNotifications,
-  unreadNotifications,
-} from '@/server/services/notifications';
+  farmerContext,
+  farmerNotificationsList,
+  farmerUnreadCount,
+} from '@/features/farmer/data';
 
 const timestamp = new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'medium',
@@ -15,8 +15,8 @@ const timestamp = new Intl.DateTimeFormat('id-ID', {
 export default async function FarmerNotificationsPage() {
   const { scope } = await farmerContext();
   const [items, unread] = await Promise.all([
-    listNotifications(scope.userId),
-    unreadNotifications(scope.userId),
+    farmerNotificationsList(scope),
+    farmerUnreadCount(scope),
   ]);
 
   return (

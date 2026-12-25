@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -71,13 +72,6 @@ export default async function FarmerHomePage({
     contracts[0] ??
     null;
 
-  const weather = selectedContract
-    ? await farmerWeatherForecast(
-        selectedContract.companyId,
-        selectedContract.farmId,
-      )
-    : null;
-
   const root = '/farmer/dashboard';
   const progress = selectedContract
     ? contractProgress.get(selectedContract.id)
@@ -144,18 +138,6 @@ export default async function FarmerHomePage({
       tone: 'bg-[#fff1d4] text-[#8a5300]',
       iconTone: 'bg-[#def8e2] text-[#0a9b26]',
       href: root + '/vouchers',
-    });
-  }
-
-  if (weather && weather.rainChanceLabel !== 'Rendah') {
-    recommendations.push({
-      key: 'weather-rain',
-      title: `Waspada potensi hujan ${weather.rainChanceLabel.toLowerCase()}`,
-      detail: `Peluang hujan ${weather.rainProbability}% dengan kelembapan ${weather.humidity}%. Atur jadwal penyemprotan.`,
-      badge: 'Perhatian',
-      tone: 'bg-[#dfedfc] text-[#0061a8]',
-      iconTone: 'bg-[#dfedfc] text-[#007bcf]',
-      href: root + '/schedule',
     });
   }
 
@@ -672,92 +654,184 @@ export default async function FarmerHomePage({
           </Link>
         </section>
 
-        <section className="panel flex flex-col justify-between">
-          <div>
-            <div className="flex items-start gap-2.5">
-              <Cloud
-                size={20}
-                aria-hidden="true"
-                className="mt-0.5 shrink-0 text-[#08a630]"
+        {selectedContract ? (
+          <Suspense
+            fallback={
+              <FarmerWeatherSkeleton
+                statusLabel={statusNames[selectedContract.status]}
               />
-              <div>
-                <h2>Kondisi Cuaca Lahan</h2>
-                <small className="mt-0.5">
-                  {weather
-                    ? `Prakiraan Open-Meteo · ${weather.farmName}`
-                    : 'Prakiraan cuaca di lokasi lahan Anda.'}
-                </small>
+            }
+          >
+            <FarmerWeatherCard
+              companyId={selectedContract.companyId}
+              farmId={selectedContract.farmId}
+              statusLabel={statusNames[selectedContract.status]}
+            />
+          </Suspense>
+        ) : (
+          <section className="panel flex flex-col justify-between">
+            <div>
+              <div className="flex items-start gap-2.5">
+                <Cloud
+                  size={20}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-[#08a630]"
+                />
+                <div>
+                  <h2>Kondisi Cuaca Lahan</h2>
+                  <small className="mt-0.5">
+                    Prakiraan cuaca di lokasi lahan Anda.
+                  </small>
+                </div>
               </div>
-            </div>
-
-            {weather ? (
-              <>
-                <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-[#dce5f0] bg-[#eaf5fc] p-3.5">
-                  <div className="flex items-center gap-2.5">
-                    <WeatherIcon code={weather.conditionCode} size={30} />
-                    <div>
-                      <small>{weather.conditionLabel}</small>
-                      <strong className="block text-2xl text-[#101719] tabular-nums">
-                        {weather.temperature}°C
-                      </strong>
-                    </div>
-                  </div>
-                  <dl className="space-y-1 text-xs">
-                    <div className="flex items-center justify-between gap-1">
-                      <dt className="flex items-center gap-1 !mb-0">
-                        <Droplets size={12} aria-hidden="true" />
-                        Kelembapan
-                      </dt>
-                      <dd className="tabular-nums">{weather.humidity}%</dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <dt className="flex items-center gap-1 !mb-0">
-                        <Wind size={12} aria-hidden="true" />
-                        Angin
-                      </dt>
-                      <dd className="tabular-nums">{weather.windSpeed} km/j</dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <dt className="flex items-center gap-1 !mb-0">
-                        <CloudRain size={12} aria-hidden="true" />
-                        Hujan
-                      </dt>
-                      <dd>{weather.rainChanceLabel}</dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <div className="mt-3 grid grid-cols-5 gap-1.5 text-center">
-                  {weather.days.map((day) => (
-                    <div
-                      key={day.date}
-                      className="flex flex-col items-center gap-1 rounded-xl border border-[#dce5f0] bg-white px-1 py-2"
-                    >
-                      <span className="truncate text-[11px] font-medium text-[#3b4a58]">
-                        {day.label}
-                      </span>
-                      <WeatherIcon code={day.code} size={16} />
-                      <strong className="text-xs text-[#101719] tabular-nums">
-                        {day.maxTemp}°C
-                      </strong>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
               <p className="hint">
                 Prakiraan cuaca otomatis tampil ketika koordinat lahan aktif
                 tersedia dan layanan Open-Meteo dapat dijangkau.
               </p>
-            )}
-          </div>
-          {selectedContract && (
-            <small className="mt-3 border-t border-[#dce5f0] pt-2 text-xs">
-              Status kontrak: {statusNames[selectedContract.status]}
-            </small>
-          )}
-        </section>
+            </div>
+          </section>
+        )}
       </div>
     </>
+  );
+}
+
+function FarmerWeatherSkeleton({ statusLabel }: { statusLabel: string }) {
+  return (
+    <section
+      className="panel flex flex-col justify-between"
+      aria-busy="true"
+      aria-label="Memuat prakiraan cuaca"
+    >
+      <div>
+        <div className="flex items-start gap-2.5">
+          <Cloud
+            size={20}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-[#08a630]"
+          />
+          <div>
+            <h2>Kondisi Cuaca Lahan</h2>
+            <small className="mt-0.5">Memuat prakiraan cuaca...</small>
+          </div>
+        </div>
+        <div className="mt-4 h-24 animate-pulse rounded-xl border border-[#dce5f0] bg-[#eaf5fc]" />
+        <div className="mt-3 grid grid-cols-5 gap-1.5">
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <div
+              key={idx}
+              className="h-16 animate-pulse rounded-xl border border-[#dce5f0] bg-[#f4f8fb]"
+            />
+          ))}
+        </div>
+      </div>
+      <small className="mt-3 border-t border-[#dce5f0] pt-2 text-xs">
+        Status kontrak: {statusLabel}
+      </small>
+    </section>
+  );
+}
+
+async function FarmerWeatherCard({
+  companyId,
+  farmId,
+  statusLabel,
+}: {
+  companyId: string;
+  farmId: string;
+  statusLabel: string;
+}) {
+  const weather = await farmerWeatherForecast(companyId, farmId);
+  return (
+    <section className="panel flex flex-col justify-between">
+      <div>
+        <div className="flex items-start gap-2.5">
+          <Cloud
+            size={20}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-[#08a630]"
+          />
+          <div>
+            <h2>Kondisi Cuaca Lahan</h2>
+            <small className="mt-0.5">
+              {weather
+                ? `Prakiraan Open-Meteo · ${weather.farmName}`
+                : 'Prakiraan cuaca di lokasi lahan Anda.'}
+            </small>
+          </div>
+        </div>
+
+        {weather ? (
+          <>
+            <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-[#dce5f0] bg-[#eaf5fc] p-3.5">
+              <div className="flex items-center gap-2.5">
+                <WeatherIcon code={weather.conditionCode} size={30} />
+                <div>
+                  <small>{weather.conditionLabel}</small>
+                  <strong className="block text-2xl text-[#101719] tabular-nums">
+                    {weather.temperature}°C
+                  </strong>
+                </div>
+              </div>
+              <dl className="space-y-1 text-xs">
+                <div className="flex items-center justify-between gap-1">
+                  <dt className="flex items-center gap-1 !mb-0">
+                    <Droplets size={12} aria-hidden="true" />
+                    Kelembapan
+                  </dt>
+                  <dd className="tabular-nums">{weather.humidity}%</dd>
+                </div>
+                <div className="flex items-center justify-between gap-1">
+                  <dt className="flex items-center gap-1 !mb-0">
+                    <Wind size={12} aria-hidden="true" />
+                    Angin
+                  </dt>
+                  <dd className="tabular-nums">{weather.windSpeed} km/j</dd>
+                </div>
+                <div className="flex items-center justify-between gap-1">
+                  <dt className="flex items-center gap-1 !mb-0">
+                    <CloudRain size={12} aria-hidden="true" />
+                    Hujan
+                  </dt>
+                  <dd>{weather.rainChanceLabel}</dd>
+                </div>
+              </dl>
+            </div>
+
+            {weather.rainChanceLabel !== 'Rendah' && (
+              <p className="mt-2.5 rounded-xl border border-[#cfe3f7] bg-[#dfedfc] px-3 py-2 text-xs text-[#0061a8]">
+                Waspada potensi hujan {weather.rainChanceLabel.toLowerCase()} (
+                {weather.rainProbability}%). Atur jadwal penyemprotan.
+              </p>
+            )}
+
+            <div className="mt-3 grid grid-cols-5 gap-1.5 text-center">
+              {weather.days.map((day) => (
+                <div
+                  key={day.date}
+                  className="flex flex-col items-center gap-1 rounded-xl border border-[#dce5f0] bg-white px-1 py-2"
+                >
+                  <span className="truncate text-[11px] font-medium text-[#3b4a58]">
+                    {day.label}
+                  </span>
+                  <WeatherIcon code={day.code} size={16} />
+                  <strong className="text-xs text-[#101719] tabular-nums">
+                    {day.maxTemp}°C
+                  </strong>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="hint">
+            Prakiraan cuaca otomatis tampil ketika koordinat lahan aktif
+            tersedia dan layanan Open-Meteo dapat dijangkau.
+          </p>
+        )}
+      </div>
+      <small className="mt-3 border-t border-[#dce5f0] pt-2 text-xs">
+        Status kontrak: {statusLabel}
+      </small>
+    </section>
   );
 }

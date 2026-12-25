@@ -89,7 +89,7 @@ export function CompanyNavigation({
   return (
     <aside className="company-sidebar">
       <div className="company-brand-row">
-        <Link href={root} prefetch className="company-brand" aria-label="Beranda AgriNara">
+        <Link href={root} className="company-brand" aria-label="Beranda AgriNara">
           <Sprout
             aria-hidden="true"
             strokeWidth={2.4}
@@ -139,7 +139,6 @@ export function CompanyNavigation({
                 <Link
                   key={target}
                   href={href}
-                  prefetch
                   aria-current={active ? 'page' : undefined}
                   onMouseEnter={() => warm(href)}
                   onFocus={() => warm(href)}
@@ -169,7 +168,6 @@ export function CompanyNavigation({
           >
             <Link
               href={root + '/partners?view=settings'}
-              prefetch
               role="menuitem"
               onMouseEnter={() => warm(root + '/partners?view=settings')}
               onFocus={() => warm(root + '/partners?view=settings')}

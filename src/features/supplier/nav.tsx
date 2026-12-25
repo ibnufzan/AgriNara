@@ -142,7 +142,6 @@ export function SupplierNav({
             <Link
               key={href}
               href={href}
-              prefetch
               onMouseEnter={() => warm(href)}
               onFocus={() => warm(href)}
               onTouchStart={() => warm(href)}
@@ -171,7 +170,6 @@ export function SupplierNav({
 
       <Link
         href={root + '/profile'}
-        prefetch
         className="supplier-sidebar-org"
         onMouseEnter={() => warm(root + '/profile')}
         onFocus={() => warm(root + '/profile')}

@@ -126,7 +126,6 @@ export function FarmerNav({
             <Link
               key={href}
               href={href}
-              prefetch
               aria-current={active ? 'page' : undefined}
               onMouseEnter={() => warm(href)}
               onFocus={() => warm(href)}
@@ -156,7 +155,6 @@ export function FarmerNav({
       <Link
         className="farmer-sidebar-org"
         href={root + '/profile'}
-        prefetch
         aria-label={'Buka profil ' + farmerName}
         onMouseEnter={() => warm(root + '/profile')}
         onFocus={() => warm(root + '/profile')}

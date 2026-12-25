@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { ProcurementForm } from '@/features/operations/procurement-form';
 import { ReportsPanel } from '@/features/operations/report-panel';
 import { TradePanel } from '@/features/operations/trade-panel';
@@ -225,11 +226,35 @@ export async function ContractDetail({
           )}
         </section>
       ))}
-      <ReportsPanel scope={scope} contractId={id} active={active} />
+      <Suspense
+        fallback={
+          <section className="panel">
+            <p className="hint">Memuat laporan kebun...</p>
+          </section>
+        }
+      >
+        <ReportsPanel scope={scope} contractId={id} active={active} />
+      </Suspense>
       {scope.role === 'officer' && active && (
-        <ProcurementForm scope={scope} contractId={id} />
+        <Suspense
+          fallback={
+            <section className="panel">
+              <p className="hint">Memuat form pengadaan...</p>
+            </section>
+          }
+        >
+          <ProcurementForm scope={scope} contractId={id} />
+        </Suspense>
       )}
-      <TradePanel scope={scope} contractId={id} />
+      <Suspense
+        fallback={
+          <section className="panel">
+            <p className="hint">Memuat data pengadaan...</p>
+          </section>
+        }
+      >
+        <TradePanel scope={scope} contractId={id} />
+      </Suspense>
       <section className="panel">
         <h2>Riwayat kontrak</h2>
         {events.map((e, index) => (

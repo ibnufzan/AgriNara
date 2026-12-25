@@ -8,7 +8,7 @@ function connect(url: string) {
     postgres(url, {
       prepare: false,
       max: 10,
-      idle_timeout: 20,
+      idle_timeout: 180,
       connect_timeout: 10,
     }),
   );

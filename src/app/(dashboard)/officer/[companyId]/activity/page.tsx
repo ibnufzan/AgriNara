@@ -1,9 +1,14 @@
-import Link from 'next/link';
-import { History } from 'lucide-react';
+import { Suspense } from 'react';
+import {
+  OfficerActivityClient,
+  type OfficerActivityFilter,
+  type SerializedOfficerActivityItem,
+} from '@/features/officer/activity-client';
 import {
   officerActivityData,
   officerContext,
 } from '@/features/officer/data';
+import type { Scope } from '@/server/repositories/contracts';
 
 const timeFmt = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',
@@ -14,6 +19,29 @@ const timeFmt = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 });
 
+async function OfficerActivityLoader({
+  scope,
+  initialFilter,
+}: {
+  scope: Scope;
+  initialFilter: OfficerActivityFilter;
+}) {
+  const items = await officerActivityData(scope);
+  const serialized: SerializedOfficerActivityItem[] = items.map((item) => ({
+    id: item.id,
+    type: item.type,
+    title: item.title,
+    contractNumber: item.contractNumber,
+    actor: item.actor,
+    notes: item.notes,
+    createdAtText: `${timeFmt.format(item.createdAt)} WIB`,
+  }));
+
+  return (
+    <OfficerActivityClient items={serialized} initialFilter={initialFilter} />
+  );
+}
+
 export default async function OfficerActivityPage({
   params,
   searchParams,
@@ -22,16 +50,14 @@ export default async function OfficerActivityPage({
   searchParams: Promise<{ type?: string }>;
 }) {
   const { companyId } = await params;
-  const { scope } = await officerContext(companyId);
-  const items = await officerActivityData(scope);
+  const [{ scope }, sp] = await Promise.all([
+    officerContext(companyId),
+    searchParams,
+  ]);
 
-  const rawType = ((await searchParams).type ?? 'ALL').toUpperCase();
-  const filter =
+  const rawType = (sp.type ?? 'ALL').toUpperCase();
+  const initialFilter: OfficerActivityFilter =
     rawType === 'VERIFICATION' || rawType === 'APPROVAL' ? rawType : 'ALL';
-  const filtered =
-    filter === 'ALL' ? items : items.filter((item) => item.type === filter);
-
-  const root = `/officer/${companyId}/activity`;
 
   return (
     <>
@@ -44,81 +70,17 @@ export default async function OfficerActivityPage({
         </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {(
-          [
-            ['ALL', 'Semua Aktivitas', items.length],
-            [
-              'VERIFICATION',
-              'Verifikasi Laporan',
-              items.filter((i) => i.type === 'VERIFICATION').length,
-            ],
-            [
-              'APPROVAL',
-              'Persetujuan Pengadaan',
-              items.filter((i) => i.type === 'APPROVAL').length,
-            ],
-          ] as const
-        ).map(([key, label, count]) => {
-          const isCurrent = filter === key;
-          const href = key === 'ALL' ? root : `${root}?type=${key}`;
-          return (
-            <Link
-              key={key}
-              href={href}
-              aria-current={isCurrent ? 'page' : undefined}
-              className={
-                'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:no-underline ' +
-                (isCurrent
-                  ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
-                  : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
-              }
-            >
-              <span>{label}</span>
-              <span className="tabular-nums">({count})</span>
-            </Link>
-          );
-        })}
-      </div>
-
-      <section className="panel">
-        {!filtered.length ? (
-          <div className="empty">
-            <History size={28} aria-hidden="true" className="text-[#08a630]" />
-            <p className="font-medium text-[#101719]">
-              Belum ada riwayat aktivitas tercatat.
+      <Suspense
+        fallback={
+          <section className="panel">
+            <p className="text-sm text-[#3b4a58]">
+              Memuat riwayat aktivitas...
             </p>
-            <small className="text-[#3b4a58]">
-              Seluruh keputusan verifikasi laporan dan persetujuan pengadaan
-              akan tampil berurutan di sini.
-            </small>
-          </div>
-        ) : (
-          <ol className="relative ml-3 space-y-3 border-l-2 border-[#d6ecdc] pl-6">
-            {filtered.map((item) => (
-              <li
-                key={item.id}
-                className="relative rounded-xl border border-[#dce5f0] bg-[#f8fbfd] px-4 py-3"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-[33px] top-4 h-3 w-3 rounded-full border-2 border-[#28a141] bg-white"
-                />
-                <small className="block font-semibold text-[#08752a]">
-                  {timeFmt.format(item.createdAt)} WIB
-                </small>
-                <strong className="mt-0.5 block text-sm text-[#101719]">
-                  {item.title}
-                </strong>
-                <small className="mt-0.5 block text-xs text-[#3b4a58]">
-                  {item.contractNumber} · Oleh {item.actor}
-                  {item.notes ? ` · ${item.notes}` : ''}
-                </small>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+          </section>
+        }
+      >
+        <OfficerActivityLoader scope={scope} initialFilter={initialFilter} />
+      </Suspense>
     </>
   );
 }

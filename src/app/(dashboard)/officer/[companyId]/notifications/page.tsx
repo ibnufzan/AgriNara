@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { officerContext } from '@/features/officer/data';
-import { NotificationReadButton } from '@/features/officer/decision-forms';
 import {
-  listNotifications,
-  unreadNotifications,
-} from '@/server/services/notifications';
+  officerContext,
+  officerNotificationsList,
+  officerUnreadCount,
+} from '@/features/officer/data';
+import { NotificationReadButton } from '@/features/officer/decision-forms';
 
 const timestamp = new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'medium',
@@ -20,8 +20,8 @@ export default async function OfficerNotificationsPage({
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
   const [items, unread] = await Promise.all([
-    listNotifications(scope.userId, scope.companyId),
-    unreadNotifications(scope.userId, scope.companyId),
+    officerNotificationsList(scope),
+    officerUnreadCount(scope),
   ]);
 
   return (

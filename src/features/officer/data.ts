@@ -4,7 +4,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { cache } from 'react';
 import { db } from '@/db';
 import { agentRuns, agentToolCalls } from '@/db/schema/agents';
-import { accounts, contracts } from '@/db/schema/contracts';
+import { accounts, contracts, farms } from '@/db/schema/contracts';
 import { companyMembers, users } from '@/db/schema/identity';
 import {
   approvals,
@@ -14,7 +14,7 @@ import {
 } from '@/db/schema/operations';
 import { requireCompany } from '@/server/auth/route-access';
 import { records, type Scope } from '@/server/repositories/contracts';
-import { reports } from '@/server/services/monitoring';
+import { reportDetailsBatch, reports } from '@/server/services/monitoring';
 import {
   listNotifications,
   unreadNotifications,
@@ -66,6 +66,41 @@ export function officerTradesList(scope: Scope) {
   return cachedOfficerTrades(scope.companyId ?? '', scope.userId);
 }
 
+export function officerNotificationsList(scope: Scope) {
+  return cachedOfficerNotifications(scope.userId, scope.companyId ?? '');
+}
+
+export function officerUnreadCount(scope: Scope) {
+  return cachedOfficerUnread(scope.userId, scope.companyId ?? '');
+}
+
+export function officerFarmCoords(companyId: string, farmIds: string[]) {
+  const sortedIds = Array.from(new Set(farmIds)).sort();
+  if (!sortedIds.length) return Promise.resolve([]);
+  const key = sortedIds.join(',');
+  return cachedRead(`officer:farm-coords:${companyId}:${key}`, () =>
+    db()
+      .select({
+        id: farms.id,
+        latitude: farms.latitude,
+        longitude: farms.longitude,
+      })
+      .from(farms)
+      .where(and(eq(farms.companyId, companyId), inArray(farms.id, sortedIds))),
+  );
+}
+
+export function officerReportDetails(
+  scope: Scope,
+  reportList: Parameters<typeof reportDetailsBatch>[1],
+) {
+  if (!reportList.length) return Promise.resolve([]);
+  const key = `officer:report-details:${scope.companyId ?? ''}:${scope.userId}:${reportList
+    .map((r) => `${r.id}:${r.status}`)
+    .join(',')}`;
+  return cachedRead(key, () => reportDetailsBatch(scope, reportList));
+}
+
 export const officerContext = cache(async (companyId: string) => {
   const membership = await requireCompany(companyId, 'FIELD_OFFICER');
   const scope: Scope = {
@@ -106,7 +141,7 @@ export function officerCounts(scope: Scope) {
 export function computeContractProgress(
   startDate: string,
   harvestDate: string,
-  referenceMs: number,
+  referenceMs = Date.now(),
 ) {
   const startMs = new Date(startDate + 'T00:00:00+07:00').getTime();
   const harvestMs = new Date(harvestDate + 'T00:00:00+07:00').getTime();

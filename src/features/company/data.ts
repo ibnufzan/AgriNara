@@ -17,8 +17,12 @@ import {
 } from '@/db/schema/operations';
 import { listAgentRuns } from '@/server/agent/state-manager';
 import { overview, type Scope } from '@/server/repositories/contracts';
-import { listNotifications } from '@/server/services/notifications';
+import {
+  listNotifications,
+  unreadNotifications,
+} from '@/server/services/notifications';
 import { tradeRows } from '@/server/services/procurement';
+import { weatherByCoordinates } from '@/server/services/weather';
 import { cachedRead } from '@/server/read-cache';
 
 let agentRunsTableReady = false;
@@ -36,9 +40,43 @@ export async function companyAgentRuns(companyId: string, limit: number) {
   });
 }
 
+export async function companyUnreadCount(companyId: string, userId: string) {
+  return cachedRead(`company:unread:${companyId}:${userId}`, () =>
+    unreadNotifications(userId, companyId),
+  );
+}
+
+export async function companyNotificationsList(
+  companyId: string,
+  userId: string,
+) {
+  return cachedRead(`company:notifications:${companyId}:${userId}`, () =>
+    listNotifications(userId, companyId),
+  );
+}
+
+export async function companyTradesList(companyId: string, userId: string) {
+  return cachedRead(`company:trades:${companyId}`, () =>
+    tradeRows({ role: 'admin', companyId, userId }),
+  );
+}
+
+export async function companyWeatherForecast(
+  companyId: string,
+  farmId: string,
+  farmName: string,
+  latitude: string,
+  longitude: string,
+) {
+  return cachedRead(
+    `company:weather:${companyId}:${farmId}`,
+    () => weatherByCoordinates(farmName, latitude, longitude),
+    600_000,
+  );
+}
+
 export async function companyDashboard(companyId: string, userId: string) {
   return cachedRead(`company:dashboard:${companyId}:${userId}`, async () => {
-  const scope: Scope = { role: 'admin', companyId, userId };
   const [summary, stages, capital, parcels, runs, trade, inbox] =
     await Promise.all([
       overview(companyId),
@@ -98,8 +136,8 @@ export async function companyDashboard(companyId: string, userId: string) {
         order by name, id limit 50
       `),
       companyAgentRuns(companyId, 3),
-      tradeRows(scope),
-      listNotifications(userId, companyId),
+      companyTradesList(companyId, userId),
+      companyNotificationsList(companyId, userId),
     ]);
   return { ...summary, stages, capital, parcels, runs, trade, inbox };
   });

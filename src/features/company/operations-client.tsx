@@ -1,22 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
-  AlertTriangle,
   ChevronRight,
-  CloudRain,
-  Droplets,
   ExternalLink,
   FlaskConical,
   Leaf,
   Package,
   Sprout,
-  Thermometer,
 } from 'lucide-react';
-import { PartnershipMap } from '@/components/maps/partnership-map';
+import { CompanyLazyMap } from '@/features/company/map-lazy';
 import { OperationForm } from '@/features/operations/form';
-import type { FieldWeatherReport } from '@/server/services/weather';
 
 export type MonitoringFarmItem = {
   farmId: string;
@@ -34,8 +29,6 @@ export type MonitoringFarmItem = {
   reportStatus: string | null;
   reportDate: string | null;
 };
-
-export type WeatherSnapshot = FieldWeatherReport | null;
 
 export type ProcurementViewItem = {
   id: string;
@@ -84,12 +77,12 @@ export function MonitoringView({
   companyId,
   farms,
   selectedFarmId,
-  weather,
+  weatherSlot,
 }: {
   companyId: string;
   farms: MonitoringFarmItem[];
   selectedFarmId: string | null;
-  weather: WeatherSnapshot;
+  weatherSlot: ReactNode;
 }) {
   const [mode, setMode] = useState<'list' | 'map'>('list');
   const [stageFilter, setStageFilter] = useState('ALL');
@@ -263,7 +256,7 @@ export function MonitoringView({
 
           {/* Right: Live Leaflet + OpenStreetMap Map & Multi-Day Weather Card */}
           <div className="space-y-3">
-            <PartnershipMap
+            <CompanyLazyMap
               farms={mapMarkers}
               selectedId={activeFarm?.farmId ?? null}
               onSelect={(id) => setActiveFarmId(id)}
@@ -317,91 +310,7 @@ export function MonitoringView({
               </div>
             )}
 
-            {/* Real Open-Meteo Current + 5-Day Forecast */}
-            {weather && (
-              <div className="rounded-2xl border border-[#cce9d4] bg-[#f3fbf5] p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <strong className="text-xs font-bold text-[#08752a]">
-                    Prakiraan Cuaca · {weather.farm}
-                  </strong>
-                  <a
-                    href="https://open-meteo.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[11px] font-semibold text-[#3b4a58] hover:text-[#08752a]"
-                  >
-                    Open-Meteo
-                  </a>
-                </div>
-
-                {weather.alertSummary && (
-                  <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-[#f5dfa6] bg-[#fff8e6] px-3 py-2 text-xs font-semibold text-[#8a5300]">
-                    <AlertTriangle
-                      size={15}
-                      aria-hidden="true"
-                      className="mt-0.5 shrink-0"
-                    />
-                    <span>{weather.alertSummary}</span>
-                  </div>
-                )}
-
-                <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-xl border border-[#dceee1] bg-white px-2.5 py-2">
-                    <span className="inline-flex items-center gap-1 text-[#3b4a58]">
-                      <Thermometer size={13} aria-hidden="true" /> Suhu
-                    </span>
-                    <strong className="mt-0.5 block text-sm text-[#101719] tabular-nums">
-                      {weather.temperature_2m} °C
-                    </strong>
-                  </div>
-                  <div className="rounded-xl border border-[#dceee1] bg-white px-2.5 py-2">
-                    <span className="inline-flex items-center gap-1 text-[#3b4a58]">
-                      <Droplets size={13} aria-hidden="true" /> Kelembapan
-                    </span>
-                    <strong className="mt-0.5 block text-sm text-[#101719] tabular-nums">
-                      {weather.relative_humidity_2m}%
-                    </strong>
-                  </div>
-                  <div className="rounded-xl border border-[#dceee1] bg-white px-2.5 py-2">
-                    <span className="inline-flex items-center gap-1 text-[#3b4a58]">
-                      <CloudRain size={13} aria-hidden="true" /> Hujan
-                    </span>
-                    <strong className="mt-0.5 block text-sm text-[#101719] tabular-nums">
-                      {weather.precipitation} mm
-                    </strong>
-                  </div>
-                </div>
-
-                {weather.daily.length > 0 && (
-                  <div className="mt-3 grid grid-cols-5 gap-1.5 text-center text-[11px]">
-                    {weather.daily.slice(0, 5).map((day) => {
-                      const dayLabel = new Intl.DateTimeFormat('id-ID', {
-                        weekday: 'short',
-                        day: 'numeric',
-                        timeZone: 'Asia/Jakarta',
-                      }).format(new Date(day.date + 'T00:00:00+07:00'));
-                      return (
-                        <div
-                          key={day.date}
-                          className="rounded-xl border border-[#dceee1] bg-white px-1.5 py-2"
-                        >
-                          <span className="block font-semibold text-[#3b4a58]">
-                            {dayLabel}
-                          </span>
-                          <strong className="mt-0.5 block text-xs text-[#101719] tabular-nums">
-                            {Math.round(day.tempMax)}° /{' '}
-                            {Math.round(day.tempMin)}°
-                          </strong>
-                          <span className="mt-0.5 block text-[10px] text-[#08752a] tabular-nums">
-                            {day.precipitationSum.toFixed(1)} mm
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
+            {weatherSlot}
           </div>
         </div>
       )}

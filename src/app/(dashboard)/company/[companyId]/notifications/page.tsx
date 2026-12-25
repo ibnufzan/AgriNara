@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { requireCompany } from '@/server/auth/route-access';
 import {
-  listNotifications,
-  unreadNotifications,
-} from '@/server/services/notifications';
+  companyNotificationsList,
+  companyUnreadCount,
+} from '@/features/company/data';
+import { requireCompany } from '@/server/auth/route-access';
 import { OperationForm } from '@/features/operations/form';
 
 const timestamp = new Intl.DateTimeFormat('id-ID', {
@@ -20,8 +20,8 @@ export default async function Page({
   const { companyId } = await params;
   const { userId } = await requireCompany(companyId, 'COMPANY_ADMIN');
   const [items, unread] = await Promise.all([
-    listNotifications(userId, companyId),
-    unreadNotifications(userId, companyId),
+    companyNotificationsList(companyId, userId),
+    companyUnreadCount(companyId, userId),
   ]);
   const query = '?companyId=' + companyId;
 

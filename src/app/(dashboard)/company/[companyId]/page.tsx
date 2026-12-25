@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { PartnershipMap } from '@/components/maps/partnership-map';
+import { CompanyLazyMap } from '@/features/company/map-lazy';
 import { companyDashboard } from '@/features/company/data';
 import {
   actionNames,
@@ -452,7 +452,7 @@ export default async function Dashboard({
           }
         >
           {mapMarkers.length ? (
-            <PartnershipMap
+            <CompanyLazyMap
               farms={mapMarkers}
               heightClass="h-[208px]"
               compact

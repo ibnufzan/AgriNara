@@ -2,11 +2,11 @@ import { Check, Clock, X } from 'lucide-react';
 import { money } from '@/features/contracts/model';
 import { VoucherHandoverForm } from '@/features/supplier/actions';
 import { OrderStatusBadge } from '@/features/supplier/badges';
-import { supplierContext, supplierDashboardData } from '@/features/supplier/data';
+import { supplierContext, supplierOrdersData } from '@/features/supplier/data';
 
 export default async function SupplierVouchersPage() {
   const { scope } = await supplierContext();
-  const { orders } = await supplierDashboardData(scope);
+  const { orders } = await supplierOrdersData(scope);
 
   const readyOrders = orders.filter((row) => row.order.status === 'READY');
   const handedOverCount = orders.filter(

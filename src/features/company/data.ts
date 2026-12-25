@@ -1,9 +1,18 @@
 import 'server-only';
 
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { accounts, contracts, farms, ledger } from '@/db/schema/contracts';
 import {
+  accounts,
+  assignments,
+  contracts,
+  farms,
+  ledger,
+} from '@/db/schema/contracts';
+import {
+  companies,
+  companyFarmers,
+  companyMembers,
   companySuppliers,
   farmers,
   suppliers,
@@ -16,7 +25,7 @@ import {
   productStock,
 } from '@/db/schema/operations';
 import { listAgentRuns } from '@/server/agent/state-manager';
-import { overview, type Scope } from '@/server/repositories/contracts';
+import { overview } from '@/server/repositories/contracts';
 import {
   listNotifications,
   unreadNotifications,
@@ -550,5 +559,183 @@ export async function companyFarmReportsCount(companyId: string) {
       .innerJoin(contracts, eq(contracts.id, farmReports.contractId))
       .where(eq(contracts.companyId, companyId));
     return row?.total ?? 0;
+  });
+}
+
+export async function companySettingsProfile(companyId: string) {
+  return cachedRead(`company:settings-profile:${companyId}`, async () => {
+    const [row] = await db()
+      .select()
+      .from(companies)
+      .where(eq(companies.id, companyId));
+    return row ?? null;
+  });
+}
+
+export async function companyFarmerCrops(companyId: string) {
+  return cachedRead(`company:farmer-crops:${companyId}`, async () => {
+    const farmerCrops = await db()
+      .select({
+        farmerId: contracts.farmerId,
+        crop: contracts.crop,
+      })
+      .from(contracts)
+      .where(eq(contracts.companyId, companyId));
+
+    const cropsByFarmer = new Map<string, string[]>();
+    for (const row of farmerCrops) {
+      const existing = cropsByFarmer.get(row.farmerId) ?? [];
+      if (!existing.includes(row.crop)) {
+        existing.push(row.crop);
+        cropsByFarmer.set(row.farmerId, existing);
+      }
+    }
+    return cropsByFarmer;
+  });
+}
+
+export async function companySupplierMetrics(companyId: string) {
+  return cachedRead(`company:supplier-metrics:${companyId}`, async () => {
+    const [supplierStock, supplierRequests] = await Promise.all([
+      db()
+        .select({
+          supplierId: companySuppliers.supplierId,
+          totalProducts: sql<number>`count(${productStock.id})::integer`,
+          lowStock: sql<number>`count(*) filter (where ${productStock.available} <= 5)::integer`,
+        })
+        .from(companySuppliers)
+        .leftJoin(
+          productStock,
+          eq(productStock.supplierId, companySuppliers.supplierId),
+        )
+        .where(eq(companySuppliers.companyId, companyId))
+        .groupBy(companySuppliers.supplierId),
+      db()
+        .select({
+          supplierId: procurement.supplierId,
+          openRequests: sql<number>`count(*)::integer`,
+        })
+        .from(procurement)
+        .innerJoin(contracts, eq(contracts.id, procurement.contractId))
+        .leftJoin(orders, eq(orders.requestId, procurement.id))
+        .where(
+          and(
+            eq(contracts.companyId, companyId),
+            sql`coalesce(${orders.status}::text, ${procurement.status}::text) in (
+              'PENDING_APPROVAL', 'APPROVED', 'CREATED', 'CONFIRMED', 'PREPARING', 'READY'
+            )`,
+          ),
+        )
+        .groupBy(procurement.supplierId),
+    ]);
+
+    const stockBySupplier = new Map(
+      supplierStock.map((row) => [
+        row.supplierId,
+        { totalProducts: row.totalProducts, lowStock: row.lowStock },
+      ]),
+    );
+    const requestsBySupplier = new Map(
+      supplierRequests.map((row) => [row.supplierId, row.openRequests]),
+    );
+
+    const totalLowStock = supplierStock.reduce(
+      (sum, row) => sum + row.lowStock,
+      0,
+    );
+    const totalOpenRequests = supplierRequests.reduce(
+      (sum, row) => sum + row.openRequests,
+      0,
+    );
+
+    return {
+      stockBySupplier,
+      requestsBySupplier,
+      totalLowStock,
+      totalOpenRequests,
+    };
+  });
+}
+
+export async function companyOfficersDirectory(companyId: string) {
+  return cachedRead(`company:officers-dir:${companyId}`, async () => {
+    const [officers, farmerCounts] = await Promise.all([
+      db()
+        .select({
+          id: companyMembers.id,
+          name: users.fullName,
+          email: users.email,
+          status: companyMembers.status,
+          pending: sql<boolean>`exists (
+            select 1 from invitations i where i.company_id=${companyId}
+            and i.target_user_id=${companyMembers.userId}
+            and i.target_role='FIELD_OFFICER' and i.accepted_at is null and i.revoked_at is null
+          )`,
+          approvalLimit: companyMembers.approvalLimit,
+        })
+        .from(companyMembers)
+        .innerJoin(users, eq(users.id, companyMembers.userId))
+        .where(
+          and(
+            eq(companyMembers.companyId, companyId),
+            eq(companyMembers.role, 'FIELD_OFFICER'),
+          ),
+        )
+        .orderBy(users.fullName),
+      db()
+        .select({
+          officerId: assignments.officerId,
+          total: sql<number>`count(*)::integer`,
+        })
+        .from(assignments)
+        .where(
+          and(
+            eq(assignments.companyId, companyId),
+            isNull(assignments.endedAt),
+          ),
+        )
+        .groupBy(assignments.officerId),
+    ]);
+
+    const countByOfficer = new Map(
+      farmerCounts.map((row) => [row.officerId, row.total]),
+    );
+
+    return officers.map((officer) => ({
+      ...officer,
+      farmerCount: countByOfficer.get(officer.id) ?? 0,
+    }));
+  });
+}
+
+export async function companyFarmersDirectory(companyId: string) {
+  return cachedRead(`company:farmers-dir:${companyId}`, async () => {
+    const [growers, officers, parcels] = await Promise.all([
+      db()
+        .select({
+          id: farmers.id,
+          name: users.fullName,
+          address: farmers.address,
+          status: companyFarmers.partnershipStatus,
+          officerId: assignments.officerId,
+        })
+        .from(companyFarmers)
+        .innerJoin(farmers, eq(farmers.id, companyFarmers.farmerId))
+        .innerJoin(users, eq(users.id, farmers.userId))
+        .leftJoin(
+          assignments,
+          and(
+            eq(assignments.companyId, companyId),
+            eq(assignments.farmerId, farmers.id),
+            isNull(assignments.endedAt),
+          ),
+        )
+        .where(eq(companyFarmers.companyId, companyId))
+        .orderBy(users.fullName),
+      companyOfficersDirectory(companyId),
+      db().select().from(farms).where(eq(farms.companyId, companyId)),
+    ]);
+
+    return { growers, officers, parcels };
   });
 }

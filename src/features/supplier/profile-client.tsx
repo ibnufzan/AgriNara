@@ -2,10 +2,9 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Bell, LayoutGrid, ShieldCheck, Store } from 'lucide-react';
 import { ProfileEditForm } from '@/features/operations/profile-form';
-import { PartnershipStatusBadge } from '@/features/supplier/badges';
 
 const PartnershipMap = dynamic(
   () =>
@@ -30,7 +29,7 @@ export function SupplierProfileClient({
   account,
   supplier,
   unreadCount,
-  partnerships,
+  integrationsSlot,
 }: {
   initialSection: SupplierSettingsSection;
   initials: string;
@@ -48,12 +47,7 @@ export function SupplierProfileClient({
     longitude: string | null;
   };
   unreadCount: number;
-  partnerships: Array<{
-    id: string;
-    companyName: string;
-    address: string | null;
-    partnershipStatus: string;
-  }>;
+  integrationsSlot: ReactNode;
 }) {
   const [activeSection, setActiveSection] =
     useState<SupplierSettingsSection>(initialSection);
@@ -257,34 +251,7 @@ export function SupplierProfileClient({
                 Daftar perusahaan mitra yang terhubung dengan katalog kios Anda.
               </small>
             </div>
-            {!partnerships.length ? (
-              <p className="text-sm text-[#3b4a58]">
-                Belum ada perusahaan mitra yang terhubung. Berikan email{' '}
-                <strong className="text-[#101719]">{account.email}</strong>{' '}
-                kepada admin perusahaan untuk menautkan kios Anda.
-              </p>
-            ) : (
-              <ul className="space-y-2.5">
-                {partnerships.map((p) => (
-                  <li
-                    key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-4 py-3"
-                  >
-                    <div>
-                      <strong className="text-sm text-[#101719]">
-                        {p.companyName}
-                      </strong>
-                      {p.address && (
-                        <div className="mt-0.5 text-xs text-[#3b4a58]">
-                          {p.address}
-                        </div>
-                      )}
-                    </div>
-                    <PartnershipStatusBadge status={p.partnershipStatus} />
-                  </li>
-                ))}
-              </ul>
-            )}
+            {integrationsSlot}
           </>
         )}
       </section>

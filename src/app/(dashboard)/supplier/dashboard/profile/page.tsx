@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { PartnershipStatusBadge } from '@/features/supplier/badges';
 import {
   supplierContext,
   supplierPartnerships,
@@ -8,14 +10,50 @@ import {
   type SupplierSettingsSection,
 } from '@/features/supplier/profile-client';
 
+async function SupplierPartnershipsList({
+  supplierId,
+  email,
+}: {
+  supplierId: string;
+  email: string;
+}) {
+  const partnerships = await supplierPartnerships(supplierId);
+  if (!partnerships.length) {
+    return (
+      <p className="text-sm text-[#3b4a58]">
+        Belum ada perusahaan mitra yang terhubung. Berikan email{' '}
+        <strong className="text-[#101719]">{email}</strong> kepada admin
+        perusahaan untuk menautkan kios Anda.
+      </p>
+    );
+  }
+  return (
+    <ul className="space-y-2.5">
+      {partnerships.map((p) => (
+        <li
+          key={p.id}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-4 py-3"
+        >
+          <div>
+            <strong className="text-sm text-[#101719]">{p.companyName}</strong>
+            {p.address && (
+              <div className="mt-0.5 text-xs text-[#3b4a58]">{p.address}</div>
+            )}
+          </div>
+          <PartnershipStatusBadge status={p.partnershipStatus} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default async function SupplierProfilePage({
   searchParams,
 }: {
   searchParams: Promise<{ section?: string }>;
 }) {
   const { account, supplier, scope } = await supplierContext();
-  const [partnerships, unreadCount, params] = await Promise.all([
-    supplierPartnerships(supplier.id),
+  const [unreadCount, params] = await Promise.all([
     supplierUnreadCount(scope),
     searchParams,
   ]);
@@ -63,12 +101,20 @@ export default async function SupplierProfilePage({
           longitude: supplier.longitude,
         }}
         unreadCount={unreadCount}
-        partnerships={partnerships.map((p) => ({
-          id: p.id,
-          companyName: p.companyName,
-          address: p.address,
-          partnershipStatus: p.partnershipStatus,
-        }))}
+        integrationsSlot={
+          <Suspense
+            fallback={
+              <p className="text-sm text-[#3b4a58]">
+                Memuat daftar kemitraan...
+              </p>
+            }
+          >
+            <SupplierPartnershipsList
+              supplierId={supplier.id}
+              email={account.email}
+            />
+          </Suspense>
+        }
       />
     </>
   );

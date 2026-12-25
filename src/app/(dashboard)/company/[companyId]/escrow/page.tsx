@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -8,7 +9,10 @@ import {
   Wallet,
 } from 'lucide-react';
 import { z } from 'zod';
-import { companyEscrowData } from '@/features/company/data';
+import {
+  companyEscrowBase,
+  companyEscrowEvents,
+} from '@/features/company/data';
 import { dateLabel, money } from '@/features/contracts/model';
 import { requireCompany } from '@/server/auth/route-access';
 
@@ -42,6 +46,91 @@ function compactRupiah(value: bigint) {
   return `Rp ${num}`;
 }
 
+type EscrowAccountRow = Awaited<
+  ReturnType<typeof companyEscrowBase>
+>['accountRows'][number];
+
+async function EscrowAccountEventsSection({
+  selected,
+  root,
+}: {
+  selected: EscrowAccountRow;
+  root: string;
+}) {
+  const selectedEvents = await companyEscrowEvents(selected.account.id);
+
+  return (
+    <section className="panel" id="mutasi-kontrak">
+      <div className="pair">
+        <div>
+          <h2>Mutasi {selected.contract}</h2>
+          <p className="mt-0.5 text-xs text-[#3b4a58]">
+            {selected.farmer} · {selected.crop}
+          </p>
+        </div>
+        <Link
+          className="secondary"
+          href={root + '/contracts/' + selected.contractId}
+        >
+          Lihat Kontrak
+        </Link>
+      </div>
+
+      <dl className="fields">
+        {(
+          [
+            ['Tersedia', selected.account.available],
+            ['Dicadangkan', selected.account.reserved],
+            ['Tersalurkan', selected.account.disbursed],
+            ['Dikembalikan', selected.account.returned],
+          ] as const
+        ).map(([label, value]) => (
+          <div
+            key={label}
+            className="rounded-xl border border-[#dce5f0] bg-[#fafcfb] p-3"
+          >
+            <dt className="text-xs">{label}</dt>
+            <dd className="text-base font-bold tabular-nums">{money(value)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {!selectedEvents.length ? (
+        <p className="hint">Belum ada mutasi pada rekening kontrak ini.</p>
+      ) : (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Jenis Transaksi</th>
+                <th>Referensi</th>
+                <th>Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selectedEvents.map((event) => (
+                <tr key={event.id}>
+                  <td>{dateLabel(event.createdAt)}</td>
+                  <td className="font-semibold text-[#101719]">
+                    {txKindLabels[event.kind] ?? event.kind}
+                  </td>
+                  <td className="company-wrap-cell text-xs text-[#3b4a58]">
+                    {event.reference}
+                  </td>
+                  <td className="font-bold tabular-nums">
+                    {money(event.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default async function Escrow({
   params,
   searchParams,
@@ -51,9 +140,14 @@ export default async function Escrow({
 }) {
   const { companyId } = await params;
   await requireCompany(companyId, 'COMPANY_ADMIN');
-  const selectedId = z.uuid().safeParse((await searchParams).account).data;
-  const { accountRows, recentTransactions, selected, selectedEvents } =
-    await companyEscrowData(companyId, selectedId);
+  const [{ accountRows, recentTransactions }, sp] = await Promise.all([
+    companyEscrowBase(companyId),
+    searchParams,
+  ]);
+  const selectedId = z.uuid().safeParse(sp.account).data;
+  const selected = selectedId
+    ? accountRows.find(({ account }) => account.id === selectedId)
+    : undefined;
 
   const root = '/company/' + companyId;
   const totals = accountRows.reduce(
@@ -296,76 +390,15 @@ export default async function Escrow({
       </section>
 
       {selected && (
-        <section className="panel" id="mutasi-kontrak">
-          <div className="pair">
-            <div>
-              <h2>Mutasi {selected.contract}</h2>
-              <p className="mt-0.5 text-xs text-[#3b4a58]">
-                {selected.farmer} · {selected.crop}
-              </p>
-            </div>
-            <Link
-              className="secondary"
-              href={root + '/contracts/' + selected.contractId}
-            >
-              Lihat Kontrak
-            </Link>
-          </div>
-
-          <dl className="fields">
-            {(
-              [
-                ['Tersedia', selected.account.available],
-                ['Dicadangkan', selected.account.reserved],
-                ['Tersalurkan', selected.account.disbursed],
-                ['Dikembalikan', selected.account.returned],
-              ] as const
-            ).map(([label, value]) => (
-              <div
-                key={label}
-                className="rounded-xl border border-[#dce5f0] bg-[#fafcfb] p-3"
-              >
-                <dt className="text-xs">{label}</dt>
-                <dd className="text-base font-bold tabular-nums">
-                  {money(value)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-
-          {!selectedEvents.length ? (
-            <p className="hint">Belum ada mutasi pada rekening kontrak ini.</p>
-          ) : (
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tanggal</th>
-                    <th>Jenis Transaksi</th>
-                    <th>Referensi</th>
-                    <th>Nominal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {selectedEvents.map((event) => (
-                    <tr key={event.id}>
-                      <td>{dateLabel(event.createdAt)}</td>
-                      <td className="font-semibold text-[#101719]">
-                        {txKindLabels[event.kind] ?? event.kind}
-                      </td>
-                      <td className="company-wrap-cell text-xs text-[#3b4a58]">
-                        {event.reference}
-                      </td>
-                      <td className="font-bold tabular-nums">
-                        {money(event.amount)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        <Suspense
+          fallback={
+            <section className="panel" id="mutasi-kontrak">
+              <p className="hint">Memuat mutasi rekening...</p>
+            </section>
+          }
+        >
+          <EscrowAccountEventsSection selected={selected} root={root} />
+        </Suspense>
       )}
     </>
   );

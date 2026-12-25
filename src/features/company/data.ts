@@ -25,7 +25,7 @@ import {
   productStock,
 } from '@/db/schema/operations';
 import { listAgentRuns } from '@/server/agent/state-manager';
-import { overview } from '@/server/repositories/contracts';
+import { overview, records } from '@/server/repositories/contracts';
 import {
   listNotifications,
   unreadNotifications,
@@ -738,4 +738,60 @@ export async function companyFarmersDirectory(companyId: string) {
 
     return { growers, officers, parcels };
   });
+}
+
+export async function companyContractsAll(companyId: string, userId: string) {
+  return cachedRead(`company:contracts:${companyId}`, () =>
+    records({ role: 'admin', companyId, userId }),
+  );
+}
+
+export async function companyEscrowBase(companyId: string) {
+  return cachedRead(`company:escrow-base:${companyId}`, async () => {
+    const [accountRows, recentTransactions] = await Promise.all([
+      db()
+        .select({
+          account: accounts,
+          contract: contracts.number,
+          contractId: contracts.id,
+          crop: contracts.crop,
+          farmer: users.fullName,
+        })
+        .from(accounts)
+        .innerJoin(contracts, eq(contracts.id, accounts.contractId))
+        .innerJoin(farmers, eq(farmers.id, contracts.farmerId))
+        .innerJoin(users, eq(users.id, farmers.userId))
+        .where(eq(contracts.companyId, companyId))
+        .orderBy(desc(accounts.createdAt)),
+      db()
+        .select({
+          id: ledger.id,
+          kind: ledger.kind,
+          amount: ledger.amount,
+          reference: ledger.reference,
+          createdAt: ledger.createdAt,
+          contractNumber: contracts.number,
+          accountId: accounts.id,
+        })
+        .from(ledger)
+        .innerJoin(accounts, eq(accounts.id, ledger.accountId))
+        .innerJoin(contracts, eq(contracts.id, accounts.contractId))
+        .where(eq(contracts.companyId, companyId))
+        .orderBy(desc(ledger.createdAt))
+        .limit(12),
+    ]);
+
+    return { accountRows, recentTransactions };
+  });
+}
+
+export async function companyEscrowEvents(accountId: string) {
+  return cachedRead(`company:escrow-events:${accountId}`, () =>
+    db()
+      .select()
+      .from(ledger)
+      .where(eq(ledger.accountId, accountId))
+      .orderBy(desc(ledger.createdAt))
+      .limit(100),
+  );
 }

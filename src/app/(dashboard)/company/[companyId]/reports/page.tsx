@@ -1,6 +1,25 @@
+import { Suspense } from 'react';
 import { companyReportCounts } from '@/features/company/data';
 import { CompanyReportsClient } from '@/features/company/reports-client';
 import { requireCompany } from '@/server/auth/route-access';
+
+async function CompanyReportsContent({
+  companyId,
+  periods,
+}: {
+  companyId: string;
+  periods: Array<{ value: string; label: string }>;
+}) {
+  const counts = await companyReportCounts(companyId);
+
+  return (
+    <CompanyReportsClient
+      companyId={companyId}
+      counts={counts}
+      periods={periods}
+    />
+  );
+}
 
 export default async function ReportsPage({
   params,
@@ -9,7 +28,6 @@ export default async function ReportsPage({
 }) {
   const { companyId } = await params;
   await requireCompany(companyId, 'COMPANY_ADMIN');
-  const counts = await companyReportCounts(companyId);
 
   const monthFmt = new Intl.DateTimeFormat('id-ID', {
     month: 'long',
@@ -37,11 +55,15 @@ export default async function ReportsPage({
         </div>
       </div>
 
-      <CompanyReportsClient
-        companyId={companyId}
-        counts={counts}
-        periods={periods}
-      />
+      <Suspense
+        fallback={
+          <section className="panel">
+            <p className="hint">Memuat ringkasan laporan...</p>
+          </section>
+        }
+      >
+        <CompanyReportsContent companyId={companyId} periods={periods} />
+      </Suspense>
     </>
   );
 }

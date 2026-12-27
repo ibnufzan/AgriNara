@@ -12,6 +12,7 @@ import {
 } from '@/db/schema/identity';
 import { notifications } from '@/db/schema/notifications';
 import type { Tx } from '@/server/repositories/contracts';
+import { schedulePushDispatch } from '@/server/services/web-push';
 
 const messages = {
   'contract.sent': ['Kontrak baru siap ditinjau', ['farmer']],
@@ -133,7 +134,19 @@ export async function notify(tx: Tx, kind: Kind, context: Context) {
       });
     }
   }
-  if (rows.size) await tx.insert(notifications).values([...rows.values()]);
+  if (rows.size) {
+    const entries = [...rows.values()];
+    await tx.insert(notifications).values(entries);
+    schedulePushDispatch(
+      entries.map((entry) => ({
+        recipientId: entry.recipientId,
+        title: 'AgriNara',
+        body: entry.title,
+        href: entry.href,
+        tag: `${entry.kind}:${context.id ?? entry.companyId}`,
+      })),
+    );
+  }
 }
 
 function inboxScope(userId: string, companyId?: string) {

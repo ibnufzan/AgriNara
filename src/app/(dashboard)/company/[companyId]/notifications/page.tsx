@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PushNotificationCard } from '@/components/pwa/push-notification-card';
 import {
   companyNotificationsList,
   companyUnreadCount,
@@ -36,6 +37,7 @@ export default async function Page({
           />
         )}
       </div>
+      <PushNotificationCard testHref={`/company/${companyId}/notifications`} />
       <section className="panel" aria-label="Riwayat notifikasi">
         {!items.length && <p className="hint">Belum ada notifikasi.</p>}
         <ul>

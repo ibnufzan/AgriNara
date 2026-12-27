@@ -86,3 +86,73 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+
+  let payload = {
+    title: 'AgriNara',
+    body: 'Ada pembaruan baru di ruang kerja AgriNara.',
+    url: '/workspace',
+    tag: 'agrinara-notification',
+    icon: '/icons/icon-192x192.png',
+    badge: '/icons/icon-192x192.png',
+  };
+
+  try {
+    const parsed = event.data.json();
+    if (parsed && typeof parsed === 'object') {
+      payload = { ...payload, ...parsed };
+    }
+  } catch {
+    const text = event.data.text();
+    if (text) payload.body = text;
+  }
+
+  const targetUrl =
+    typeof payload.url === 'string' &&
+    payload.url.startsWith('/') &&
+    !payload.url.startsWith('//')
+      ? payload.url
+      : '/workspace';
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title || 'AgriNara', {
+      body: payload.body,
+      icon: payload.icon || '/icons/icon-192x192.png',
+      badge: payload.badge || '/icons/icon-192x192.png',
+      tag: payload.tag || 'agrinara-notification',
+      vibrate: [120, 60, 120],
+      data: { url: targetUrl },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  const rawUrl = event.notification.data?.url;
+  const relativePath =
+    typeof rawUrl === 'string' &&
+    rawUrl.startsWith('/') &&
+    !rawUrl.startsWith('//')
+      ? rawUrl
+      : '/workspace';
+  const destinationUrl = new URL(relativePath, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((windowClients) => {
+        for (const client of windowClients) {
+          if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+            if ('navigate' in client) {
+              return client.navigate(destinationUrl).then((c) => c?.focus());
+            }
+            return client.focus();
+          }
+        }
+        return self.clients.openWindow(destinationUrl);
+      }),
+  );
+});

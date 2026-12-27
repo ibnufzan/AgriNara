@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PushNotificationCard } from '@/components/pwa/push-notification-card';
 import { FarmerNotificationReadButton } from '@/features/farmer/actions';
 import {
   farmerContext,
@@ -31,6 +32,8 @@ export default async function FarmerNotificationsPage() {
         </div>
         {unread > 0 && <FarmerNotificationReadButton mode="all" />}
       </div>
+
+      <PushNotificationCard testHref="/farmer/dashboard/notifications" />
 
       <section className="panel" aria-label="Riwayat notifikasi petani">
         {!items.length ? (

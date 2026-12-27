@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PushNotificationCard } from '@/components/pwa/push-notification-card';
 import {
   SupplierMarkAllReadButton,
   SupplierNotificationReadButton,
@@ -29,6 +30,8 @@ export default async function SupplierNotificationsPage() {
         </div>
         {unread > 0 && <SupplierMarkAllReadButton unreadCount={unread} />}
       </div>
+
+      <PushNotificationCard testHref="/supplier/dashboard/notifications" />
 
       <section className="panel" aria-label="Riwayat notifikasi kios">
         {!items.length ? (

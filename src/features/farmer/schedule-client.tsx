@@ -106,10 +106,11 @@ export function FarmerScheduleClient({
       {activeTab === 'progress' && (
         <>
           {selectedContract && progress && (
-            <ol
-              className="mt-6 grid grid-cols-5 gap-2"
-              aria-label="Tahapan fase budidaya"
-            >
+            <div className="overflow-x-auto pb-1">
+              <ol
+                className="mt-6 grid min-w-[440px] grid-cols-5 gap-2"
+                aria-label="Tahapan fase budidaya"
+              >
               {CULTIVATION_PHASES.map((phase, idx) => {
                 const currentIdx = progress.phaseIndex;
                 const done = idx < currentIdx;
@@ -162,7 +163,8 @@ export function FarmerScheduleClient({
                   </li>
                 );
               })}
-            </ol>
+              </ol>
+            </div>
           )}
 
           <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(260px,1fr)]">

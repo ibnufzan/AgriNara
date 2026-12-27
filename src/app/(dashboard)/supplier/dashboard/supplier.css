@@ -10,6 +10,7 @@
   display: grid;
   grid-template-columns: clamp(224px, 15vw, 248px) minmax(0, 1fr);
   min-height: 100svh;
+  overflow-x: clip;
   background: linear-gradient(145deg, #fafbfc, #f0f5fa 95%);
   color: var(--ink);
 }
@@ -568,6 +569,8 @@
 /* Segmented toggle matching Preview v1 (Validasi Voucher & Bantuan) */
 .supplier-seg {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 4px;
   border-radius: 12px;
   background: #eff2f7;
@@ -618,6 +621,8 @@
 
 .supplier-range-pills {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 3px;
   border-radius: 10px;
   background: #eff2f7;
@@ -868,5 +873,28 @@
     right: -16px;
     transform: scale(0.8);
     transform-origin: bottom right;
+  }
+}
+
+@media (max-width: 560px) {
+  .supplier-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk .supplier-content .panel {
+    padding: 14px;
+  }
+  .supplier-seg-btn {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .supplier-radar-scroll {
+    height: auto;
+    max-height: 332px;
+  }
+}
+
+@media (max-width: 460px) {
+  .desk .supplier-sidebar nav[data-open='true'] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

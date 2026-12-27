@@ -724,7 +724,7 @@ function FarmerWeatherSkeleton({ statusLabel }: { statusLabel: string }) {
           </div>
         </div>
         <div className="mt-4 h-24 animate-pulse rounded-xl border border-[#dce5f0] bg-[#eaf5fc]" />
-        <div className="mt-3 grid grid-cols-5 gap-1.5">
+        <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-5">
           {[0, 1, 2, 3, 4].map((idx) => (
             <div
               key={idx}
@@ -813,7 +813,7 @@ async function FarmerWeatherCard({
               </p>
             )}
 
-            <div className="mt-3 grid grid-cols-5 gap-1.5 text-center">
+            <div className="mt-3 grid grid-cols-2 gap-1.5 text-center sm:grid-cols-5">
               {weather.days.map((day) => (
                 <div
                   key={day.date}

@@ -10,6 +10,7 @@
   display: grid;
   grid-template-columns: clamp(220px, 14.1vw, 239px) minmax(0, 1fr);
   min-height: 100svh;
+  overflow-x: clip;
   background: linear-gradient(145deg, #fafbfc, #f0f5fa 95%);
   color: var(--ink);
 }
@@ -419,6 +420,8 @@
 /* Segmented tabs & filter pills */
 .company-seg {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 4px;
   border-radius: 12px;
   background: #edf3ef;
@@ -1174,4 +1177,20 @@
   .company-widgets { grid-template-columns: minmax(0, 1fr); }
   .company-stage { flex-direction: column; align-items: flex-start; }
   .company-stage-legend li { font-size: 12.5px; }
+}
+
+@media (max-width: 560px) {
+  .company-metrics { grid-template-columns: minmax(0, 1fr); }
+  .company-card,
+  .desk .company-content .panel { padding: 14px; }
+  .company-metric { padding: 11px 13px; gap: 12px; }
+  .company-metric-icon { width: 42px; height: 42px; }
+  .company-seg-btn { padding: 7px 12px; font-size: 13px; }
+  .company-chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+
+@media (max-width: 460px) {
+  .desk .company-sidebar nav[data-open='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

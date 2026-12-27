@@ -67,7 +67,7 @@ async function MonitoringWeatherCard({
         </div>
       )}
 
-      <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
+      <div className="mt-2.5 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
         <div className="rounded-xl border border-[#dceee1] bg-white px-2.5 py-2">
           <span className="inline-flex items-center gap-1 text-[#3b4a58]">
             <Thermometer size={13} aria-hidden="true" /> Suhu
@@ -95,7 +95,7 @@ async function MonitoringWeatherCard({
       </div>
 
       {weather.daily.length > 0 && (
-        <div className="mt-3 grid grid-cols-5 gap-1.5 text-center text-[11px]">
+        <div className="mt-3 grid grid-cols-2 gap-1.5 text-center text-[11px] sm:grid-cols-5">
           {weather.daily.slice(0, 5).map((day) => {
             const dayLabel = new Intl.DateTimeFormat('id-ID', {
               weekday: 'short',

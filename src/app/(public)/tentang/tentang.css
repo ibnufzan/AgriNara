@@ -28,7 +28,7 @@
 }
 
 .about-hero h1 {
-  font-size: clamp(38px, 4.2vw, 60px);
+  font-size: clamp(30px, 4.2vw, 60px);
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1.06;
@@ -209,7 +209,7 @@
 /* Team section */
 .about-team {
   margin-top: clamp(60px, 7vw, 96px);
-  padding: clamp(32px, 4vw, 48px) clamp(28px, 4vw, 52px);
+  padding: clamp(24px, 4vw, 48px) clamp(18px, 4vw, 52px);
   border-radius: 30px;
   background: #ffffff;
   border: 1px solid #103b2b10;
@@ -327,5 +327,14 @@
   }
   .about-cta .pill {
     justify-self: start;
+  }
+}
+
+@media (max-width: 480px) {
+  .about-hero-actions .pill,
+  .about-hero-actions .about-secondary-link,
+  .about-cta .pill {
+    width: 100%;
+    justify-content: center;
   }
 }

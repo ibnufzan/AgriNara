@@ -6,6 +6,7 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   background: #fafbf8;
   color: var(--forest);
+  overflow-x: clip;
 }
 .site :is(a, button, summary) {
   touch-action: manipulation;
@@ -532,7 +533,7 @@
 .site .cta {
   background: var(--forest);
   color: white;
-  padding-block: 80px;
+  padding-block: clamp(48px, 7vw, 80px);
   border-bottom: 1px solid #ffffff38;
 }
 .site footer.site-footer {
@@ -643,17 +644,26 @@
     gap: 0;
   }
   .site .links a {
-    padding-block: 12px;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 10px;
+  }
+  .site .actions {
+    flex-wrap: wrap;
+    gap: 14px 20px;
+    padding-top: 8px;
+    border-top: 1px solid #ffffff24;
   }
   .site .sample {
     width: 264px;
     bottom: 5%;
   }
   .site .intro h1 {
-    font-size: 6.7vw;
+    font-size: clamp(42px, 6.7vw, 68px);
   }
   .site .intro p {
-    max-width: 46vw;
+    max-width: min(46vw, 26em);
   }
   .site .split {
     grid-template-columns: 1fr;
@@ -730,6 +740,9 @@
   .site .stage {
     padding-top: 116px;
     gap: 38px;
+  }
+  .site .actions .pill {
+    width: 100%;
   }
 }
 @keyframes menu-drop {

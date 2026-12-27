@@ -2,10 +2,11 @@
   --ink: #113e30;
   --line: #dfe7e1;
   --muted: #52685e;
-  min-height: 100vh;
+  min-height: 100svh;
   background: #f5f8f5;
   color: var(--ink);
   font-size: 14px;
+  overflow-x: clip;
 }
 .desk .bar,
 .desk .wordmark,
@@ -217,7 +218,9 @@
   text-align: center;
 }
 .desk .scroll {
-  overflow: auto;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
 }
 .desk table {
   width: 100%;
@@ -365,5 +368,20 @@
   }
   .desk .filters input {
     flex-basis: 100%;
+  }
+}
+@media (max-width: 480px) {
+  .desk .metrics,
+  .desk .balances {
+    grid-template-columns: 1fr;
+  }
+  .desk .primary,
+  .desk .secondary {
+    min-height: 44px;
+  }
+}
+@media (pointer: coarse) {
+  .desk :is(button, a, summary, select) {
+    touch-action: manipulation;
   }
 }

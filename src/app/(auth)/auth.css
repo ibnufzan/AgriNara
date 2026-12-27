@@ -528,9 +528,10 @@
 /* Login helpers & terms row */
 .auth-row-between {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   margin-top: 2px;
   font-size: 13px;
 }
@@ -983,6 +984,30 @@
   }
 }
 
+@media (max-width: 640px) {
+  .auth-hero {
+    padding: 20px 18px 24px;
+  }
+  .auth-hero-body {
+    padding-block: 14px 4px;
+  }
+  .auth-hero-heading {
+    margin-top: 12px;
+    font-size: clamp(26px, 7vw, 34px);
+  }
+  .auth-hero-copy {
+    margin-top: 10px;
+    font-size: 13.5px;
+  }
+  .auth-features,
+  .auth-slide-dots {
+    display: none;
+  }
+  .auth-panel {
+    padding: 26px 18px 44px;
+  }
+}
+
 @media (max-width: 560px) {
   .auth-grid-2,
   .auth-role-grid {
@@ -990,6 +1015,17 @@
   }
   .auth-col-span-2 {
     grid-column: auto;
+  }
+  .demo-modal {
+    padding: 22px 18px 18px;
+    border-radius: 20px;
+  }
+  .demo-modal-header h2 {
+    font-size: 20px;
+  }
+  .demo-account-card {
+    padding: 12px;
+    gap: 11px;
   }
 }
 

@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { PwaRegistrar } from '@/components/pwa/pwa-registrar';
 import './globals.css';
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  themeColor: '#0b3d2c',
 };
 
 export const metadata: Metadata = {
@@ -13,6 +15,14 @@ export const metadata: Metadata = {
   title: { default: 'AgriNara', template: '%s | AgriNara' },
   description:
     'Kelola kontrak tani, perkembangan kebun, dan pengadaan dalam satu platform.',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'AgriNara',
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export default function RootLayout({
@@ -20,7 +30,10 @@ export default function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body>
+        {children}
+        <PwaRegistrar />
+      </body>
     </html>
   );
 }

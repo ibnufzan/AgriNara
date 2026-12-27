@@ -16,6 +16,7 @@ import {
   Sparkles,
   Sprout,
 } from 'lucide-react';
+import { AgriNaraLogo } from '@/components/brand-logo';
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -66,7 +67,7 @@ export function AuthSplitShell({
         <aside className="auth-hero" aria-label="Pengenalan AgriNara">
           <div className="auth-hero-bg" aria-hidden="true">
             <Image
-              src="/images/auth-hero-sunrise.jpg"
+              src="/images/auth-hero-sunrise.webp"
               alt=""
               fill
               priority
@@ -76,7 +77,7 @@ export function AuthSplitShell({
           <div className="auth-hero-scrim" aria-hidden="true" />
 
           <Link href="/" className="auth-brand-light">
-            <Sprout size={32} strokeWidth={2.3} aria-hidden />
+            <AgriNaraLogo size={32} />
             <span>AgriNara</span>
           </Link>
 

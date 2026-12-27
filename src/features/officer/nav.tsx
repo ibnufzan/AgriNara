@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
+import { AgriNaraLogo } from '@/components/brand-logo';
 import {
   CalendarDays,
   ChevronRight,
@@ -125,12 +126,7 @@ export function OfficerNav({
     >
       <div className="officer-brand-row">
         <Link href={root} className="officer-brand">
-          <Sprout
-            aria-hidden="true"
-            strokeWidth={2.4}
-            size={30}
-            className="shrink-0 text-[#d1f787]"
-          />
+          <AgriNaraLogo size={30} className="shrink-0" />
           <span>AgriNara</span>
         </Link>
         <button

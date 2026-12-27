@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { Sprout, Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { AgriNaraLogo } from '@/components/brand-logo';
 
 const links = [
   ['/', 'Beranda'],
@@ -15,7 +16,7 @@ const links = [
 export function Brand() {
   return (
     <Link href="/" className="brand">
-      <Sprout aria-hidden strokeWidth={2.4} size={34} />
+      <AgriNaraLogo size={34} />
       AgriNara
     </Link>
   );

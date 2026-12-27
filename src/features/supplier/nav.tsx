@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
+import { AgriNaraLogo } from '@/components/brand-logo';
 import {
   ChevronRight,
   ClipboardList,
@@ -14,7 +15,6 @@ import {
   Menu,
   Package,
   Settings,
-  Sprout,
   TicketCheck,
   Wallet,
   X,
@@ -107,12 +107,7 @@ export function SupplierNav({
     <aside className="supplier-sidebar" aria-label="Menu utama kios tani">
       <div className="supplier-brand-row">
         <Link href={root} className="supplier-brand">
-          <Sprout
-            aria-hidden="true"
-            strokeWidth={2.4}
-            size={30}
-            className="shrink-0 text-[#d1f787]"
-          />
+          <AgriNaraLogo size={30} className="shrink-0" />
           <span>AgriNara</span>
         </Link>
         <button

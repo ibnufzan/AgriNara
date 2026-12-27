@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { Sprout, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import { AgriNaraLogo } from '@/components/brand-logo';
 import { profile } from '@/server/auth/access';
 import { logout } from '@/server/auth/actions';
 import './dashboard.css';
@@ -18,7 +19,7 @@ export default async function DashboardLayout({
     <div className="desk">
       <header className="bar">
         <Link href="/" className="wordmark">
-          <Sprout size={30} />
+          <AgriNaraLogo size={30} />
           AgriNara
         </Link>
         <Link href="/workspace" className="ml-auto hover:underline">

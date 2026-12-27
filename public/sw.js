@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agrinara-static-v1';
+const CACHE_NAME = 'agrinara-static-v2';
 const OFFLINE_URL = '/offline';
 const PRECACHE_URLS = [
   OFFLINE_URL,

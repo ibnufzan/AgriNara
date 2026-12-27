@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import {
   BarChart3, Building2, ChevronUp, CircleHelp, Coins, FileText, HardHat,
   House, Leaf, LogOut, Menu, Settings, ShoppingCart, Sparkles,
-  Sprout, Store, UsersRound, X,
+  Store, UsersRound, X,
 } from 'lucide-react';
+import { AgriNaraLogo } from '@/components/brand-logo';
 import { useFastNav } from '@/features/operations/use-fast-nav';
 import { logout } from '@/server/auth/actions';
 
@@ -90,12 +91,7 @@ export function CompanyNavigation({
     <aside className="company-sidebar">
       <div className="company-brand-row">
         <Link href={root} className="company-brand" aria-label="Beranda AgriNara">
-          <Sprout
-            aria-hidden="true"
-            strokeWidth={2.4}
-            size={32}
-            className="shrink-0 text-[#d1f787]"
-          />
+          <AgriNaraLogo size={32} className="shrink-0" />
           AgriNara
         </Link>
         <button

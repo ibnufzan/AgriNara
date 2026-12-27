@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
+import { AgriNaraLogo } from '@/components/brand-logo';
 import {
   ChevronRight,
   ClipboardList,
@@ -85,12 +86,7 @@ export function FarmerNav({
     <aside className="farmer-sidebar">
       <div className="farmer-brand-row">
         <Link href={root} className="farmer-brand" aria-label="Beranda AgriNara">
-          <Sprout
-            aria-hidden="true"
-            strokeWidth={2.4}
-            size={30}
-            className="shrink-0 text-[#d1f787]"
-          />
+          <AgriNaraLogo size={30} className="shrink-0" />
           AgriNara
         </Link>
         <button

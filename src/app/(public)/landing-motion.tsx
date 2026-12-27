@@ -23,9 +23,9 @@ import {
   Leaf,
   Plus,
   ShieldCheck,
-  Sprout,
   TriangleAlert,
 } from 'lucide-react';
+import { AgriNaraLogo } from '@/components/brand-logo';
 import { FieldPreview } from './field-preview';
 
 export const EASE_OUT = [0.16, 1, 0.3, 1] as const;
@@ -365,7 +365,7 @@ export function ReviewShowcase() {
       <figure className="laptop" aria-label="Simulasi Insight AI AgriNara">
         <div className="screen">
           <figcaption>
-            <Sprout size={16} aria-hidden />
+            <AgriNaraLogo size={16} />
             AgriNara <span>Simulasi</span>
           </figcaption>
           <div className="sidebar" aria-hidden="true">

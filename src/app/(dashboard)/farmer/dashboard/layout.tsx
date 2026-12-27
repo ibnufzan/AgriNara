@@ -1,11 +1,5 @@
 import Link from 'next/link';
-import {
-  Bell,
-  CalendarDays,
-  ChevronDown,
-  LogOut,
-  Settings,
-} from 'lucide-react';
+import { Bell, CalendarDays } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
 import {
   farmerContext,
@@ -14,7 +8,6 @@ import {
 } from '@/features/farmer/data';
 import { FarmerNav } from '@/features/farmer/nav';
 import { FarmerFarmPicker } from '@/features/farmer/ui';
-import { logout } from '@/server/auth/actions';
 import './farmer.css';
 
 export default async function FarmerLayout({
@@ -42,13 +35,6 @@ export default async function FarmerLayout({
     timeZone: 'Asia/Jakarta',
   }).format(today);
 
-  const initials =
-    account.fullName
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'PT';
-
   return (
     <div className="farmer-shell">
       <a className="farmer-skip" href="#konten-petani">
@@ -67,51 +53,28 @@ export default async function FarmerLayout({
           <Suspense>
             <FarmerFarmPicker farms={farms} />
           </Suspense>
-          <Link
-            href="/farmer/dashboard/notifications"
-            className="farmer-bell"
-            aria-label={
-              counts.unreadNotifications
-                ? `Notifikasi, ${counts.unreadNotifications} belum dibaca`
-                : 'Notifikasi'
-            }
-          >
-            <Bell size={21} aria-hidden="true" />
-            {counts.unreadNotifications > 0 && <i aria-hidden="true" />}
-          </Link>
-          <time className="farmer-date" dateTime={today.toISOString()}>
-            <CalendarDays size={18} aria-hidden="true" />
-            {dateText}
-          </time>
-          <details className="farmer-account">
-            <summary>
-              <span className="farmer-account-avatar" aria-hidden="true">
-                {initials}
-              </span>
-              <span className="farmer-account-meta hidden sm:flex">
-                <strong>{account.fullName}</strong>
-                <small>Petani Mitra</small>
-              </span>
-              <ChevronDown
-                size={15}
-                aria-hidden="true"
-                className="text-[#3b4a58]"
-              />
-            </summary>
-            <div>
-              <Link href="/workspace">Ruang kerja</Link>
-              <Link href="/farmer/dashboard/profile">
-                <Settings size={15} aria-hidden="true" />
-                Pengaturan
-              </Link>
-              <form action={logout}>
-                <button type="submit">
-                  <LogOut size={15} aria-hidden="true" />
-                  Keluar
-                </button>
-              </form>
-            </div>
-          </details>
+
+          <div className="farmer-top-right">
+            <Link
+              href="/farmer/dashboard/notifications"
+              className="farmer-bell"
+              aria-label={
+                counts.unreadNotifications
+                  ? `Notifikasi, ${counts.unreadNotifications} belum dibaca`
+                  : 'Notifikasi'
+              }
+            >
+              <Bell size={20} aria-hidden="true" />
+              {counts.unreadNotifications > 0 && <i aria-hidden="true" />}
+            </Link>
+
+            <span className="farmer-top-divider" aria-hidden="true" />
+
+            <time className="farmer-date" dateTime={today.toISOString()}>
+              <CalendarDays size={17} aria-hidden="true" />
+              <span>{dateText}</span>
+            </time>
+          </div>
         </header>
 
         <div

@@ -42,6 +42,16 @@ function escapeHtml(text: string) {
     .replaceAll("'", '&#39;');
 }
 
+function isMapAlive(map: L.Map | null): map is L.Map {
+  if (!map) return false;
+  const internal = map as L.Map & {
+    _mapPane?: HTMLElement;
+    _loaded?: boolean;
+  };
+  const el = map.getContainer();
+  return Boolean(internal._loaded && internal._mapPane && el?.isConnected);
+}
+
 export function PartnershipMap({
   farms,
   selectedId,
@@ -88,7 +98,7 @@ export function PartnershipMap({
     if (spec.fallbackUrl) {
       const fallbackUrl = spec.fallbackUrl;
       tileLayer.on('tileerror', () => {
-        if (switchedToFallback || !mapRef.current) return;
+        if (switchedToFallback || !isMapAlive(mapRef.current)) return;
         switchedToFallback = true;
         tileLayer.setUrl(fallbackUrl);
       });
@@ -160,9 +170,12 @@ export function PartnershipMap({
       marker.addTo(group);
     }
 
+    if (!isMapAlive(map)) return;
+
     if (currentId && !fitAll) {
       const target = items.find((item) => item.id === currentId);
       if (target) {
+        map.stop();
         map.flyTo(
           [target.latitude, target.longitude],
           Math.max(map.getZoom(), 13),
@@ -173,9 +186,13 @@ export function PartnershipMap({
     }
 
     if (bounds.length === 1) {
-      map.setView(bounds[0], 13);
+      map.setView(bounds[0], 13, { animate: false });
     } else if (bounds.length > 1) {
-      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+      map.fitBounds(bounds, {
+        padding: [36, 36],
+        maxZoom: 14,
+        animate: false,
+      });
     }
   }
 
@@ -186,7 +203,9 @@ export function PartnershipMap({
     if (!container) return;
 
     import('leaflet').then((mod) => {
-      if (!active || !container || mapRef.current) return;
+      if (!active || !container || !container.isConnected || mapRef.current) {
+        return;
+      }
       const Leaflet = mod.default;
       leafletRef.current = Leaflet;
 
@@ -199,6 +218,8 @@ export function PartnershipMap({
         zoom: farms.length ? 12 : 8,
         zoomControl: false,
         scrollWheelZoom: !compact,
+        zoomAnimation: false,
+        fadeAnimation: false,
       });
 
       Leaflet.control.zoom({ position: 'bottomright' }).addTo(map);
@@ -212,7 +233,12 @@ export function PartnershipMap({
 
       if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(() => {
-          map.invalidateSize({ animate: false });
+          if (!active || mapRef.current !== map || !isMapAlive(map)) return;
+          try {
+            map.invalidateSize({ animate: false, pan: false });
+          } catch {
+            // Ignore resize callbacks racing with unmount.
+          }
         });
         resizeObserver.observe(container);
       }
@@ -221,11 +247,19 @@ export function PartnershipMap({
     return () => {
       active = false;
       resizeObserver?.disconnect();
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-        layerRef.current = null;
-        tileLayerRef.current = null;
+      resizeObserver = null;
+      const map = mapRef.current;
+      mapRef.current = null;
+      layerRef.current = null;
+      tileLayerRef.current = null;
+      if (map) {
+        try {
+          map.stop();
+          map.off();
+          map.remove();
+        } catch {
+          // Ignore teardown races if DOM node was already detached.
+        }
       }
     };
     // Map instance mounts once; tile/marker updates run in dedicated effects.
@@ -235,7 +269,7 @@ export function PartnershipMap({
   useEffect(() => {
     const Leaflet = leafletRef.current;
     const map = mapRef.current;
-    if (!Leaflet || !map) return;
+    if (!Leaflet || !isMapAlive(map)) return;
     mountTileLayer(Leaflet, map, basemap);
   }, [basemap]);
 
@@ -243,7 +277,7 @@ export function PartnershipMap({
     const Leaflet = leafletRef.current;
     const map = mapRef.current;
     const group = layerRef.current;
-    if (!Leaflet || !map || !group) return;
+    if (!Leaflet || !isMapAlive(map) || !group) return;
     renderMarkers(Leaflet, map, group, farms, selectedId ?? null, !selectedId);
   }, [farms, selectedId]);
 

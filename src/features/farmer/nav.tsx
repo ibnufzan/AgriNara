@@ -2,20 +2,23 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
 import { AgriNaraLogo } from '@/components/brand-logo';
+import { logout } from '@/server/auth/actions';
 import {
-  ChevronRight,
+  ChevronUp,
   ClipboardList,
   FileText,
   HelpCircle,
   History,
   Home,
+  LogOut,
   Menu,
   Settings,
   Sprout,
   Ticket,
+  UserRound,
   Wallet,
   X,
 } from 'lucide-react';
@@ -41,52 +44,91 @@ export function FarmerNav({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [orgMenuOpen, setOrgMenuOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const orgMenuRef = useRef<HTMLDivElement>(null);
+  const orgTriggerRef = useRef<HTMLButtonElement>(null);
   const root = '/farmer/dashboard';
 
-  const items: NavItem[] = [
-    { href: root, label: 'Beranda', icon: Home, exact: true },
+  useEffect(() => {
+    if (!orgMenuOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (
+        orgMenuRef.current &&
+        !orgMenuRef.current.contains(event.target as Node)
+      ) {
+        setOrgMenuOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOrgMenuOpen(false);
+        orgTriggerRef.current?.focus();
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [orgMenuOpen]);
+
+  const groups: Array<{ label: string; items: NavItem[] }> = [
     {
-      href: root + '/contracts',
-      label: 'Kontrak Kemitraan',
-      icon: FileText,
-      badge: pendingContracts,
+      label: 'Utama',
+      items: [{ href: root, label: 'Beranda', icon: Home, exact: true }],
     },
-    { href: root + '/schedule', label: 'Budidaya', icon: Sprout },
     {
-      href: root + '/reports',
-      label: 'Laporan Budidaya',
-      icon: ClipboardList,
-      badge: revisionReports,
+      label: 'Budidaya',
+      items: [
+        {
+          href: root + '/contracts',
+          label: 'Kontrak Kemitraan',
+          icon: FileText,
+          badge: pendingContracts,
+        },
+        { href: root + '/schedule', label: 'Budidaya', icon: Sprout },
+        {
+          href: root + '/reports',
+          label: 'Laporan Budidaya',
+          icon: ClipboardList,
+          badge: revisionReports,
+        },
+      ],
     },
-    { href: root + '/escrow', label: 'Modal Kemitraan', icon: Wallet },
     {
-      href: root + '/vouchers',
-      label: 'Voucher',
-      icon: Ticket,
-      badge: activeVouchers,
+      label: 'Modal & Voucher',
+      items: [
+        { href: root + '/escrow', label: 'Modal Kemitraan', icon: Wallet },
+        {
+          href: root + '/vouchers',
+          label: 'Voucher',
+          icon: Ticket,
+          badge: activeVouchers,
+        },
+        { href: root + '/history', label: 'Riwayat', icon: History },
+      ],
     },
-    { href: root + '/history', label: 'Riwayat', icon: History },
-    { href: root + '/help', label: 'Bantuan', icon: HelpCircle },
-    { href: root + '/profile', label: 'Pengaturan', icon: Settings },
+    {
+      label: '',
+      items: [
+        { href: root + '/help', label: 'Bantuan', icon: HelpCircle },
+        { href: root + '/profile', label: 'Pengaturan', icon: Settings },
+      ],
+    },
   ];
 
   const { warm, isActive, markNavigating } = useFastNav(
     pathname,
-    items.map((item) => item.href),
+    groups.flatMap((group) => group.items.map((item) => item.href)),
   );
-
-  const initials = farmerName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
 
   return (
     <aside className="farmer-sidebar">
       <div className="farmer-brand-row">
         <Link href={root} className="farmer-brand" aria-label="Beranda AgriNara">
-          <AgriNaraLogo size={30} className="shrink-0" />
+          <AgriNaraLogo size={32} className="shrink-0" />
           AgriNara
         </Link>
         <button
@@ -116,58 +158,103 @@ export function FarmerNav({
           }
         }}
       >
-        {items.map(({ href, label, icon: Icon, exact, badge }) => {
-          const active = isActive(href, exact);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              onMouseEnter={() => warm(href)}
-              onFocus={() => warm(href)}
-              onTouchStart={() => warm(href)}
-              onClick={() => {
-                markNavigating(href);
-                setOpen(false);
-              }}
-            >
-              <Icon aria-hidden="true" />
-              <span className="truncate">{label}</span>
-              {typeof badge === 'number' && badge > 0 && (
-                <span
-                  className="farmer-nav-badge"
-                  aria-label={`${badge} perlu perhatian`}
+        {groups.map((group) => (
+          <div key={group.label || 'other'} className="farmer-nav-group">
+            {group.label && <p>{group.label}</p>}
+            {group.items.map(({ href, label, icon: Icon, exact, badge }) => {
+              const active = isActive(href, exact);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  onMouseEnter={() => warm(href)}
+                  onFocus={() => warm(href)}
+                  onTouchStart={() => warm(href)}
+                  onClick={() => {
+                    markNavigating(href);
+                    setOpen(false);
+                  }}
                 >
-                  {badge}
-                </span>
-              )}
-            </Link>
-          );
-        })}
+                  <Icon aria-hidden="true" />
+                  <span className="truncate">{label}</span>
+                  {typeof badge === 'number' && badge > 0 && (
+                    <span
+                      className="farmer-nav-badge"
+                      aria-label={`${badge} perlu perhatian`}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="farmer-sidebar-scenery" aria-hidden="true" />
 
-      <Link
-        className="farmer-sidebar-org"
-        href={root + '/profile'}
-        aria-label={'Buka profil ' + farmerName}
-        onMouseEnter={() => warm(root + '/profile')}
-        onFocus={() => warm(root + '/profile')}
-        onClick={() => {
-          markNavigating(root + '/profile');
-          setOpen(false);
-        }}
-      >
-        <span className="farmer-sidebar-org-icon" aria-hidden="true">
-          {initials || 'PT'}
-        </span>
-        <span className="farmer-sidebar-org-name">
-          <strong className="block truncate">{farmerName}</strong>
-          <small>Petani Mitra</small>
-        </span>
-        <ChevronRight size={17} aria-hidden="true" />
-      </Link>
+      <div className="farmer-sidebar-org-wrap" ref={orgMenuRef}>
+        {orgMenuOpen && (
+          <div
+            className="farmer-sidebar-org-menu"
+            role="menu"
+            aria-label={'Menu akun ' + farmerName}
+          >
+            <Link
+              href={root + '/profile'}
+              role="menuitem"
+              onMouseEnter={() => warm(root + '/profile')}
+              onFocus={() => warm(root + '/profile')}
+              onClick={() => {
+                markNavigating(root + '/profile');
+                setOrgMenuOpen(false);
+                setOpen(false);
+              }}
+            >
+              <Settings size={15} aria-hidden="true" />
+              <span>Profil petani</span>
+            </Link>
+            <form action={logout}>
+              <button
+                type="submit"
+                role="menuitem"
+                className="farmer-sidebar-org-logout"
+              >
+                <LogOut size={15} aria-hidden="true" />
+                <span>Keluar</span>
+              </button>
+            </form>
+          </div>
+        )}
+        <button
+          ref={orgTriggerRef}
+          type="button"
+          className="farmer-sidebar-org"
+          aria-haspopup="menu"
+          aria-expanded={orgMenuOpen}
+          aria-label={'Menu akun ' + farmerName}
+          onClick={() => setOrgMenuOpen((prev) => !prev)}
+        >
+          <span className="farmer-sidebar-org-icon" aria-hidden="true">
+            <UserRound size={18} />
+          </span>
+          <span className="farmer-sidebar-org-name">
+            <strong title={farmerName}>{farmerName}</strong>
+            <small>Petani Mitra</small>
+          </span>
+          <ChevronUp
+            size={15}
+            aria-hidden="true"
+            className={
+              orgMenuOpen
+                ? 'farmer-sidebar-org-chevron is-open'
+                : 'farmer-sidebar-org-chevron'
+            }
+          />
+        </button>
+      </div>
     </aside>
   );
 }

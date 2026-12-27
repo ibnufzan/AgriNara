@@ -33,7 +33,7 @@
   top: 0;
   min-height: 100svh;
   align-self: start;
-  padding: 10px 14px 16px;
+  padding: 10px 14px 14px;
   display: flex;
   flex-direction: column;
   border: 0;
@@ -82,13 +82,17 @@
 
 .desk .company-sidebar nav {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
+  margin-bottom: 6px;
   overflow: visible;
   white-space: normal;
 }
 
 .desk .company-sidebar nav a {
   min-height: 38px;
+  min-width: 0;
+  max-width: 100%;
   border-radius: 9px;
   padding: 6px 12px;
   gap: 12px;
@@ -129,7 +133,7 @@
 .company-sidebar-scenery {
   height: clamp(48px, 8vh, 78px);
   flex: none;
-  margin: 6px -14px 0;
+  margin: auto -14px 0;
   background:
     linear-gradient(#033724, #03472f10 42%, #063d2a 98%),
     url('/images/kebun-sidebar.webp') center 59% / cover;

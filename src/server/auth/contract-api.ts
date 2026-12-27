@@ -3,7 +3,7 @@ import { companyAccess, profile } from './access';
 import type { Scope } from '@/server/repositories/contracts';
 import { activeSupplier, type TradeScope } from '@/server/services/procurement';
 import { ContractError } from '@/server/services/contracts';
-import { invalidateReadCache } from '@/server/read-cache';
+import { invalidateOperationalCache } from '@/server/read-cache';
 
 export async function api(
   request: Request,
@@ -43,7 +43,7 @@ async function respond(
         },
       );
       if (request.method !== 'GET' && request.method !== 'HEAD') {
-        invalidateReadCache();
+        invalidateOperationalCache();
       }
       return json(result);
     }
@@ -62,7 +62,7 @@ async function respond(
     }
     const data = await handler(scope);
     if (request.method !== 'GET' && request.method !== 'HEAD') {
-      invalidateReadCache();
+      invalidateOperationalCache();
     }
     return json(data);
   } catch (error) {

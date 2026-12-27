@@ -3,10 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 
+const WARM_TTL_MS = 35_000;
+
 export function useFastNav(pathname: string, _hrefs: string[]) {
   void _hrefs;
   const router = useRouter();
-  const warmedRef = useRef<Set<string>>(new Set());
+  const warmedRef = useRef<Map<string, number>>(new Map());
   const [pending, setPending] = useState<{
     from: string;
     target: string;
@@ -14,8 +16,11 @@ export function useFastNav(pathname: string, _hrefs: string[]) {
 
   const warm = useCallback(
     (href: string) => {
-      if (href === pathname || warmedRef.current.has(href)) return;
-      warmedRef.current.add(href);
+      if (href === pathname) return;
+      const now = Date.now();
+      const lastWarmed = warmedRef.current.get(href);
+      if (lastWarmed !== undefined && now - lastWarmed < WARM_TTL_MS) return;
+      warmedRef.current.set(href, now);
       router.prefetch(href);
     },
     [pathname, router],

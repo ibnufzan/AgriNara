@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { profile, verifiedUser, workspaces } from '@/server/auth/access';
+import {
+  profile,
+  verifiedSessionUserId,
+  workspaces,
+} from '@/server/auth/access';
 import { logout } from '@/server/auth/actions';
 
 export default async function WorkspacePage() {
-  if (!(await verifiedUser())) redirect('/login');
+  if (!(await verifiedSessionUserId())) redirect('/login');
   const account = await profile();
   if (!account) redirect('/onboarding');
   const choices =

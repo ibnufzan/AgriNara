@@ -198,7 +198,7 @@ export async function PATCH(request: Request) {
     return { nextUser, nextFarmer, nextSupplier };
   });
 
-  invalidateReadCache();
+  invalidateReadCache((key) => !key.includes(':weather:'));
 
   return Response.json(
     {

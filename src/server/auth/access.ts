@@ -23,7 +23,7 @@ export const verifiedUser = cache(async () => {
   return !error && data.user.email_confirmed_at ? data.user : null;
 });
 
-const verifiedSessionUserId = cache(async () => {
+export const verifiedSessionUserId = cache(async () => {
   const client = await authClient();
   if (!client) return null;
   const jwks = await cachedSupabaseJwks();
@@ -132,10 +132,17 @@ export async function workspaces(userId: string) {
   const [companyList, farmerList, supplierList] = await Promise.all([
     memberships(userId),
     activeFarmer(userId),
-    db()
-      .select({ name: suppliers.name })
-      .from(suppliers)
-      .where(and(eq(suppliers.userId, userId), eq(suppliers.status, 'active'))),
+    cachedRead(
+      `auth:supplier:${userId}`,
+      () =>
+        db()
+          .select({ name: suppliers.name })
+          .from(suppliers)
+          .where(
+            and(eq(suppliers.userId, userId), eq(suppliers.status, 'active')),
+          ),
+      15_000,
+    ),
   ]);
   return [
     ...companyList.map((item) => ({

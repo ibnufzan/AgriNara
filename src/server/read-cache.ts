@@ -6,12 +6,21 @@ type CacheEntry = {
   staleUntil: number;
 };
 
+type CacheMatcher = string | ((key: string) => boolean);
+
+type InvalidationEvent = {
+  seq: number;
+  match: (key: string) => boolean;
+};
+
 const MAX_ENTRIES = 600;
+const MAX_INVALIDATION_LOG = 100;
 
 const globalForCache = globalThis as typeof globalThis & {
   __agrinaraReadCache?: Map<string, CacheEntry>;
   __agrinaraReadInflight?: Map<string, Promise<unknown>>;
-  __agrinaraReadEpoch?: number;
+  __agrinaraReadSeq?: number;
+  __agrinaraReadInvalidations?: InvalidationEvent[];
 };
 
 function store() {
@@ -25,8 +34,34 @@ function inflight() {
   >());
 }
 
-function currentEpoch() {
-  return (globalForCache.__agrinaraReadEpoch ??= 0);
+function invalidations() {
+  return (globalForCache.__agrinaraReadInvalidations ??= []);
+}
+
+function nextSeq() {
+  const next = (globalForCache.__agrinaraReadSeq ?? 0) + 1;
+  globalForCache.__agrinaraReadSeq = next;
+  return next;
+}
+
+function currentSeq() {
+  return (globalForCache.__agrinaraReadSeq ??= 0);
+}
+
+function toPredicate(filter?: CacheMatcher): (key: string) => boolean {
+  if (!filter) return () => true;
+  if (typeof filter === 'function') return filter;
+  return (key: string) => key.startsWith(filter);
+}
+
+function wasInvalidatedSince(key: string, startedSeq: number): boolean {
+  const events = invalidations();
+  for (let i = events.length - 1; i >= 0; i -= 1) {
+    const event = events[i];
+    if (event.seq <= startedSeq) break;
+    if (event.match(key)) return true;
+  }
+  return false;
 }
 
 function writeEntry(
@@ -56,10 +91,10 @@ function startLoad<T>(
   ttlMs: number,
   staleMs: number,
 ): Promise<T> {
-  const epoch = currentEpoch();
+  const startedSeq = currentSeq();
   const promise = loader()
     .then((value) => {
-      if (epoch === currentEpoch()) {
+      if (!wasInvalidatedSince(key, startedSeq)) {
         writeEntry(map, key, value, ttlMs, staleMs);
       }
       return value;
@@ -107,16 +142,37 @@ export async function cachedRead<T>(
   return startLoad(map, pending, key, loader, ttlMs, staleMs);
 }
 
-export function invalidateReadCache(prefix?: string) {
-  globalForCache.__agrinaraReadEpoch = currentEpoch() + 1;
+export function invalidateReadCache(filter?: CacheMatcher) {
+  const match = toPredicate(filter);
+  const events = invalidations();
+  events.push({ seq: nextSeq(), match });
+  if (events.length > MAX_INVALIDATION_LOG) {
+    events.splice(0, events.length - MAX_INVALIDATION_LOG);
+  }
+
   const map = store();
-  if (!prefix) {
+  if (!filter) {
     map.clear();
     return;
   }
   for (const key of map.keys()) {
-    if (key.startsWith(prefix)) {
+    if (match(key)) {
       map.delete(key);
     }
   }
+}
+
+export function invalidateNotificationCache() {
+  invalidateReadCache(
+    (key) =>
+      key.includes(':unread:') ||
+      key.includes(':notifications:') ||
+      key.startsWith('company:dashboard:'),
+  );
+}
+
+export function invalidateOperationalCache() {
+  invalidateReadCache(
+    (key) => !key.startsWith('auth:') && !key.includes(':weather:'),
+  );
 }

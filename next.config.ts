@@ -5,7 +5,7 @@ const config: NextConfig = {
   turbopack: { root: path.resolve(process.cwd()) },
   experimental: {
     staleTimes: {
-      dynamic: 30,
+      dynamic: 45,
       static: 180,
     },
   },

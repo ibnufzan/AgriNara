@@ -7,6 +7,16 @@ import { Check, Copy, ImagePlus, Trash2 } from 'lucide-react';
 const MAX_PHOTOS = 5;
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const CULTIVATION_STAGE_OPTIONS = [
+  { value: 'Persiapan Lahan', label: 'Persiapan Lahan' },
+  { value: 'Penanaman', label: 'Penanaman / Pembibitan' },
+  { value: 'Fase Vegetatif', label: 'Fase Vegetatif (Pertumbuhan)' },
+  {
+    value: 'Fase Generatif',
+    label: 'Fase Generatif (Pembungaan & Pembuahan)',
+  },
+  { value: 'Panen', label: 'Panen' },
+] as const;
 
 function validateFiles(files: File[], existingCount = 0) {
   const remaining = Math.max(0, MAX_PHOTOS - existingCount);
@@ -327,7 +337,7 @@ export function FarmerReportForm({
         event.preventDefault();
         void save(true);
       }}
-      className="mt-4 grid gap-4 sm:grid-cols-2"
+      className="mt-4 grid items-start gap-4 sm:grid-cols-2"
     >
       <label htmlFor="report-contract">
         Kontrak aktif
@@ -348,15 +358,22 @@ export function FarmerReportForm({
 
       <label htmlFor="report-stage">
         Tahap budidaya
-        <input
+        <select
           id="report-stage"
           value={stage}
           onChange={(event) => setStage(event.target.value)}
           required
-          maxLength={120}
           className="min-h-[44px]"
-          placeholder="Contoh: Fase vegetatif (HST 35)"
-        />
+        >
+          <option value="" disabled>
+            Pilih tahap budidaya
+          </option>
+          {CULTIVATION_STAGE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
       </label>
 
       <label htmlFor="report-risk">
@@ -367,7 +384,7 @@ export function FarmerReportForm({
           onChange={(event) =>
             setRisk(event.target.value as 'LOW' | 'MEDIUM' | 'HIGH')
           }
-          className="min-h-[44px]"
+          className="h-[48px] min-h-[48px]"
         >
           <option value="LOW">Rendah: tanaman sehat</option>
           <option value="MEDIUM">Sedang: perlu pantauan</option>
@@ -376,7 +393,7 @@ export function FarmerReportForm({
       </label>
 
       <div className="grid gap-1.5">
-        <label htmlFor="report-photos" className="font-medium text-[#113e30]">
+        <label htmlFor="report-photos">
           Foto kondisi kebun (opsional)
         </label>
         <input
@@ -389,10 +406,11 @@ export function FarmerReportForm({
             onSelectFiles(event.currentTarget.files);
             event.currentTarget.value = '';
           }}
-          className="min-h-[44px] cursor-pointer text-xs file:mr-3
-            file:min-h-[36px] file:cursor-pointer file:rounded-lg file:border-0
-            file:bg-[#e9f4e8] file:px-3 file:text-xs file:font-semibold
-            file:text-[#113e30] disabled:cursor-not-allowed"
+          className="h-[48px] min-h-[48px] cursor-pointer !py-[7px] text-xs
+            file:mr-3 file:min-h-[32px] file:cursor-pointer file:rounded-lg
+            file:border-0 file:bg-[#e9f4e8] file:px-3 file:text-xs
+            file:font-semibold file:text-[#113e30]
+            disabled:cursor-not-allowed"
         />
         <small>
           JPEG, PNG, atau WebP. Maksimal 3 MB per file, hingga 5 foto.
@@ -581,14 +599,25 @@ export function EditReportForm({
     <div className="mt-3 grid gap-3 rounded-xl border border-[#dfe7e1] bg-white p-4">
       <label htmlFor={`edit-stage-${report.id}`}>
         Tahap budidaya
-        <input
+        <select
           id={`edit-stage-${report.id}`}
           value={stage}
           onChange={(event) => setStage(event.target.value)}
           required
-          maxLength={120}
           className="min-h-[44px]"
-        />
+        >
+          {!CULTIVATION_STAGE_OPTIONS.some(
+            (option) => option.value === report.stage,
+          ) &&
+            report.stage.trim() && (
+              <option value={report.stage}>{report.stage}</option>
+            )}
+          {CULTIVATION_STAGE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
       </label>
       <label htmlFor={`edit-risk-${report.id}`}>
         Tingkat risiko

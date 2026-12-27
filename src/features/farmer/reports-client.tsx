@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ExternalLink, ImageIcon, Plus } from 'lucide-react';
+import { ExternalLink, ImageIcon, Plus, X } from 'lucide-react';
 import { EditReportForm, FarmerReportForm } from '@/features/farmer/actions';
 import { ReportStatusBadge, RiskBadge } from '@/features/officer/badges';
 
@@ -58,9 +58,13 @@ export function FarmerReportsCreateBar({
         <button
           type="button"
           onClick={() => setShowCreate((prev) => !prev)}
-          className="primary min-h-[44px] cursor-pointer"
+          className={`${showCreate ? 'secondary' : 'primary'} min-h-[44px] cursor-pointer`}
         >
-          <Plus size={17} aria-hidden="true" />
+          {showCreate ? (
+            <X size={17} aria-hidden="true" />
+          ) : (
+            <Plus size={17} aria-hidden="true" />
+          )}
           <span>{showCreate ? 'Tutup Form' : 'Buat Laporan'}</span>
         </button>
       </div>

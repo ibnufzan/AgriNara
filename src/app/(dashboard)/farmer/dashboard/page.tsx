@@ -13,6 +13,7 @@ import {
   FileText,
   Leaf,
   Maximize2,
+  Plus,
   ShieldAlert,
   Sprout,
   Sun,
@@ -219,6 +220,13 @@ export default async function FarmerHomePage({
             untuk lahan Anda.
           </p>
         </div>
+        <Link
+          href={`${root}/reports?create=1`}
+          className="primary min-h-[44px] hover:no-underline"
+        >
+          <Plus size={17} aria-hidden="true" />
+          <span>Buat Laporan</span>
+        </Link>
       </div>
 
       {/* Exact 4-tone KPI cards matching company.css & Image 1 */}

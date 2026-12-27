@@ -8,7 +8,7 @@
   --line: #dce5f0;
   --officer-green: #08752a;
   display: grid;
-  grid-template-columns: clamp(224px, 15vw, 248px) minmax(0, 1fr);
+  grid-template-columns: clamp(220px, 14.1vw, 239px) minmax(0, 1fr);
   min-height: 100svh;
   overflow-x: clip;
   background: linear-gradient(145deg, #fafbfc, #f0f5fa 95%);
@@ -36,7 +36,7 @@
   top: 0;
   min-height: 100svh;
   align-self: start;
-  padding: 12px 14px 16px;
+  padding: 10px 14px 14px;
   display: flex;
   flex-direction: column;
   border: 0;
@@ -53,12 +53,12 @@
 }
 
 .officer-brand-row {
-  padding: 0 10px 10px;
+  padding: 0 10px 9px;
 }
 
 .officer-brand {
-  min-height: 46px;
-  font-size: clamp(24px, 1.85vw, 30px);
+  min-height: 49px;
+  font-size: clamp(26px, 1.95vw, 33px);
   font-weight: 680;
   letter-spacing: -0.055em;
   color: #ffffff;
@@ -94,28 +94,43 @@
   color: #ffffff;
 }
 
-.officer-nav-group {
-  padding: 10px 12px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: #9ecbb0;
-  text-transform: uppercase;
-}
-
 .desk .officer-sidebar nav {
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin-bottom: 6px;
   overflow: visible;
   white-space: normal;
 }
 
+.officer-nav-group {
+  position: relative;
+  padding: 3px 0 4px;
+  min-width: 0;
+}
+
+.officer-nav-group + .officer-nav-group::before {
+  content: '';
+  display: block;
+  margin: 0 6px 4px;
+  border-top: 1px solid #b2e0c66b;
+}
+
+.officer-nav-group > p {
+  margin: 0 0 4px 12px;
+  color: #e1f7e4;
+  font-weight: 650;
+  font-size: 14px;
+}
+
 .desk .officer-sidebar nav a {
   min-height: 38px;
-  border-radius: 10px;
-  padding: 7px 12px;
-  gap: 10px;
-  font-size: 13.5px;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 9px;
+  padding: 6px 12px;
+  gap: 12px;
+  font-size: clamp(13px, 0.88vw, 14px);
   font-weight: 500;
   color: #eaf7ee;
   transition: background 150ms ease, color 150ms ease;
@@ -134,8 +149,8 @@
 }
 
 .desk .officer-sidebar nav svg {
-  flex: 0 0 18px;
-  height: 18px;
+  flex: 0 0 21px;
+  height: 21px;
 }
 
 .officer-nav-badge {
@@ -159,30 +174,37 @@
 }
 
 .officer-sidebar-scenery {
-  height: clamp(48px, 8vh, 84px);
+  height: clamp(48px, 8vh, 78px);
   flex: none;
   margin: auto -14px 0;
-  padding-top: 10px;
   background:
     linear-gradient(#033724, #03472f10 42%, #063d2a 98%),
     url('/images/kebun-sidebar.webp') center 59% / cover;
 }
 
+.officer-sidebar-org-wrap {
+  position: relative;
+  margin-top: 4px;
+}
+
 .officer-sidebar-org {
-  margin-top: 6px;
-  min-height: 58px;
-  padding: 9px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 9px;
   border: 1px solid #2caa65;
   border-radius: 13px;
   background: #0d5339;
-  gap: 9px;
-  font-size: 13px;
-  color: #ffffff;
-  overflow-wrap: anywhere;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #f7fff7;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .desk .officer-sidebar-org:hover,
-.desk .officer-sidebar-org:focus-visible {
+.desk .officer-sidebar-org:focus-visible,
+.desk .officer-sidebar-org[aria-expanded='true'] {
   background: #156b47;
   border-color: #7bf793;
   text-decoration: none;
@@ -191,14 +213,12 @@
 .officer-sidebar-org-icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex: none;
-  border-radius: 999px;
+  border-radius: 9px;
   background: #e0f4e7;
   color: #104c34;
-  font-weight: 700;
-  font-size: 13px;
 }
 
 .officer-sidebar-org-name {
@@ -206,9 +226,86 @@
   min-width: 0;
 }
 
+.officer-sidebar-org-name strong {
+  display: block;
+  font-size: 12.5px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.officer-sidebar-org svg {
+  flex: none;
+}
+
+.officer-sidebar-org-chevron {
+  transition: transform 180ms ease;
+}
+
+.officer-sidebar-org-chevron.is-open {
+  transform: rotate(180deg);
+}
+
 .desk .officer-sidebar-org small {
+  display: block;
   color: #d5e8dc;
   font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.officer-sidebar-org-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 12px 30px #03221647;
+  padding: 4px;
+}
+
+.officer-sidebar-org-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 9px;
+  padding: 10px 12px;
+  min-height: 42px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.desk .officer-sidebar-org-menu :is(a, button):hover {
+  background: #eff7f1;
+  text-decoration: none;
+}
+
+.officer-sidebar-org-menu :focus-visible {
+  outline-color: var(--officer-green);
+}
+
+.desk .officer-sidebar-org-menu .officer-sidebar-org-logout {
+  color: #b42318;
+}
+
+.desk .officer-sidebar-org-menu .officer-sidebar-org-logout:hover {
+  background: #fef2f2;
+  color: #991b1b;
+  text-decoration: none;
 }
 
 .officer-main {
@@ -218,22 +315,57 @@
 .officer-top {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 14px;
-  min-height: 64px;
-  padding: 8px 24px;
+  gap: clamp(10px, 1.4vw, 18px);
+  min-height: 68px;
+  padding: 10px clamp(16px, 2vw, 28px);
+  background: #ffffffd9;
+  border-bottom: 1px solid #e4ecf3;
+}
+
+.officer-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.officer-top-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--line);
+}
+
+.officer-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: #ffffff;
-  border-bottom: 1px solid var(--line);
+  padding: 7px 14px;
+  min-height: 42px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: 0 1px 3px #1b3a4b0a;
+}
+
+.officer-date svg {
+  color: #263651;
+  flex: none;
 }
 
 .officer-bell {
   position: relative;
-  flex: 0 0 44px;
+  flex: 0 0 42px;
   display: grid;
-  min-height: 44px;
+  min-height: 42px;
   place-items: center;
   border-radius: 10px;
   color: var(--muted);
+  transition: background-color 150ms ease;
 }
 
 .officer-bell:hover {
@@ -243,8 +375,8 @@
 
 .officer-bell i {
   position: absolute;
-  top: 9px;
-  right: 10px;
+  top: 8px;
+  right: 9px;
   width: 9px;
   height: 9px;
   background: #da3748;
@@ -680,29 +812,50 @@
     width: 44px;
     height: 44px;
   }
-  .officer-nav-group,
-  .officer-sidebar-scenery,
-  .officer-sidebar-org {
-    display: none;
-  }
   .desk .officer-sidebar nav {
     display: none;
   }
-  .desk .officer-sidebar[data-open='true'] nav {
+  .desk .officer-sidebar nav[data-open='true'] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 8px;
-    padding: 4px 0 8px;
+    gap: 0 9px;
+    padding: 5px 0 10px;
   }
-  .desk .officer-sidebar[data-open='true'] .officer-nav-group {
+  .officer-nav-group {
+    min-width: 0;
+  }
+  .officer-nav-group + .officer-nav-group::before {
+    margin-inline: 2px;
+  }
+  .officer-nav-group > p {
+    margin-inline: 6px;
+    font-size: 12px;
+  }
+  .officer-sidebar-scenery,
+  .officer-sidebar-org-wrap {
+    display: none;
+  }
+  .officer-sidebar:has(nav[data-open='true']) .officer-sidebar-org-wrap {
     display: block;
-  }
-  .desk .officer-sidebar[data-open='true'] .officer-sidebar-org {
-    display: flex;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
   }
   .officer-top {
-    padding: 8px 14px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 9px 14px;
+  }
+  .officer-top-right {
+    gap: 6px;
+    margin-left: auto;
+  }
+  .officer-top-divider {
+    display: none;
+  }
+  .officer-date {
+    padding: 6px 9px;
+    font-size: 11.5px;
+    gap: 5px;
   }
   .officer-metrics {
     gap: 10px;
@@ -731,7 +884,7 @@
 }
 
 @media (max-width: 460px) {
-  .desk .officer-sidebar[data-open='true'] nav {
+  .desk .officer-sidebar nav[data-open='true'] {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Bell, ChevronDown, LogOut, Settings } from 'lucide-react';
+import { Bell, CalendarDays } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   officerContext,
@@ -7,7 +7,6 @@ import {
   officerMemberDetails,
 } from '@/features/officer/data';
 import { OfficerNav } from '@/features/officer/nav';
-import { logout } from '@/server/auth/actions';
 import './officer.css';
 
 export default async function OfficerLayout({
@@ -25,14 +24,16 @@ export default async function OfficerLayout({
   ]);
 
   const officerName = member?.fullName ?? 'Petugas Lapangan';
-  const initials =
-    officerName
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'PL';
-
   const root = `/officer/${companyId}`;
+
+  const today = new Date();
+  const dateText = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  }).format(today);
 
   return (
     <div className="officer-shell">
@@ -49,50 +50,27 @@ export default async function OfficerLayout({
 
       <div className="officer-main">
         <header className="officer-top">
-          <Link
-            href={`${root}/notifications`}
-            className="officer-bell"
-            aria-label={
-              counts.unreadNotifications
-                ? `Notifikasi, ${counts.unreadNotifications} belum dibaca`
-                : 'Notifikasi'
-            }
-          >
-            <Bell size={21} aria-hidden="true" />
-            {counts.unreadNotifications > 0 && <i aria-hidden="true" />}
-          </Link>
+          <div className="officer-top-right">
+            <Link
+              href={`${root}/notifications`}
+              className="officer-bell"
+              aria-label={
+                counts.unreadNotifications
+                  ? `Notifikasi, ${counts.unreadNotifications} belum dibaca`
+                  : 'Notifikasi'
+              }
+            >
+              <Bell size={20} aria-hidden="true" />
+              {counts.unreadNotifications > 0 && <i aria-hidden="true" />}
+            </Link>
 
-          <details className="officer-account">
-            <summary>
-              <span className="officer-account-avatar" aria-hidden="true">
-                {initials}
-              </span>
-              <span className="officer-account-meta hidden sm:flex">
-                <strong>Petugas Lapangan</strong>
-                <small>
-                  {officerName} · {membership.companyName}
-                </small>
-              </span>
-              <ChevronDown
-                size={15}
-                aria-hidden="true"
-                className="text-[#3b4a58]"
-              />
-            </summary>
-            <div>
-              <Link href="/workspace">Ruang kerja</Link>
-              <Link href={`${root}/profile`}>
-                <Settings size={15} aria-hidden="true" />
-                Pengaturan
-              </Link>
-              <form action={logout}>
-                <button type="submit">
-                  <LogOut size={15} aria-hidden="true" />
-                  Keluar
-                </button>
-              </form>
-            </div>
-          </details>
+            <span className="officer-top-divider" aria-hidden="true" />
+
+            <time className="officer-date" dateTime={today.toISOString()}>
+              <CalendarDays size={17} aria-hidden="true" />
+              <span>{dateText}</span>
+            </time>
+          </div>
         </header>
 
         <div

@@ -5,15 +5,18 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
 import { AgriNaraLogo } from '@/components/brand-logo';
+import { logout } from '@/server/auth/actions';
 import {
   CalendarDays,
-  ChevronRight,
+  ChevronUp,
   ClipboardCheck,
   Compass,
   FileCheck2,
+  HardHat,
   HelpCircle,
   History,
   LayoutGrid,
+  LogOut,
   Menu,
   Settings,
   Sprout,
@@ -42,7 +45,10 @@ export function OfficerNav({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [orgMenuOpen, setOrgMenuOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const orgMenuRef = useRef<HTMLDivElement>(null);
+  const orgTriggerRef = useRef<HTMLButtonElement>(null);
   const root = `/officer/${companyId}`;
 
   useEffect(() => {
@@ -56,6 +62,30 @@ export function OfficerNav({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
+
+  useEffect(() => {
+    if (!orgMenuOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (
+        orgMenuRef.current &&
+        !orgMenuRef.current.contains(event.target as Node)
+      ) {
+        setOrgMenuOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOrgMenuOpen(false);
+        orgTriggerRef.current?.focus();
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [orgMenuOpen]);
 
   const groups: Array<{ label: string; items: NavItem[] }> = [
     {
@@ -89,7 +119,7 @@ export function OfficerNav({
         },
         {
           href: root + '/approvals',
-          label: 'Persetujuan Pengadaan',
+          label: 'Persetujuan',
           icon: FileCheck2,
           badge: pendingApprovals,
         },
@@ -98,7 +128,7 @@ export function OfficerNav({
       ],
     },
     {
-      label: 'Sistem',
+      label: '',
       items: [
         { href: root + '/help', label: 'Bantuan', icon: HelpCircle },
         { href: root + '/profile', label: 'Pengaturan', icon: Settings },
@@ -111,43 +141,40 @@ export function OfficerNav({
     groups.flatMap((group) => group.items.map((item) => item.href)),
   );
 
-  const initials =
-    officerName
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'PL';
-
   return (
     <aside
       className="officer-sidebar"
-      data-open={open ? 'true' : 'false'}
       aria-label="Menu utama petugas lapangan"
     >
       <div className="officer-brand-row">
         <Link href={root} className="officer-brand">
-          <AgriNaraLogo size={30} className="shrink-0" />
+          <AgriNaraLogo size={32} className="shrink-0" />
           <span>AgriNara</span>
         </Link>
         <button
           ref={triggerRef}
           type="button"
           aria-expanded={open}
+          aria-controls="officer-navigation"
           aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
           onClick={() => setOpen((prev) => !prev)}
         >
           {open ? (
-            <X size={22} aria-hidden="true" />
+            <X size={21} aria-hidden="true" />
           ) : (
-            <Menu size={22} aria-hidden="true" />
+            <Menu size={21} aria-hidden="true" />
           )}
         </button>
       </div>
 
-      {groups.map((group) => (
-        <div key={group.label}>
-          <div className="officer-nav-group">{group.label}</div>
-          <nav aria-label={group.label}>
+      <nav
+        id="officer-navigation"
+        aria-label="Menu petugas lapangan"
+        data-open={open}
+      >
+        {groups.map((group) => (
+          <div key={group.label || 'other'} className="officer-nav-group">
+            {group.label && <p>{group.label}</p>}
             {group.items.map(({ href, label, icon: Icon, exact, badge }) => {
               const active = isActive(href, exact);
               return (
@@ -163,7 +190,7 @@ export function OfficerNav({
                   }}
                   aria-current={active ? 'page' : undefined}
                 >
-                  <Icon size={18} aria-hidden="true" />
+                  <Icon size={20} aria-hidden="true" />
                   <span className="truncate">{label}</span>
                   {typeof badge === 'number' && badge > 0 && (
                     <span className="officer-nav-badge">{badge}</span>
@@ -171,31 +198,72 @@ export function OfficerNav({
                 </Link>
               );
             })}
-          </nav>
-        </div>
-      ))}
+          </div>
+        ))}
+      </nav>
 
       <div className="officer-sidebar-scenery" aria-hidden="true" />
 
-      <Link
-        href={root + '/profile'}
-        className="officer-sidebar-org"
-        onMouseEnter={() => warm(root + '/profile')}
-        onFocus={() => warm(root + '/profile')}
-        onClick={() => {
-          markNavigating(root + '/profile');
-          setOpen(false);
-        }}
-      >
-        <span className="officer-sidebar-org-icon" aria-hidden="true">
-          {initials}
-        </span>
-        <span className="officer-sidebar-org-name">
-          <strong className="block truncate text-white">{officerName}</strong>
-          <small className="block">Petugas Lapangan</small>
-        </span>
-        <ChevronRight size={16} aria-hidden="true" />
-      </Link>
+      <div className="officer-sidebar-org-wrap" ref={orgMenuRef}>
+        {orgMenuOpen && (
+          <div
+            className="officer-sidebar-org-menu"
+            role="menu"
+            aria-label={'Menu akun ' + officerName}
+          >
+            <Link
+              href={root + '/profile'}
+              role="menuitem"
+              onMouseEnter={() => warm(root + '/profile')}
+              onFocus={() => warm(root + '/profile')}
+              onClick={() => {
+                markNavigating(root + '/profile');
+                setOrgMenuOpen(false);
+                setOpen(false);
+              }}
+            >
+              <Settings size={15} aria-hidden="true" />
+              <span>Profil petugas</span>
+            </Link>
+            <form action={logout}>
+              <button
+                type="submit"
+                role="menuitem"
+                className="officer-sidebar-org-logout"
+              >
+                <LogOut size={15} aria-hidden="true" />
+                <span>Keluar</span>
+              </button>
+            </form>
+          </div>
+        )}
+        <button
+          ref={orgTriggerRef}
+          type="button"
+          className="officer-sidebar-org"
+          aria-haspopup="menu"
+          aria-expanded={orgMenuOpen}
+          aria-label={'Menu akun ' + officerName}
+          onClick={() => setOrgMenuOpen((prev) => !prev)}
+        >
+          <span className="officer-sidebar-org-icon" aria-hidden="true">
+            <HardHat size={18} />
+          </span>
+          <span className="officer-sidebar-org-name">
+            <strong title={officerName}>{officerName}</strong>
+            <small>Petugas Lapangan</small>
+          </span>
+          <ChevronUp
+            size={15}
+            aria-hidden="true"
+            className={
+              orgMenuOpen
+                ? 'officer-sidebar-org-chevron is-open'
+                : 'officer-sidebar-org-chevron'
+            }
+          />
+        </button>
+      </div>
     </aside>
   );
 }

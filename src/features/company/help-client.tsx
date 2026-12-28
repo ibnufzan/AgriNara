@@ -66,6 +66,22 @@ const COMPANY_FAQS = [
     q: 'Bagaimana cara mengunduh rekap operasional untuk pelaporan internal?',
     a: 'Buka menu Laporan, pilih jenis laporan yang diinginkan (Kontrak, Budidaya, Modal, Pengadaan, Kinerja, atau Aktivitas AI), lalu klik Unduh CSV.',
   },
+  {
+    q: 'Di mana cara menambahkan lahan dan menugaskan petugas untuk seorang petani?',
+    a: 'Buka menu Petani Mitra lalu klik detail petani terkait. Di bagian Lahan Terdaftar Anda dapat menambahkan data lahan (alamat, koordinat, dan luas), serta menetapkan petugas lapangan penanggung jawab di halaman yang sama.',
+  },
+  {
+    q: 'Apa yang harus dilakukan jika email aktivasi mitra tidak masuk atau kedaluwarsa?',
+    a: 'Tautan aktivasi berlaku selama 24 jam. Buka kembali halaman mitra terkait (Petani Mitra, Petugas Lapangan, atau Kios Mitra) lalu klik kirim ulang setelah jeda 1 menit; tautan lama otomatis dibatalkan.',
+  },
+  {
+    q: 'Bagaimana alur kerja Kios Mitra dan pencairan modal pengadaan?',
+    a: 'Daftarkan kios melalui menu Kios Mitra. Setelah pengadaan disetujui petugas, saldo berpindah ke Dicadangkan dan voucher digital diterbitkan. Dana baru tercatat Tersalurkan setelah barang diserahkan di kios dan dikonfirmasi petani.',
+  },
+  {
+    q: 'Apakah saldo Modal Kemitraan terhubung langsung ke rekening bank perusahaan?',
+    a: 'Tidak. Modal Kemitraan menggunakan pencatatan escrow simulasi (virtual ledger) per kontrak untuk mengawal alokasi anggaran, pencadangan pengadaan, dan audit penyaluran barang. Jika pengadaan ditolak atau dibatalkan, saldo yang dicadangkan kembali ke Tersedia.',
+  },
 ];
 
 export function CompanyHelpClient() {

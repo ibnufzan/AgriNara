@@ -9,6 +9,7 @@ import {
   SupplierProfileClient,
   type SupplierSettingsSection,
 } from '@/features/supplier/profile-client';
+import { profileAvatarHref } from '@/server/services/profile-avatar';
 
 async function SupplierPartnershipsList({
   supplierId,
@@ -91,6 +92,7 @@ export default async function SupplierProfilePage({
           fullName: account.fullName,
           email: account.email,
           phone: account.phone,
+          avatarUrl: profileAvatarHref(account.avatarUrl),
         }}
         supplier={{
           id: supplier.id,

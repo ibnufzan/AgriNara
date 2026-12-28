@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
 import { AgriNaraLogo } from '@/components/brand-logo';
+import { SidebarAvatar } from '@/components/sidebar-avatar';
 import { logout } from '@/server/auth/actions';
 import {
   CalendarDays,
@@ -35,11 +36,13 @@ type NavItem = {
 export function OfficerNav({
   companyId,
   officerName,
+  avatarUrl,
   pendingReports,
   pendingApprovals,
 }: {
   companyId: string;
   officerName: string;
+  avatarUrl?: string | null;
   pendingReports: number;
   pendingApprovals: number;
 }) {
@@ -246,8 +249,11 @@ export function OfficerNav({
           aria-label={'Menu akun ' + officerName}
           onClick={() => setOrgMenuOpen((prev) => !prev)}
         >
-          <span className="officer-sidebar-org-icon" aria-hidden="true">
-            <HardHat size={18} />
+          <span
+            className="officer-sidebar-org-icon overflow-hidden"
+            aria-hidden="true"
+          >
+            <SidebarAvatar src={avatarUrl} fallback={<HardHat size={18} />} />
           </span>
           <span className="officer-sidebar-org-name">
             <strong title={officerName}>{officerName}</strong>

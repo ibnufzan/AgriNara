@@ -8,6 +8,7 @@ import {
 } from '@/features/farmer/data';
 import { FarmerProfileClient, type FarmerSettingsSection } from '@/features/farmer/profile-client';
 import { FarmerLazyMap } from '@/features/farmer/profile-map';
+import { profileAvatarHref } from '@/server/services/profile-avatar';
 
 type FarmSummary = {
   id: string;
@@ -116,6 +117,7 @@ export default async function FarmerProfilePage({
           fullName: account.fullName,
           email: account.email,
           phone: account.phone,
+          avatarUrl: profileAvatarHref(account.avatarUrl),
         }}
         farmerCode={farmerProfile?.farmerCode ?? null}
         address={farmerProfile?.address ?? null}

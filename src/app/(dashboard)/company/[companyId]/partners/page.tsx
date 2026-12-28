@@ -22,6 +22,7 @@ import { profile } from '@/server/auth/access';
 import { requireCompany } from '@/server/auth/route-access';
 import { cachedRead } from '@/server/read-cache';
 import { managedInvitations } from '@/server/services/activation';
+import { profileAvatarHref } from '@/server/services/profile-avatar';
 
 function formatInvitations(
   activation: Awaited<ReturnType<typeof managedInvitations>>,
@@ -84,6 +85,7 @@ export default async function Partners({
         admin={{
           fullName: account?.fullName ?? 'Admin Perusahaan',
           email: account?.email ?? company.email,
+          avatarUrl: profileAvatarHref(account?.avatarUrl),
         }}
         unreadCount={unreadCount}
         aiConfigured={Boolean(

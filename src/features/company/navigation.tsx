@@ -9,6 +9,7 @@ import {
   Store, UsersRound, X,
 } from 'lucide-react';
 import { AgriNaraLogo } from '@/components/brand-logo';
+import { SidebarAvatar } from '@/components/sidebar-avatar';
 import { useFastNav } from '@/features/operations/use-fast-nav';
 import { logout } from '@/server/auth/actions';
 
@@ -38,9 +39,11 @@ const groups = [
 export function CompanyNavigation({
   root,
   company,
+  avatarUrl,
 }: {
   root: string;
   company: string;
+  avatarUrl?: string | null;
 }) {
   const pathname = usePathname();
   const view = useSearchParams().get('view');
@@ -201,8 +204,11 @@ export function CompanyNavigation({
           aria-label={'Menu akun ' + company}
           onClick={() => setOrgMenuOpen((prev) => !prev)}
         >
-          <span className="company-sidebar-org-icon">
-            <Building2 size={19} aria-hidden />
+          <span className="company-sidebar-org-icon overflow-hidden">
+            <SidebarAvatar
+              src={avatarUrl}
+              fallback={<Building2 size={19} aria-hidden />}
+            />
           </span>
           <span className="company-sidebar-org-name">
             <strong title={company}>{company}</strong>

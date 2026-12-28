@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from 'react';
 import { DashboardTopbarHeading } from '@/components/dashboard-topbar-heading';
 import { supplierContext, supplierCounts } from '@/features/supplier/data';
 import { SupplierNav } from '@/features/supplier/nav';
+import { profileAvatarHref } from '@/server/services/profile-avatar';
 import './supplier.css';
 
 export default async function SupplierLayout({
@@ -11,7 +12,7 @@ export default async function SupplierLayout({
 }: {
   children: ReactNode;
 }) {
-  const { supplier, scope } = await supplierContext();
+  const { account, supplier, scope } = await supplierContext();
   const counts = await supplierCounts(scope);
 
   const today = new Date();
@@ -31,6 +32,7 @@ export default async function SupplierLayout({
 
       <SupplierNav
         supplierName={supplier.name}
+        avatarUrl={profileAvatarHref(account.avatarUrl)}
         pendingOrders={counts.pendingConfirmation + counts.processingOrders}
         readyForHandover={counts.readyForHandover}
         lowStockCount={counts.lowStockCount}

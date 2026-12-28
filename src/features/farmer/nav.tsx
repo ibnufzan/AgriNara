@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
 import { AgriNaraLogo } from '@/components/brand-logo';
+import { SidebarAvatar } from '@/components/sidebar-avatar';
 import { logout } from '@/server/auth/actions';
 import {
   ChevronUp,
@@ -33,11 +34,13 @@ type NavItem = {
 
 export function FarmerNav({
   farmerName,
+  avatarUrl,
   pendingContracts,
   revisionReports,
   activeVouchers,
 }: {
   farmerName: string;
+  avatarUrl?: string | null;
   pendingContracts: number;
   revisionReports: number;
   activeVouchers: number;
@@ -237,8 +240,11 @@ export function FarmerNav({
           aria-label={'Menu akun ' + farmerName}
           onClick={() => setOrgMenuOpen((prev) => !prev)}
         >
-          <span className="farmer-sidebar-org-icon" aria-hidden="true">
-            <UserRound size={18} />
+          <span
+            className="farmer-sidebar-org-icon overflow-hidden"
+            aria-hidden="true"
+          >
+            <SidebarAvatar src={avatarUrl} fallback={<UserRound size={18} />} />
           </span>
           <span className="farmer-sidebar-org-name">
             <strong title={farmerName}>{farmerName}</strong>

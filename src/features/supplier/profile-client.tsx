@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { Bell, LayoutGrid, ShieldCheck, Store } from 'lucide-react';
+import { AvatarUploader } from '@/features/operations/avatar-uploader';
 import { ProfileEditForm } from '@/features/operations/profile-form';
 
 const PartnershipMap = dynamic(
@@ -37,6 +38,7 @@ export function SupplierProfileClient({
     fullName: string;
     email: string;
     phone: string | null;
+    avatarUrl: string | null;
   };
   supplier: {
     id: string;
@@ -108,16 +110,13 @@ export function SupplierProfileClient({
               </span>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-[120px_minmax(0,1fr)] md:items-start">
-              <div className="flex flex-col items-center gap-2 text-center">
-                <div
-                  aria-hidden="true"
-                  className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-[#bfe8c7] bg-[#def8e2] text-2xl font-bold text-[#08752a]"
-                >
-                  {initials}
-                </div>
-                <small className="text-xs text-[#3b4a58]">Kios Mitra</small>
-              </div>
+            <div className="grid gap-6 md:grid-cols-[152px_minmax(0,1fr)] md:items-start">
+              <AvatarUploader
+                initialAvatarUrl={account.avatarUrl}
+                initials={initials}
+                name={supplier.name}
+                subtitle="Kios Mitra"
+              />
 
               <dl className="space-y-3">
                 <div className="grid gap-1.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:items-center">

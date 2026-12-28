@@ -431,6 +431,7 @@ export const officerMemberDetails = cache(
           fullName: users.fullName,
           email: users.email,
           phone: users.phone,
+          avatarUrl: users.avatarUrl,
         })
         .from(companyMembers)
         .innerJoin(users, eq(users.id, companyMembers.userId))

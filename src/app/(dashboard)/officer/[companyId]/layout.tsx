@@ -8,6 +8,7 @@ import {
   officerMemberDetails,
 } from '@/features/officer/data';
 import { OfficerNav } from '@/features/officer/nav';
+import { profileAvatarHref } from '@/server/services/profile-avatar';
 import './officer.css';
 
 export default async function OfficerLayout({
@@ -45,6 +46,7 @@ export default async function OfficerLayout({
       <OfficerNav
         companyId={companyId}
         officerName={officerName}
+        avatarUrl={profileAvatarHref(member?.avatarUrl)}
         pendingReports={counts.pendingReports}
         pendingApprovals={counts.pendingApprovals}
       />

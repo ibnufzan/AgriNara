@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useFastNav } from '@/features/operations/use-fast-nav';
 import { AgriNaraLogo } from '@/components/brand-logo';
+import { SidebarAvatar } from '@/components/sidebar-avatar';
 import { logout } from '@/server/auth/actions';
 import {
   ChevronUp,
@@ -35,11 +36,13 @@ type NavItem = {
 
 export function SupplierNav({
   supplierName,
+  avatarUrl,
   pendingOrders,
   readyForHandover,
   lowStockCount,
 }: {
   supplierName: string;
+  avatarUrl?: string | null;
   pendingOrders: number;
   readyForHandover: number;
   lowStockCount: number;
@@ -256,8 +259,11 @@ export function SupplierNav({
           aria-label={'Menu akun ' + supplierName}
           onClick={() => setOrgMenuOpen((prev) => !prev)}
         >
-          <span className="supplier-sidebar-org-icon" aria-hidden="true">
-            <Store size={18} />
+          <span
+            className="supplier-sidebar-org-icon overflow-hidden"
+            aria-hidden="true"
+          >
+            <SidebarAvatar src={avatarUrl} fallback={<Store size={18} />} />
           </span>
           <span className="supplier-sidebar-org-name">
             <strong title={supplierName}>{supplierName}</strong>

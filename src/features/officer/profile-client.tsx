@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Bell, ShieldCheck, UserRound } from 'lucide-react';
+import { AvatarUploader } from '@/features/operations/avatar-uploader';
 import { ProfileEditForm } from '@/features/operations/profile-form';
 
 export type OfficerSettingsSection = 'profile' | 'security' | 'notifications';
@@ -13,6 +14,7 @@ export function OfficerProfileClient({
   initialSection,
   fullName,
   initials,
+  avatarUrl,
   email,
   phone,
   approvalLimitLabel,
@@ -23,6 +25,7 @@ export function OfficerProfileClient({
   initialSection: OfficerSettingsSection;
   fullName: string;
   initials: string;
+  avatarUrl: string | null;
   email: string;
   phone: string | null;
   approvalLimitLabel: string;
@@ -80,18 +83,13 @@ export function OfficerProfileClient({
               </span>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-[120px_minmax(0,1fr)] md:items-start">
-              <div className="flex flex-col items-center gap-2 text-center">
-                <div
-                  aria-hidden="true"
-                  className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-[#bfe8c7] bg-[#def8e2] text-2xl font-bold text-[#08752a]"
-                >
-                  {initials}
-                </div>
-                <small className="text-xs text-[#3b4a58]">
-                  Petugas Lapangan
-                </small>
-              </div>
+            <div className="grid gap-6 md:grid-cols-[152px_minmax(0,1fr)] md:items-start">
+              <AvatarUploader
+                initialAvatarUrl={avatarUrl}
+                initials={initials}
+                name={fullName}
+                subtitle="Petugas Lapangan"
+              />
 
               <dl className="space-y-3">
                 <div className="grid gap-1.5 sm:grid-cols-[148px_minmax(0,1fr)] sm:items-center">

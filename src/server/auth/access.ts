@@ -95,6 +95,7 @@ export const companyAccess = cache(
             companyId: companies.id,
             companyName: companies.name,
             userId: companyMembers.userId,
+            avatarUrl: users.avatarUrl,
           })
           .from(companyMembers)
           .innerJoin(companies, eq(companies.id, companyMembers.companyId))

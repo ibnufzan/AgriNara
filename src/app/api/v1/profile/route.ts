@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { farmers, suppliers, users } from '@/db/schema/identity';
 import { profile } from '@/server/auth/access';
 import { invalidateReadCache } from '@/server/read-cache';
+import { profileAvatarHref } from '@/server/services/profile-avatar';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 
@@ -80,6 +81,7 @@ export async function GET() {
           fullName: account.fullName,
           email: account.email,
           phone: account.phone,
+          avatarUrl: profileAvatarHref(account.avatarUrl),
         },
         farmer: farmer
           ? {
@@ -209,6 +211,7 @@ export async function PATCH(request: Request) {
           fullName: updated.nextUser.fullName,
           email: updated.nextUser.email,
           phone: updated.nextUser.phone,
+          avatarUrl: profileAvatarHref(updated.nextUser.avatarUrl),
         },
         farmer: updated.nextFarmer
           ? {

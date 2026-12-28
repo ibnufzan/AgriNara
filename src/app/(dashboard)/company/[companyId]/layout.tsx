@@ -6,6 +6,7 @@ import { CompanyNavigation } from '@/features/company/navigation';
 import { requireCompany } from '@/server/auth/route-access';
 import { cachedRead } from '@/server/read-cache';
 import { unreadNotifications } from '@/server/services/notifications';
+import { profileAvatarHref } from '@/server/services/profile-avatar';
 import './company.css';
 
 export default async function Layout({
@@ -37,7 +38,11 @@ export default async function Layout({
         Lewati navigasi
       </a>
       <Suspense>
-        <CompanyNavigation root={root} company={company.companyName} />
+        <CompanyNavigation
+          root={root}
+          company={company.companyName}
+          avatarUrl={profileAvatarHref(company.avatarUrl)}
+        />
       </Suspense>
       <div className="company-main">
         <header className="company-top">

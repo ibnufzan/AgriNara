@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { Bell, ShieldCheck, UserRound } from 'lucide-react';
+import { AvatarUploader } from '@/features/operations/avatar-uploader';
 import { ProfileEditForm } from '@/features/operations/profile-form';
 
 export type FarmerSettingsSection = 'profile' | 'security' | 'notifications';
@@ -24,6 +25,7 @@ export function FarmerProfileClient({
     fullName: string;
     email: string;
     phone: string | null;
+    avatarUrl: string | null;
   };
   farmerCode: string | null;
   address: string | null;
@@ -91,19 +93,15 @@ export function FarmerProfileClient({
               </span>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-[120px_minmax(0,1fr)] md:items-start">
-              <div className="flex flex-col items-center gap-2 text-center">
-                <div
-                  aria-hidden="true"
-                  className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-[#bfe8c7] bg-[#def8e2] text-2xl font-bold text-[#08752a]"
-                >
-                  {initials || 'PT'}
-                </div>
-                <small className="text-xs text-[#3b4a58]">
-                  Petani Mitra
-                  {farmerCode ? ` · ${farmerCode}` : ''}
-                </small>
-              </div>
+            <div className="grid gap-6 md:grid-cols-[152px_minmax(0,1fr)] md:items-start">
+              <AvatarUploader
+                initialAvatarUrl={account.avatarUrl}
+                initials={initials || 'PT'}
+                name={account.fullName}
+                subtitle={
+                  farmerCode ? `Petani Mitra · ${farmerCode}` : 'Petani Mitra'
+                }
+              />
 
               <dl className="space-y-3">
                 <div className="grid gap-1.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:items-center">

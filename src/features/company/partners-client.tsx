@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { LocationSyncFields } from '@/components/maps/location-sync-fields';
 import { Input } from '@/features/operations/fields';
+import { AvatarUploader } from '@/features/operations/avatar-uploader';
 import { OperationForm } from '@/features/operations/form';
 
 export type FarmerViewItem = {
@@ -905,6 +906,7 @@ export function SettingsView({
   admin: {
     fullName: string;
     email: string;
+    avatarUrl: string | null;
   };
   unreadCount: number;
   aiConfigured: boolean;
@@ -912,6 +914,12 @@ export function SettingsView({
   const [tab, setTab] = useState<
     'profile' | 'security' | 'notifications' | 'integrations'
   >('profile');
+  const adminInitials =
+    admin.fullName
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'AP';
 
   const api = (action: string) =>
     '/api/v1/partners/' + action + '?companyId=' + companyId;
@@ -982,6 +990,16 @@ export function SettingsView({
                 </span>
               </div>
 
+              <div className="mt-4">
+                <AvatarUploader
+                  layout="inline"
+                  initialAvatarUrl={admin.avatarUrl}
+                  initials={adminInitials}
+                  name={admin.fullName}
+                  subtitle={`${admin.fullName} · JPG, PNG, atau WebP · Maks. 2 MB`}
+                />
+              </div>
+
               <OperationForm url={api('profile')} label="Simpan Perubahan">
                 <div className="fields !my-2">
                   <Input
@@ -1030,6 +1048,13 @@ export function SettingsView({
                   aktif.
                 </p>
               </div>
+              <AvatarUploader
+                layout="inline"
+                initialAvatarUrl={admin.avatarUrl}
+                initials={adminInitials}
+                name={admin.fullName}
+                subtitle={`${admin.fullName} · JPG, PNG, atau WebP · Maks. 2 MB`}
+              />
               <dl className="fields !my-0">
                 <div>
                   <dt>Nama Admin</dt>

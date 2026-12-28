@@ -8,6 +8,7 @@ import {
   OfficerProfileClient,
   type OfficerSettingsSection,
 } from '@/features/officer/profile-client';
+import { profileAvatarHref } from '@/server/services/profile-avatar';
 
 export default async function OfficerProfilePage({
   params,
@@ -59,6 +60,7 @@ export default async function OfficerProfilePage({
         initialSection={initialSection}
         fullName={fullName}
         initials={initials}
+        avatarUrl={profileAvatarHref(member?.avatarUrl)}
         email={member?.email ?? '-'}
         phone={member?.phone ?? null}
         approvalLimitLabel={approvalLimitLabel}

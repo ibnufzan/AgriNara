@@ -9,6 +9,7 @@ import {
 } from '@/features/farmer/data';
 import { FarmerNav } from '@/features/farmer/nav';
 import { FarmerFarmPicker } from '@/features/farmer/ui';
+import { profileAvatarHref } from '@/server/services/profile-avatar';
 import './farmer.css';
 
 export default async function FarmerLayout({
@@ -44,6 +45,7 @@ export default async function FarmerLayout({
 
       <FarmerNav
         farmerName={account.fullName}
+        avatarUrl={profileAvatarHref(account.avatarUrl)}
         pendingContracts={counts.pendingContracts}
         revisionReports={counts.revisionReports}
         activeVouchers={counts.activeVouchers}

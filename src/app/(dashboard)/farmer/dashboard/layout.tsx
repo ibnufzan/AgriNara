@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Bell, CalendarDays } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
+import { DashboardTopbarHeading } from '@/components/dashboard-topbar-heading';
 import {
   farmerContext,
   farmerContractsList,
@@ -50,11 +51,15 @@ export default async function FarmerLayout({
 
       <div className="farmer-main">
         <header className="farmer-top">
-          <Suspense>
-            <FarmerFarmPicker farms={farms} />
+          <Suspense fallback={<div className="dash-top-heading" />}>
+            <DashboardTopbarHeading role="farmer" userName={account.fullName} />
           </Suspense>
 
           <div className="farmer-top-right">
+            <Suspense>
+              <FarmerFarmPicker farms={farms} />
+            </Suspense>
+
             <Link
               href="/farmer/dashboard/notifications"
               className="farmer-bell"

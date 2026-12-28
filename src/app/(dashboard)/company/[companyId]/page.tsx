@@ -116,7 +116,10 @@ export default async function Dashboard({
   params: Promise<{ companyId: string }>;
 }) {
   const { companyId } = await params;
-  const { userId } = await requireCompany(companyId, 'COMPANY_ADMIN');
+  const { userId, companyName } = await requireCompany(
+    companyId,
+    'COMPANY_ADMIN',
+  );
   const dashboard = await companyDashboard(companyId, userId);
   const { stats, stages, capital, parcels, runs, trade, inbox, events } =
     dashboard;
@@ -247,7 +250,7 @@ export default async function Dashboard({
       <div className="company-welcome">
         <div>
           <h1>
-            Selamat Datang, Tim AgriNara! <span aria-hidden="true">👋</span>
+            Selamat Datang, {companyName}!
           </h1>
           <p>
             Pantau pelaksanaan kemitraan, perkembangan budidaya, dan rekomendasi

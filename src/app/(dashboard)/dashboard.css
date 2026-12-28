@@ -385,3 +385,105 @@
     touch-action: manipulation;
   }
 }
+
+/* Unified topbar page heading across all 4 dashboards */
+.desk :is(.company-top, .farmer-top, .officer-top, .supplier-top):has(.dash-top-heading) {
+  min-height: 82px;
+  padding-top: 15px;
+  padding-bottom: 15px;
+}
+
+.dash-top-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dash-top-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: #eaf7ee;
+  color: #157a2e;
+}
+
+.dash-top-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.desk .dash-top-copy h1 {
+  margin: 0;
+  font-size: clamp(21px, 1.6vw, 26px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-top-copy p {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Suppress duplicated body headings now rendered inside the topbar,
+   while preserving any inline action buttons or detail breadcrumbs */
+.desk:has(.dash-top-heading) .company-welcome {
+  display: none;
+}
+
+.desk:has(.dash-top-heading) .content .title:not(:has(a, button, form)) {
+  display: none;
+}
+
+.desk:has(.dash-top-heading) .content .title:has(a, button, form) {
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+.desk:has(.dash-top-heading) .content .title > h1,
+.desk:has(.dash-top-heading) .content .title > div:first-child:not(:has(a, button, form)) {
+  display: none;
+}
+
+.desk:has(.dash-top-heading) .content .title:has(> div:first-child a) {
+  justify-content: space-between;
+}
+
+@media (max-width: 850px) {
+  .desk :is(.company-top, .farmer-top, .officer-top, .supplier-top):has(.dash-top-heading) {
+    min-height: 60px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .dash-top-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+  .dash-top-copy p {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .dash-top-icon {
+    display: none;
+  }
+  .desk .dash-top-copy h1 {
+    font-size: 16.5px;
+  }
+}

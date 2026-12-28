@@ -19,6 +19,7 @@ import {
   users,
 } from '@/db/schema/identity';
 import {
+  audit,
   farmReports,
   orders,
   procurement,
@@ -794,4 +795,192 @@ export async function companyEscrowEvents(accountId: string) {
       .orderBy(desc(ledger.createdAt))
       .limit(100),
   );
+}
+
+export async function companyReportsOverview(companyId: string) {
+  return cachedRead(`company:reports-overview:${companyId}`, async () => {
+    const [
+      contractRows,
+      farmRows,
+      reportRows,
+      procurementRows,
+      auditRows,
+      agentRuns,
+    ] = await Promise.all([
+      db()
+        .select({
+          id: contracts.id,
+          number: contracts.number,
+          crop: contracts.crop,
+          variety: contracts.variety,
+          target: contracts.target,
+          unit: contracts.unit,
+          budget: contracts.budget,
+          status: contracts.status,
+          start: contracts.start,
+          harvest: contracts.harvest,
+          createdAt: contracts.createdAt,
+          updatedAt: contracts.updatedAt,
+          farmId: farms.id,
+          farmName: farms.name,
+          farmAddress: farms.address,
+          farmArea: farms.area,
+          farmerName: users.fullName,
+          escrowTotal: accounts.total,
+          escrowAvailable: accounts.available,
+          escrowReserved: accounts.reserved,
+          escrowDisbursed: accounts.disbursed,
+          escrowReturned: accounts.returned,
+          escrowClosedAt: accounts.closedAt,
+        })
+        .from(contracts)
+        .innerJoin(farms, eq(farms.id, contracts.farmId))
+        .innerJoin(farmers, eq(farmers.id, contracts.farmerId))
+        .innerJoin(users, eq(users.id, farmers.userId))
+        .leftJoin(accounts, eq(accounts.contractId, contracts.id))
+        .where(eq(contracts.companyId, companyId))
+        .orderBy(desc(contracts.updatedAt)),
+      db()
+        .select({
+          id: farms.id,
+          name: farms.name,
+          address: farms.address,
+          area: farms.area,
+        })
+        .from(farms)
+        .where(and(eq(farms.companyId, companyId), eq(farms.status, 'active')))
+        .orderBy(farms.name),
+      db()
+        .select({
+          id: farmReports.id,
+          contractId: farmReports.contractId,
+          contractNumber: contracts.number,
+          farmId: farms.id,
+          farmName: farms.name,
+          crop: contracts.crop,
+          stage: farmReports.stage,
+          risk: farmReports.risk,
+          status: farmReports.status,
+          notes: farmReports.notes,
+          createdAt: farmReports.createdAt,
+        })
+        .from(farmReports)
+        .innerJoin(contracts, eq(contracts.id, farmReports.contractId))
+        .innerJoin(farms, eq(farms.id, contracts.farmId))
+        .where(eq(contracts.companyId, companyId))
+        .orderBy(desc(farmReports.createdAt))
+        .limit(200),
+      db()
+        .select({
+          id: procurement.id,
+          contractId: procurement.contractId,
+          contractNumber: contracts.number,
+          farmId: farms.id,
+          farmName: farms.name,
+          supplierName: suppliers.name,
+          total: procurement.total,
+          requestStatus: procurement.status,
+          orderStatus: orders.status,
+          items: procurement.items,
+          createdAt: procurement.createdAt,
+        })
+        .from(procurement)
+        .innerJoin(contracts, eq(contracts.id, procurement.contractId))
+        .innerJoin(farms, eq(farms.id, contracts.farmId))
+        .innerJoin(suppliers, eq(suppliers.id, procurement.supplierId))
+        .leftJoin(orders, eq(orders.requestId, procurement.id))
+        .where(eq(contracts.companyId, companyId))
+        .orderBy(desc(procurement.createdAt))
+        .limit(150),
+      db()
+        .select({
+          id: audit.id,
+          action: audit.action,
+          actorName: users.fullName,
+          targetId: audit.targetId,
+          createdAt: audit.createdAt,
+        })
+        .from(audit)
+        .innerJoin(users, eq(users.id, audit.actorId))
+        .where(eq(audit.companyId, companyId))
+        .orderBy(desc(audit.createdAt))
+        .limit(60),
+      companyAgentRuns(companyId, 30),
+    ]);
+
+    return {
+      contracts: contractRows.map((row) => ({
+        id: row.id,
+        number: row.number,
+        crop: row.crop,
+        variety: row.variety,
+        target: Number(row.target),
+        unit: row.unit,
+        budget: Number(row.budget),
+        status: row.status,
+        start: String(row.start),
+        harvest: String(row.harvest),
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+        farmId: row.farmId,
+        farmName: row.farmName,
+        farmAddress: row.farmAddress,
+        farmArea: Number(row.farmArea),
+        farmerName: row.farmerName,
+        escrowTotal: Number(row.escrowTotal ?? row.budget),
+        escrowAvailable: Number(row.escrowAvailable ?? 0n),
+        escrowReserved: Number(row.escrowReserved ?? 0n),
+        escrowDisbursed: Number(row.escrowDisbursed ?? 0n),
+        escrowReturned: Number(row.escrowReturned ?? 0n),
+        escrowClosed: Boolean(row.escrowClosedAt),
+      })),
+      farms: farmRows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        address: row.address,
+        area: Number(row.area),
+      })),
+      reports: reportRows.map((row) => ({
+        id: row.id,
+        contractId: row.contractId,
+        contractNumber: row.contractNumber,
+        farmId: row.farmId,
+        farmName: row.farmName,
+        crop: row.crop,
+        stage: row.stage,
+        risk: row.risk,
+        status: row.status,
+        notes: row.notes,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      procurements: procurementRows.map((row) => ({
+        id: row.id,
+        contractId: row.contractId,
+        contractNumber: row.contractNumber,
+        farmId: row.farmId,
+        farmName: row.farmName,
+        supplierName: row.supplierName,
+        total: Number(row.total),
+        status: row.orderStatus ?? row.requestStatus,
+        itemName: row.items[0]?.name ?? 'Pengadaan sarana',
+        itemCount: row.items.length,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      auditLogs: auditRows.map((row) => ({
+        id: row.id,
+        action: row.action,
+        actorName: row.actorName,
+        targetId: row.targetId,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      agentRuns: (agentRuns ?? []).map((run) => ({
+        id: run.id,
+        triggerType: run.triggerType,
+        modelName: run.modelName,
+        status: run.status,
+        resultSummary: run.resultSummary ?? '',
+        createdAt: run.createdAt.toISOString(),
+      })),
+    };
+  });
 }

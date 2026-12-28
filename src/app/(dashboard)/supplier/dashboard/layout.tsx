@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Bell, CalendarDays } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { DashboardTopbarHeading } from '@/components/dashboard-topbar-heading';
 import { supplierContext, supplierCounts } from '@/features/supplier/data';
 import { SupplierNav } from '@/features/supplier/nav';
 import './supplier.css';
@@ -37,6 +38,10 @@ export default async function SupplierLayout({
 
       <div className="supplier-main">
         <header className="supplier-top">
+          <Suspense fallback={<div className="dash-top-heading" />}>
+            <DashboardTopbarHeading role="supplier" />
+          </Suspense>
+
           <div className="supplier-top-right">
             <Link
               href="/supplier/dashboard/notifications"

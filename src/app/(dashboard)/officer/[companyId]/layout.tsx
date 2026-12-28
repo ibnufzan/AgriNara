@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Bell, CalendarDays } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { DashboardTopbarHeading } from '@/components/dashboard-topbar-heading';
 import {
   officerContext,
   officerCounts,
@@ -50,6 +51,10 @@ export default async function OfficerLayout({
 
       <div className="officer-main">
         <header className="officer-top">
+          <Suspense fallback={<div className="dash-top-heading" />}>
+            <DashboardTopbarHeading role="officer" />
+          </Suspense>
+
           <div className="officer-top-right">
             <Link
               href={`${root}/notifications`}

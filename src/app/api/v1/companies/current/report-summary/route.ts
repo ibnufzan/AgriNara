@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '@/db';
 import { accounts, contracts, farms } from '@/db/schema/contracts';
 import { farmers, users } from '@/db/schema/identity';
-import { farmReports, orders, procurement } from '@/db/schema/operations';
+import { audit, farmReports, orders, procurement } from '@/db/schema/operations';
 import { companyAgentRuns } from '@/features/company/data';
 import { companyAccess } from '@/server/auth/access';
 import { overview } from '@/server/repositories/contracts';
@@ -25,6 +25,8 @@ const reportTypeSchema = z
     'cultivation',
     'escrow',
     'procurement',
+    'harvest',
+    'audit',
     'performance',
     'ai',
   ])
@@ -190,6 +192,76 @@ export async function GET(request: Request) {
         r.items[0]?.name ?? 'Pengadaan',
         String(r.total),
         r.orderStatus ?? r.requestStatus,
+        r.createdAt.toISOString(),
+      ]),
+    ];
+  } else if (type.data === 'harvest') {
+    filename = 'laporan-hasil-panen-agrinara.csv';
+    const data = await db()
+      .select({
+        number: contracts.number,
+        farmer: users.fullName,
+        farm: farms.name,
+        crop: contracts.crop,
+        variety: contracts.variety,
+        area: farms.area,
+        target: contracts.target,
+        unit: contracts.unit,
+        harvest: contracts.harvest,
+        status: contracts.status,
+      })
+      .from(contracts)
+      .innerJoin(farms, eq(farms.id, contracts.farmId))
+      .innerJoin(farmers, eq(farmers.id, contracts.farmerId))
+      .innerJoin(users, eq(users.id, farmers.userId))
+      .where(eq(contracts.companyId, companyId.data))
+      .orderBy(desc(contracts.harvest));
+    rows = [
+      [
+        'Kode Kontrak',
+        'Petani',
+        'Lahan',
+        'Komoditas',
+        'Varietas',
+        'Luas (Ha)',
+        'Target Panen',
+        'Satuan',
+        'Estimasi Panen',
+        'Status',
+      ],
+      ...data.map((r) => [
+        r.number,
+        r.farmer,
+        r.farm,
+        r.crop,
+        r.variety ?? '-',
+        r.area,
+        r.target,
+        r.unit,
+        r.harvest,
+        r.status,
+      ]),
+    ];
+  } else if (type.data === 'audit') {
+    filename = 'laporan-audit-aktivitas-agrinara.csv';
+    const data = await db()
+      .select({
+        action: audit.action,
+        actor: users.fullName,
+        targetId: audit.targetId,
+        createdAt: audit.createdAt,
+      })
+      .from(audit)
+      .innerJoin(users, eq(users.id, audit.actorId))
+      .where(eq(audit.companyId, companyId.data))
+      .orderBy(desc(audit.createdAt))
+      .limit(200);
+    rows = [
+      ['Aksi', 'Aktor', 'ID Target', 'Waktu (UTC)'],
+      ...data.map((r) => [
+        r.action,
+        r.actor,
+        r.targetId,
         r.createdAt.toISOString(),
       ]),
     ];

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Bell, CalendarDays } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
+import { DashboardTopbarHeading } from '@/components/dashboard-topbar-heading';
 import { CompanyNavigation } from '@/features/company/navigation';
 import { requireCompany } from '@/server/auth/route-access';
 import { cachedRead } from '@/server/read-cache';
@@ -40,6 +41,10 @@ export default async function Layout({
       </Suspense>
       <div className="company-main">
         <header className="company-top">
+          <Suspense fallback={<div className="dash-top-heading" />}>
+            <DashboardTopbarHeading role="company" userName={company.companyName} />
+          </Suspense>
+
           <div className="company-top-right">
             <Link
               href={root + '/notifications'}

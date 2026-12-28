@@ -1,4 +1,4 @@
-import { companyReportCounts } from '@/features/company/data';
+import { companyReportsOverview } from '@/features/company/data';
 import { CompanyReportsClient } from '@/features/company/reports-client';
 import { requireCompany } from '@/server/auth/route-access';
 
@@ -9,39 +9,43 @@ export default async function ReportsPage({
 }) {
   const { companyId } = await params;
   await requireCompany(companyId, 'COMPANY_ADMIN');
-  const counts = await companyReportCounts(companyId);
+  const overview = await companyReportsOverview(companyId);
 
-  const monthFmt = new Intl.DateTimeFormat('id-ID', {
+  const shortMonthFmt = new Intl.DateTimeFormat('id-ID', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  });
+  const longMonthFmt = new Intl.DateTimeFormat('id-ID', {
     month: 'long',
     year: 'numeric',
     timeZone: 'Asia/Jakarta',
   });
+
   const now = new Date();
+  const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const twoMonthLabel = `${shortMonthFmt.format(prevMonth)} – ${shortMonthFmt.format(now)}`;
+
   const periods = [
     { value: 'all', label: 'Semua Periode' },
+    { value: 'last2', label: twoMonthLabel },
     ...Array.from({ length: 6 }, (_, idx) => {
       const date = new Date(now.getFullYear(), now.getMonth() - idx, 1);
       return {
         value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
-        label: monthFmt.format(date),
+        label: longMonthFmt.format(date),
       };
     }),
   ];
 
   return (
-    <>
-      <div className="title">
-        <div>
-          <h1>Laporan</h1>
-          <p>Lihat dan unduh laporan operasional kemitraan.</p>
-        </div>
-      </div>
-
+    <div className="rpt-page">
       <CompanyReportsClient
         companyId={companyId}
-        counts={counts}
+        data={overview}
         periods={periods}
+        defaultPeriodLabel={twoMonthLabel}
       />
-    </>
+    </div>
   );
 }

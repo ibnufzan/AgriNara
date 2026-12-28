@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import {
   Activity,
@@ -26,8 +27,8 @@ const OFFICER_GUIDES = [
     title: 'Cara Memverifikasi Laporan',
     icon: ClipboardCheck,
     steps: [
-      'Buka laporan berstatus Menunggu, lalu pilih Setujui jika kondisi lapangan sesuai.',
-      'Pilih Minta Revisi beserta catatan perbaikan jika foto atau data lahan belum lengkap.',
+      'Buka laporan berstatus Menunggu, lalu pilih Verifikasi jika kondisi lapangan sesuai.',
+      'Pilih Minta revisi beserta catatan perbaikan jika foto atau data lahan belum lengkap.',
     ],
   },
   {
@@ -79,7 +80,7 @@ export function OfficerHelpClient() {
 
   return (
     <>
-      <div className="mb-5 text-center">
+      <div className="mb-5 flex justify-center">
         <div
           className="officer-seg"
           role="tablist"
@@ -90,7 +91,7 @@ export function OfficerHelpClient() {
             role="tab"
             aria-selected={activeTab === 'center'}
             onClick={() => setActiveTab('center')}
-            className="officer-seg-btn"
+            className="officer-seg-btn min-w-[140px]"
           >
             Pusat Bantuan
           </button>
@@ -99,7 +100,7 @@ export function OfficerHelpClient() {
             role="tab"
             aria-selected={activeTab === 'faq'}
             onClick={() => setActiveTab('faq')}
-            className="officer-seg-btn"
+            className="officer-seg-btn min-w-[140px]"
           >
             FAQ ({OFFICER_FAQS.length})
           </button>
@@ -110,11 +111,12 @@ export function OfficerHelpClient() {
         {activeTab === 'center' ? (
           <div className="grid gap-6 lg:grid-cols-[minmax(240px,0.85fr)_minmax(0,1.35fr)] lg:items-center">
             <div className="flex justify-center p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/images/kios-help-center.jpg"
                 alt="Ilustrasi pusat bantuan AgriNara"
-                className="h-auto w-full max-w-[340px] mix-blend-multiply"
+                width={340}
+                height={260}
+                className="h-auto w-full max-w-[320px] mix-blend-multiply"
               />
             </div>
 
@@ -129,7 +131,7 @@ export function OfficerHelpClient() {
                       'overflow-hidden rounded-[13px] border transition-colors ' +
                       (isOpen
                         ? 'border-[#118c27] bg-[#edf9f0]'
-                        : 'border-[#dce5f0] bg-white')
+                        : 'border-[#dce5f0] bg-white hover:border-[#bfe4c8]')
                     }
                   >
                     <button
@@ -140,7 +142,7 @@ export function OfficerHelpClient() {
                           prev === guide.id ? '' : guide.id,
                         )
                       }
-                      className="flex min-h-[54px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left"
+                      className="officer-item-link flex min-h-[54px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left"
                     >
                       <span className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#def8e2] text-[#0a9b26]">
@@ -181,7 +183,7 @@ export function OfficerHelpClient() {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 text-left text-sm font-semibold text-[#101719]"
+                    className="officer-item-link flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 text-left text-sm font-semibold text-[#101719]"
                   >
                     <span>{faq.q}</span>
                     <ChevronDown

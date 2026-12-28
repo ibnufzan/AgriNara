@@ -4,7 +4,11 @@ import {
   type OfficerApprovalFilter,
   type SerializedOfficerApproval,
 } from '@/features/officer/approvals-client';
-import { officerContext, officerTradesList } from '@/features/officer/data';
+import {
+  officerContext,
+  officerContractsList,
+  officerTradesList,
+} from '@/features/officer/data';
 
 export default async function OfficerApprovalsPage({
   params,
@@ -15,8 +19,9 @@ export default async function OfficerApprovalsPage({
 }) {
   const { companyId } = await params;
   const { scope } = await officerContext(companyId);
-  const [trades, sp] = await Promise.all([
+  const [trades, contracts, sp] = await Promise.all([
     officerTradesList(scope),
+    officerContractsList(scope),
     searchParams,
   ]);
 
@@ -26,12 +31,22 @@ export default async function OfficerApprovalsPage({
       ? rawStatus
       : 'PENDING';
 
+  const contractById = new Map(contracts.map((c) => [c.id, c]));
+
   const serialized: SerializedOfficerApproval[] = trades.map(
     ({ request, supplier, number }) => {
+      const contract = contractById.get(request.contractId);
+      const firstItem = request.items[0];
+      const titleText = firstItem
+        ? request.items.length > 1
+          ? `${firstItem.name ?? 'Produk'} +${request.items.length - 1} lainnya`
+          : (firstItem.name ?? `Pengadaan ${number}`)
+        : `Pengadaan ${number}`;
+      const quantityText = request.items
+        .map((i) => `${i.quantity} ${i.unit ?? 'unit'}`)
+        .join(', ');
       const itemsText = request.items
-        .map(
-          (i) => `${i.name ?? 'Produk'} (${i.quantity} ${i.unit ?? ''})`,
-        )
+        .map((i) => `${i.name ?? 'Produk'} (${i.quantity} ${i.unit ?? ''})`)
         .join(', ');
       const searchItemsText = request.items
         .map((i) => i.name ?? '')
@@ -42,7 +57,12 @@ export default async function OfficerApprovalsPage({
         version: request.version,
         status: request.status,
         number,
+        farmLabel: contract
+          ? `${contract.farm} - ${contract.farmer}`
+          : number,
         supplier,
+        titleText,
+        quantityText,
         itemsText,
         searchItemsText,
         rationale: request.rationale,
@@ -53,23 +73,11 @@ export default async function OfficerApprovalsPage({
   );
 
   return (
-    <>
-      <div className="title">
-        <div>
-          <h1>Persetujuan Pengadaan</h1>
-          <p className="mt-1 text-sm text-[#3b4a58]">
-            Tinjau dan ambil keputusan atas rekomendasi pengadaan dari AI
-            AgriNara.
-          </p>
-        </div>
-      </div>
-
-      <OfficerApprovalsClient
-        companyId={companyId}
-        trades={serialized}
-        initialFilter={initialFilter}
-        initialQuery={sp.q ?? ''}
-      />
-    </>
+    <OfficerApprovalsClient
+      companyId={companyId}
+      trades={serialized}
+      initialFilter={initialFilter}
+      initialQuery={sp.q ?? ''}
+    />
   );
 }

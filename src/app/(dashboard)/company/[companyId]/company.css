@@ -1238,15 +1238,14 @@
   gap: 16px;
 }
 
-/* Pill Tabs Bar */
 .rpt-tabs-bar {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px;
-  border: 1px solid #e1e9f1;
-  border-radius: 13px;
-  background: #ffffff;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #edf3ef;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   width: fit-content;
@@ -1254,30 +1253,34 @@
 }
 
 .rpt-tab {
-  min-height: 36px;
-  padding: 7px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 18px;
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #2c3c49;
+  color: var(--muted);
   font-size: 13.5px;
-  font-weight: 550;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
 .desk .rpt-tab:hover {
-  background: #f2f7f3;
-  color: #101719;
+  background: transparent;
+  color: var(--ink);
   text-decoration: none;
 }
 
 .desk .rpt-tab.is-active,
 .desk .rpt-tab.is-active:hover {
-  background: #157a2e;
+  background: linear-gradient(100deg, #28a141, #118c27);
   color: #ffffff;
-  font-weight: 650;
+  font-weight: 600;
+  box-shadow: 0 2px 6px #118c2733;
   text-decoration: none;
 }
 
@@ -1449,7 +1452,6 @@
   padding-top: 10px;
 }
 
-/* 4 Soft-Tinted KPI Cards */
 .rpt-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1458,57 +1460,51 @@
 
 .rpt-kpi {
   display: flex;
-  align-items: flex-start;
-  gap: 13px;
-  padding: 16px 17px;
-  border-radius: 15px;
-  border: 1px solid transparent;
+  align-items: center;
+  gap: 14px;
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid #dce6f3;
+  background: linear-gradient(110deg, #ffffff 35%, var(--wash));
+  box-shadow: 0 2px 6px #1b3a4b0d;
   min-width: 0;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .rpt-kpi-green {
-  background: #f2fbf4;
-  border-color: #d8f0de;
-}
-
-.rpt-kpi-green .rpt-kpi-icon {
-  color: #157a2e;
+  --wash: #edf9f0;
+  --pill: #def8e2;
+  --accent: #0a9b26;
 }
 
 .rpt-kpi-amber {
-  background: #fff9ef;
-  border-color: #f3e4c7;
-}
-
-.rpt-kpi-amber .rpt-kpi-icon {
-  color: #c98614;
+  --wash: #fcf8ee;
+  --pill: #fff1d4;
+  --accent: #cf8100;
 }
 
 .rpt-kpi-sage {
-  background: #f3faf3;
-  border-color: #dcedda;
-}
-
-.rpt-kpi-sage .rpt-kpi-icon {
-  color: #218838;
+  --wash: #eaf5fc;
+  --pill: #dfedfc;
+  --accent: #007bcf;
 }
 
 .rpt-kpi-blue {
-  background: #f2f8fe;
-  border-color: #d6e7f7;
-}
-
-.rpt-kpi-blue .rpt-kpi-icon {
-  color: #1b7895;
+  --wash: #edf9f0;
+  --pill: #def8e2;
+  --accent: #0a9b26;
 }
 
 .rpt-kpi-icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 48px;
   flex: none;
-  margin-top: 2px;
+  border-radius: 13px;
+  background: var(--pill);
+  color: var(--accent);
 }
 
 .rpt-kpi-content {

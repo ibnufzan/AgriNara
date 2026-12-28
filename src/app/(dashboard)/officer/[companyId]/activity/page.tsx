@@ -19,6 +19,18 @@ const timeFmt = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 });
 
+const monthKeyFmt = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
+
+const monthLabelFmt = new Intl.DateTimeFormat('id-ID', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Asia/Jakarta',
+});
+
 async function OfficerActivityLoader({
   scope,
   initialFilter,
@@ -35,6 +47,8 @@ async function OfficerActivityLoader({
     actor: item.actor,
     notes: item.notes,
     createdAtText: `${timeFmt.format(item.createdAt)} WIB`,
+    monthKey: monthKeyFmt.format(item.createdAt).slice(0, 7),
+    monthLabel: monthLabelFmt.format(item.createdAt),
   }));
 
   return (
@@ -60,27 +74,16 @@ export default async function OfficerActivityPage({
     rawType === 'VERIFICATION' || rawType === 'APPROVAL' ? rawType : 'ALL';
 
   return (
-    <>
-      <div className="title">
-        <div>
-          <h1>Riwayat</h1>
-          <p className="mt-1 text-sm text-[#3b4a58]">
-            Catatan seluruh aktivitas dan tindakan Anda di sistem.
+    <Suspense
+      fallback={
+        <section className="panel">
+          <p className="text-sm text-[#3b4a58]">
+            Memuat riwayat aktivitas...
           </p>
-        </div>
-      </div>
-
-      <Suspense
-        fallback={
-          <section className="panel">
-            <p className="text-sm text-[#3b4a58]">
-              Memuat riwayat aktivitas...
-            </p>
-          </section>
-        }
-      >
-        <OfficerActivityLoader scope={scope} initialFilter={initialFilter} />
-      </Suspense>
-    </>
+        </section>
+      }
+    >
+      <OfficerActivityLoader scope={scope} initialFilter={initialFilter} />
+    </Suspense>
   );
 }

@@ -192,13 +192,15 @@ export function ApprovalDecisionForm({
   requestId,
   version,
   companyId,
+  initialAction = 'approve',
 }: {
   requestId: string;
   version: string;
   companyId: string;
+  initialAction?: ApprovalAction;
 }) {
   const router = useRouter();
-  const [action, setAction] = useState<ApprovalAction>('approve');
+  const [action, setAction] = useState<ApprovalAction>(initialAction);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ChevronRight,
   Compass,
+  Info,
   Leaf,
   Play,
   RotateCcw,
@@ -138,15 +139,52 @@ export function OfficerInsightsClient({
 
   return (
     <>
-      {contracts.length > 0 && (
-        <section className="panel mb-4 flex flex-wrap items-end justify-between gap-3">
-          <label className="grid min-w-[240px] flex-1 gap-1.5 text-xs font-semibold text-[#3b4a58]">
-            Jalankan Analisis Agen AI untuk Kontrak Aktif
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="officer-seg"
+          role="tablist"
+          aria-label="Filter kategori insight AI"
+        >
+          {filters.map((cat) => {
+            const count =
+              cat === 'Semua'
+                ? insights.length
+                : insights.filter((i) => i.category === cat).length;
+            const isCurrent = filter === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={isCurrent}
+                onClick={() => setFilter(cat)}
+                className="officer-seg-btn gap-1.5"
+              >
+                {cat === 'Peringatan' && (
+                  <AlertTriangle
+                    size={14}
+                    aria-hidden="true"
+                    className={isCurrent ? 'text-white' : 'text-[#d92d20]'}
+                  />
+                )}
+                <span>{cat}</span>
+                <span className="tabular-nums">({count})</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {contracts.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="officer-ai-contract" className="sr-only">
+              Pilih kontrak untuk analisis AI
+            </label>
             <select
+              id="officer-ai-contract"
               value={selectedContractId}
               disabled={busy}
               onChange={(event) => setSelectedContractId(event.target.value)}
-              className="min-h-[44px] rounded-xl border border-[#dce5f0] bg-white px-3 py-2 text-sm font-medium text-[#101719]"
+              className="officer-select max-w-[260px]"
             >
               {contracts.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -154,18 +192,18 @@ export function OfficerInsightsClient({
                 </option>
               ))}
             </select>
-          </label>
-          <button
-            type="button"
-            disabled={busy || !selectedContractId}
-            onClick={triggerRun}
-            className="primary min-h-[44px] cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Play size={16} aria-hidden="true" />
-            {busy ? 'Memproses AI...' : 'Jalankan Analisis AI'}
-          </button>
-        </section>
-      )}
+            <button
+              type="button"
+              disabled={busy || !selectedContractId}
+              onClick={triggerRun}
+              className="primary min-h-[42px] cursor-pointer text-xs disabled:cursor-not-allowed"
+            >
+              <Play size={15} aria-hidden="true" />
+              {busy ? 'Memproses...' : 'Jalankan Analisis AI'}
+            </button>
+          </div>
+        )}
+      </div>
 
       {actionError && (
         <p
@@ -184,38 +222,6 @@ export function OfficerInsightsClient({
         </p>
       )}
 
-      <div
-        className="mb-4 flex flex-wrap gap-2"
-        role="tablist"
-        aria-label="Filter kategori insight AI"
-      >
-        {filters.map((cat) => {
-          const count =
-            cat === 'Semua'
-              ? insights.length
-              : insights.filter((i) => i.category === cat).length;
-          const isCurrent = filter === cat;
-          return (
-            <button
-              key={cat}
-              type="button"
-              role="tab"
-              aria-selected={isCurrent}
-              onClick={() => setFilter(cat)}
-              className={
-                'inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold ' +
-                (isCurrent
-                  ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
-                  : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
-              }
-            >
-              <span>{cat}</span>
-              <span className="tabular-nums">({count})</span>
-            </button>
-          );
-        })}
-      </div>
-
       {!filtered.length ? (
         <section className="panel">
           <div className="empty">
@@ -231,17 +237,22 @@ export function OfficerInsightsClient({
           </div>
         </section>
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3.5">
           {filtered.map((item) => {
             const isWarn = item.category === 'Peringatan';
+            const isInfo = item.category === 'Informasi';
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setSelected(item)}
                 className={
-                  'panel !mb-0 flex w-full cursor-pointer items-center justify-between gap-4 text-left transition-shadow hover:shadow-md ' +
-                  (isWarn ? '!border-[#f6d5c5]' : '!border-[#cce9d4]')
+                  'panel officer-item-link mb-0! flex w-full cursor-pointer items-center justify-between gap-4 p-4! text-left transition ' +
+                  (isWarn
+                    ? 'border-[#f6d5c5]! hover:border-[#ebaa8b]!'
+                    : isInfo
+                      ? 'border-[#cce0f6]! hover:border-[#9ec3ef]!'
+                      : 'border-[#cce9d4]! hover:border-[#9ad4aa]!')
                 }
               >
                 <div className="flex min-w-0 items-start gap-3.5">
@@ -250,11 +261,15 @@ export function OfficerInsightsClient({
                       'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ' +
                       (isWarn
                         ? 'bg-[#fee2e2] text-[#d92d20]'
-                        : 'bg-[#def8e2] text-[#0a9b26]')
+                        : isInfo
+                          ? 'bg-[#dfedfc] text-[#0061a8]'
+                          : 'bg-[#def8e2] text-[#0a9b26]')
                     }
                   >
                     {isWarn ? (
                       <AlertTriangle size={20} aria-hidden="true" />
+                    ) : isInfo ? (
+                      <Info size={20} aria-hidden="true" />
                     ) : (
                       <Leaf size={20} aria-hidden="true" />
                     )}
@@ -275,10 +290,12 @@ export function OfficerInsightsClient({
                 <div className="flex shrink-0 items-center gap-2.5">
                   <span
                     className={
-                      'inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ' +
+                      'inline-flex rounded-full px-3 py-1 text-xs font-semibold ' +
                       (isWarn
                         ? 'bg-[#fee2e2] text-[#9e351c]'
-                        : 'bg-[#def8e2] text-[#08752a]')
+                        : isInfo
+                          ? 'bg-[#dfedfc] text-[#0061a8]'
+                          : 'bg-[#def8e2] text-[#08752a]')
                     }
                   >
                     {item.category}
@@ -335,7 +352,9 @@ export function OfficerInsightsClient({
                     'inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ' +
                     (selected.category === 'Peringatan'
                       ? 'bg-[#fee2e2] text-[#9e351c]'
-                      : 'bg-[#def8e2] text-[#08752a]')
+                      : selected.category === 'Informasi'
+                        ? 'bg-[#dfedfc] text-[#0061a8]'
+                        : 'bg-[#def8e2] text-[#08752a]')
                   }
                 >
                   {selected.category}
@@ -441,7 +460,11 @@ export function OfficerInsightsClient({
                     onClick={() => runLifecycleAction(selected.id, 'cancel')}
                     className="min-h-[44px] cursor-pointer rounded-[10px] border border-[#e3b8ad] bg-white px-4 py-2 text-sm font-semibold text-[#9e351c] hover:bg-[#fee2e2] disabled:cursor-not-allowed"
                   >
-                    <XCircle size={16} aria-hidden="true" className="mr-1.5 inline" />
+                    <XCircle
+                      size={16}
+                      aria-hidden="true"
+                      className="mr-1.5 inline"
+                    />
                     {busy ? 'Memproses...' : 'Batalkan'}
                   </button>
                 )}

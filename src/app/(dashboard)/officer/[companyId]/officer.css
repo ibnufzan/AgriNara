@@ -525,7 +525,6 @@
   font-weight: 650;
 }
 
-/* Unified search bar overriding unlayered dashboard.css */
 .officer-search-bar {
   display: flex;
   align-items: center;
@@ -570,12 +569,11 @@
   outline: none;
 }
 
-/* 4-tone KPI cards */
 .officer-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
 .officer-shell .tone-green {
@@ -607,47 +605,59 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.1vw, 16px);
+  gap: 14px;
   min-height: 86px;
   min-width: 0;
-  padding: 10px clamp(12px, 1vw, 16px);
+  padding: 12px 16px;
   overflow: hidden;
   border: 1px solid #dce6f3;
   border-radius: 16px;
-  background: linear-gradient(108deg, #ffffffce 17%, transparent), var(--wash);
-  box-shadow: 0 2px 3px #274d771b, inset 0 0 0 1px #ffffffb0;
+  background: linear-gradient(110deg, #ffffff 35%, var(--wash));
+  box-shadow: 0 2px 6px #1b3a4b0d;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.desk a.officer-metric:hover {
+  text-decoration: none;
+  border-color: #bfe4c8;
+  box-shadow: 0 4px 12px #118c2714;
 }
 
 .officer-metric-icon {
   display: grid;
   place-items: center;
-  width: clamp(44px, 3.6vw, 52px);
-  aspect-ratio: 1;
+  width: 48px;
+  height: 48px;
   flex: none;
-  border-radius: 14px;
+  border-radius: 13px;
   background: var(--pill);
   color: var(--accent);
 }
 
 .officer-metric-copy {
   min-width: 0;
+  flex: 1;
 }
 
 .officer-metric-copy span {
   display: block;
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .officer-metric-copy strong {
   display: block;
-  margin-top: 4px;
-  font-size: clamp(20px, 1.65vw, 26px);
+  margin-top: 3px;
+  font-size: clamp(22px, 1.75vw, 27px);
   font-weight: 740;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .officer-metric-foliage {
@@ -726,7 +736,7 @@
   max-width: 100%;
   padding: 4px;
   border-radius: 12px;
-  background: #eff2f7;
+  background: #edf3ef;
   border: 1px solid var(--line);
   gap: 4px;
 }
@@ -736,12 +746,18 @@
   align-items: center;
   justify-content: center;
   min-height: 40px;
-  padding: 8px 18px;
+  padding: 7px 18px;
   border-radius: 9px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.desk .officer-seg-btn:hover {
+  color: var(--ink);
+  text-decoration: none;
 }
 
 .officer-seg-btn[aria-selected='true'] {
@@ -752,11 +768,107 @@
 
 .desk .officer-content .panel {
   border: 1px solid var(--line);
-  border-radius: 15px;
-  background: linear-gradient(120deg, #ffffff, #fbfdff);
-  box-shadow: 0 2px 3px #31596f1f, inset 0 0 0 1px #ffffff;
-  padding: 18px 20px;
-  margin-bottom: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px #1b3a4b0d;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+}
+
+.desk .officer-content a.officer-item-link:hover,
+.desk .officer-content button.officer-item-link:hover {
+  text-decoration: none;
+}
+
+.desk .officer-content .officer-select {
+  min-height: 42px;
+  padding: 8px 34px 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.desk .officer-content .officer-select:focus-visible {
+  border-color: #118c27;
+  box-shadow: 0 0 0 3px #28a1412e;
+  outline: none;
+}
+
+.desk .officer-content .officer-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.desk .officer-content .officer-icon-btn:hover {
+  border-color: #bfe8c7;
+  background: #edf9f0;
+  color: #08752a;
+  text-decoration: none;
+}
+
+.officer-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #edf2f7;
+}
+
+.desk .officer-content .officer-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.desk .officer-content .officer-page-btn:hover:not(:disabled) {
+  border-color: #bfe8c7;
+  background: #edf9f0;
+  color: #08752a;
+  text-decoration: none;
+}
+
+.desk .officer-content .officer-page-btn.is-active {
+  border-color: #118c27;
+  background: linear-gradient(100deg, #28a141, #118c27);
+  color: #ffffff;
+}
+
+.desk .officer-content .officer-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .desk .officer-content .officer-panel-accent {

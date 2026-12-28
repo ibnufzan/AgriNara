@@ -38,7 +38,7 @@ export function OfficerProfileClient({
     <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
       <nav
         aria-label="Menu pengaturan petugas"
-        className="panel flex flex-col gap-1 !p-3 max-[760px]:!flex max-[760px]:!flex-col"
+        className="panel flex flex-col gap-1.5 p-3! max-[760px]:flex! max-[760px]:flex-col!"
       >
         {(
           [
@@ -55,9 +55,9 @@ export function OfficerProfileClient({
               onClick={() => setActiveSection(sectionKey)}
               aria-current={isCurrent ? 'page' : undefined}
               className={
-                'flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-0 px-3 py-2.5 text-left text-sm ' +
+                'officer-item-link flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-0 px-3.5 py-2.5 text-left text-sm transition ' +
                 (isCurrent
-                  ? 'bg-[#def8e2] font-semibold text-[#08752a]'
+                  ? 'bg-gradient-to-r from-[#28a141] to-[#118c27] font-semibold text-white shadow-xs'
                   : 'bg-transparent font-medium text-[#3b4a58] hover:bg-[#edf9f0] hover:text-[#101719]')
               }
             >
@@ -93,7 +93,7 @@ export function OfficerProfileClient({
 
               <dl className="space-y-3">
                 <div className="grid gap-1.5 sm:grid-cols-[148px_minmax(0,1fr)] sm:items-center">
-                  <dt className="text-xs font-semibold text-[#3b4a58] !mb-0">
+                  <dt className="mb-0! text-xs font-semibold text-[#3b4a58]">
                     Nama Lengkap
                   </dt>
                   <dd className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-sm font-medium text-[#101719]">
@@ -101,7 +101,7 @@ export function OfficerProfileClient({
                   </dd>
                 </div>
                 <div className="grid gap-1.5 sm:grid-cols-[148px_minmax(0,1fr)] sm:items-center">
-                  <dt className="text-xs font-semibold text-[#3b4a58] !mb-0">
+                  <dt className="mb-0! text-xs font-semibold text-[#3b4a58]">
                     Email
                   </dt>
                   <dd className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-sm font-medium text-[#101719]">
@@ -109,7 +109,7 @@ export function OfficerProfileClient({
                   </dd>
                 </div>
                 <div className="grid gap-1.5 sm:grid-cols-[148px_minmax(0,1fr)] sm:items-center">
-                  <dt className="text-xs font-semibold text-[#3b4a58] !mb-0">
+                  <dt className="mb-0! text-xs font-semibold text-[#3b4a58]">
                     No. Telepon
                   </dt>
                   <dd className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-sm font-medium text-[#101719] tabular-nums">
@@ -117,7 +117,7 @@ export function OfficerProfileClient({
                   </dd>
                 </div>
                 <div className="grid gap-1.5 sm:grid-cols-[148px_minmax(0,1fr)] sm:items-center">
-                  <dt className="text-xs font-semibold text-[#3b4a58] !mb-0">
+                  <dt className="mb-0! text-xs font-semibold text-[#3b4a58]">
                     Jabatan &amp; Mitra
                   </dt>
                   <dd className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-sm font-medium text-[#101719]">
@@ -125,7 +125,7 @@ export function OfficerProfileClient({
                   </dd>
                 </div>
                 <div className="grid gap-1.5 sm:grid-cols-[148px_minmax(0,1fr)] sm:items-center">
-                  <dt className="text-xs font-semibold text-[#3b4a58] !mb-0">
+                  <dt className="mb-0! text-xs font-semibold text-[#3b4a58]">
                     Batas Persetujuan
                   </dt>
                   <dd className="rounded-xl border border-[#dce5f0] bg-[#f4f8fb] px-3.5 py-2.5 text-sm font-semibold text-[#08752a] tabular-nums">

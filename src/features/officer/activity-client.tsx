@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { History } from 'lucide-react';
+import { CalendarDays, History } from 'lucide-react';
 
 export type OfficerActivityFilter = 'ALL' | 'VERIFICATION' | 'APPROVAL';
 
@@ -13,6 +13,8 @@ export type SerializedOfficerActivityItem = {
   actor: string;
   notes: string;
   createdAtText: string;
+  monthKey: string;
+  monthLabel: string;
 };
 
 export function OfficerActivityClient({
@@ -23,44 +25,79 @@ export function OfficerActivityClient({
   initialFilter: OfficerActivityFilter;
 }) {
   const [filter, setFilter] = useState<OfficerActivityFilter>(initialFilter);
+  const [monthFilter, setMonthFilter] = useState<string>('ALL');
 
-  const filtered =
-    filter === 'ALL' ? items : items.filter((item) => item.type === filter);
+  const monthMap = new Map<string, string>();
+  for (const item of items) {
+    if (!monthMap.has(item.monthKey)) {
+      monthMap.set(item.monthKey, item.monthLabel);
+    }
+  }
+  const months = Array.from(monthMap.entries()).sort((a, b) =>
+    b[0].localeCompare(a[0]),
+  );
 
-  const verificationCount = items.filter(
-    (i) => i.type === 'VERIFICATION',
-  ).length;
-  const approvalCount = items.filter((i) => i.type === 'APPROVAL').length;
+  const filtered = items.filter((item) => {
+    const matchType = filter === 'ALL' || item.type === filter;
+    const matchMonth =
+      monthFilter === 'ALL' || item.monthKey === monthFilter;
+    return matchType && matchMonth;
+  });
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap gap-2">
-        {(
-          [
-            ['ALL', 'Semua Aktivitas', items.length],
-            ['VERIFICATION', 'Verifikasi Laporan', verificationCount],
-            ['APPROVAL', 'Persetujuan Pengadaan', approvalCount],
-          ] as const
-        ).map(([key, label, count]) => {
-          const isCurrent = filter === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilter(key)}
-              aria-pressed={isCurrent}
-              className={
-                'inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold ' +
-                (isCurrent
-                  ? 'border-[#118c27] bg-gradient-to-r from-[#28a141] to-[#118c27] text-white'
-                  : 'border-[#dce5f0] bg-white text-[#101719] hover:bg-[#edf9f0]')
-              }
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label htmlFor="officer-activity-type" className="sr-only">
+            Filter jenis aktivitas
+          </label>
+          <select
+            id="officer-activity-type"
+            value={filter}
+            onChange={(event) =>
+              setFilter(event.target.value as OfficerActivityFilter)
+            }
+            className="officer-select"
+          >
+            <option value="ALL">Semua Aktivitas ({items.length})</option>
+            <option value="VERIFICATION">
+              Verifikasi Laporan (
+              {items.filter((i) => i.type === 'VERIFICATION').length})
+            </option>
+            <option value="APPROVAL">
+              Persetujuan Pengadaan (
+              {items.filter((i) => i.type === 'APPROVAL').length})
+            </option>
+          </select>
+
+          <div className="relative inline-flex items-center">
+            <CalendarDays
+              size={15}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 text-[#3b4a58]"
+            />
+            <label htmlFor="officer-activity-month" className="sr-only">
+              Filter bulan aktivitas
+            </label>
+            <select
+              id="officer-activity-month"
+              value={monthFilter}
+              onChange={(event) => setMonthFilter(event.target.value)}
+              className="officer-select pl-9!"
             >
-              <span>{label}</span>
-              <span className="tabular-nums">({count})</span>
-            </button>
-          );
-        })}
+              <option value="ALL">Semua Bulan</option>
+              {months.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <span className="rounded-full bg-[#edf3ef] px-3 py-1.5 text-xs font-semibold text-[#3b4a58] tabular-nums">
+          {filtered.length} catatan
+        </span>
       </div>
 
       <section className="panel">
@@ -76,26 +113,23 @@ export function OfficerActivityClient({
             </small>
           </div>
         ) : (
-          <ol className="relative ml-3 space-y-3 border-l-2 border-[#d6ecdc] pl-6">
+          <ol className="relative ml-2.5 space-y-5 border-l-2 border-[#cce9d4] pl-6 py-1">
             {filtered.map((item) => (
-              <li
-                key={item.id}
-                className="relative rounded-xl border border-[#dce5f0] bg-[#f8fbfd] px-4 py-3"
-              >
+              <li key={item.id} className="relative">
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[33px] top-4 h-3 w-3 rounded-full border-2 border-[#28a141] bg-white"
+                  className="absolute -left-[31px] top-1 h-3 w-3 rounded-full bg-[#16a34a] ring-4 ring-[#edf9f0]"
                 />
-                <small className="block font-semibold text-[#08752a]">
+                <small className="block text-xs font-bold text-[#08752a] tabular-nums">
                   {item.createdAtText}
                 </small>
-                <strong className="mt-0.5 block text-sm text-[#101719]">
+                <strong className="mt-0.5 block text-sm font-bold text-[#101719]">
                   {item.title}
                 </strong>
-                <small className="mt-0.5 block text-xs text-[#3b4a58]">
+                <p className="mt-0.5 text-xs leading-relaxed text-[#3b4a58]">
                   {item.contractNumber} · Oleh {item.actor}
                   {item.notes ? ` · ${item.notes}` : ''}
-                </small>
+                </p>
               </li>
             ))}
           </ol>

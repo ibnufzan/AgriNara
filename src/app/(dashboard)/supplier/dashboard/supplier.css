@@ -1064,3 +1064,54 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Voucher QR Scanner Tabs & Buttons */
+.supplier-voucher-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f3f7fa;
+}
+
+.desk .supplier-voucher-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #2c3c49;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.desk .supplier-voucher-tab:hover {
+  color: #101719;
+  text-decoration: none;
+}
+
+.desk .supplier-voucher-tab.is-active,
+.desk .supplier-voucher-tab.is-active:hover {
+  background: linear-gradient(100deg, #28a141, #118c27);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.desk .supplier-content .supplier-voucher-pill {
+  border-radius: 999px;
+  min-height: 44px;
+  padding-inline: 22px;
+}
+
+.desk .supplier-content .supplier-voucher-pill:hover,
+.desk .supplier-voucher-queue-btn:hover {
+  text-decoration: none;
+}

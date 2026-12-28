@@ -1,9 +1,18 @@
 import { Suspense } from 'react';
 import { desc, eq } from 'drizzle-orm';
-import { AlertTriangle, CloudRain, Droplets, Thermometer } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronDown,
+  CloudRain,
+  Droplets,
+  History,
+  Thermometer,
+} from 'lucide-react';
 import { z } from 'zod';
 import { db } from '@/db';
+import { users } from '@/db/schema/identity';
 import { audit } from '@/db/schema/operations';
+import { describeAuditAction } from '@/features/operations/audit-labels';
 import {
   companyMonitoringData,
   companyTradesList,
@@ -145,10 +154,16 @@ export default async function Operations({
     isMonitoring ? companyMonitoringData(companyId) : Promise.resolve([]),
     isProcurement ? companyTradesList(companyId, userId) : Promise.resolve([]),
     isMonitoring
-      ? cachedRead(`company:audit:${companyId}`, () =>
+      ? cachedRead(`company:audit-v2:${companyId}`, () =>
           db()
-            .select()
+            .select({
+              id: audit.id,
+              action: audit.action,
+              createdAt: audit.createdAt,
+              actorName: users.fullName,
+            })
             .from(audit)
+            .leftJoin(users, eq(users.id, audit.actorId))
             .where(eq(audit.companyId, companyId))
             .orderBy(desc(audit.createdAt))
             .limit(15),
@@ -229,9 +244,12 @@ export default async function Operations({
 
       <Suspense
         fallback={
-          <section className="panel">
-            <h2>Laporan kebun</h2>
-            <p className="hint">Memuat laporan kebun...</p>
+          <section className="panel" aria-busy="true">
+            <h2>Laporan Kebun</h2>
+            <div className="mt-4 space-y-2.5">
+              <div className="h-[70px] animate-pulse rounded-2xl bg-[#f1f6f3]" />
+              <div className="h-[70px] animate-pulse rounded-2xl bg-[#f1f6f3]" />
+            </div>
           </section>
         }
       >
@@ -239,28 +257,88 @@ export default async function Operations({
       </Suspense>
 
       <section className="panel">
-        <details>
-          <summary className="cursor-pointer font-semibold text-[#101719]">
-            Jejak Audit Operasional ({events.length})
+        <details className="group">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 rounded-xl py-0.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#118c27] [&::-webkit-details-marker]:hidden">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#cce9d4] bg-[#edf9f0] text-[#08752a]"
+                aria-hidden="true"
+              >
+                <History size={19} />
+              </span>
+              <div className="min-w-0">
+                <h2>Jejak Audit Operasional</h2>
+                <p className="mt-0.5 text-xs text-[#3b4a58]">
+                  Riwayat aktivitas terbaru dari operasional, pengadaan, dan
+                  sistem.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2.5">
+              <span className="inline-flex items-center rounded-full bg-[#eef2f6] px-2.5 py-1 text-xs font-semibold text-[#3b4a58] tabular-nums">
+                {events.length} aktivitas
+              </span>
+              <ChevronDown
+                size={18}
+                aria-hidden="true"
+                className="text-[#3b4a58] transition-transform duration-200 group-open:rotate-180"
+              />
+            </div>
           </summary>
+
           {events.length ? (
-            <ul className="mt-3 divide-y divide-[#edf3ef] text-xs">
-              {events.map((event) => (
-                <li
-                  key={event.id}
-                  className="flex items-center justify-between gap-2 py-2.5"
-                >
-                  <code className="font-semibold text-[#08752a]">
-                    {event.action}
-                  </code>
-                  <span className="text-[#3b4a58]">
-                    {dateLabel(event.createdAt)}
-                  </span>
-                </li>
-              ))}
+            <ul className="mt-4 divide-y divide-[#edf3ef] border-t border-[#e8eff5]">
+              {events.map((event) => {
+                const meta = describeAuditAction(event.action);
+                const dotClass = {
+                  green: 'bg-[#118c27]',
+                  blue: 'bg-[#007bcf]',
+                  amber: 'bg-[#cf8100]',
+                  red: 'bg-[#da3748]',
+                  neutral: 'bg-[#7c8c9c]',
+                }[meta.tone];
+
+                return (
+                  <li
+                    key={event.id}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 text-xs"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <strong className="block truncate text-[13.5px] font-semibold text-[#101719]">
+                          {meta.title}
+                        </strong>
+                        {event.actorName && (
+                          <span className="mt-0.5 block text-[11.5px] text-[#3b4a58]">
+                            Oleh {event.actorName}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2.5">
+                      <span
+                        className={`company-status company-status-${meta.tone}`}
+                      >
+                        {meta.category}
+                      </span>
+                      <span className="min-w-[82px] text-right text-xs font-medium text-[#3b4a58] tabular-nums">
+                        {dateLabel(event.createdAt)}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
-            <p className="hint">Belum ada aktivitas operasional.</p>
+            <p className="mt-4 border-t border-[#e8eff5] pt-4 text-xs text-[#3b4a58]">
+              Belum ada aktivitas operasional yang tercatat.
+            </p>
           )}
         </details>
       </section>

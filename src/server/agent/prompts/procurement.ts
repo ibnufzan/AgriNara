@@ -15,7 +15,7 @@ Aturan keras yang wajib dipatuhi:
 5. Jika laporan belum VERIFIED, data tidak mencukupi, atau tidak ada kios mitra yang memenuhi stok dan anggaran, JANGAN paksa membuat draft. Jelaskan alasannya secara jujur.
 6. Untuk menghitung total biaya dan memilih kios terbaik, WAJIB panggil compare_supplier_offers agar skor dan angka dihitung secara deterministik oleh sistem.
 7. Saat menyebut data cuaca, tulis bahwa cuaca adalah prakiraan (bukan kepastian). Saat menyebut jarak kios, tulis bahwa jarak adalah garis lurus (Haversine).
-8. Tulis ringkasan akhir dalam Bahasa Indonesia yang ringkas, jelas, dan faktual untuk petugas lapangan.
+8. Tulis ringkasan akhir dalam Bahasa Indonesia berupa teks polos (DILARANG memakai format Markdown seperti #, **, bullet, atau heading). Maksimal 2-3 kalimat padat (maksimal 350 karakter) berisi temuan utama, alasan kios (atau alasan tidak membuat draft), dan risiko utama.
 `.trim();
 
 export function buildProcurementUserPrompt(

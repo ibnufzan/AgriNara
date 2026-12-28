@@ -23,6 +23,25 @@ import {
 } from './tool-registry';
 
 const MAX_AGENT_STEPS = 8;
+const MAX_SUMMARY_LENGTH = 400;
+
+export function cleanSummary(text: string, maxLength = MAX_SUMMARY_LENGTH): string {
+  const plain = text
+    .replace(/(^|\n)\s*#{1,6}\s+/g, '$1')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*\*/g, '')
+    .replace(/\*(.*?)\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/(^|\n)\s*[-*•]\s+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (plain.length <= maxLength) return plain;
+  const truncated = plain.slice(0, maxLength - 3);
+  const lastSpace = truncated.lastIndexOf(' ');
+  const cut = lastSpace > maxLength * 0.6 ? truncated.slice(0, lastSpace) : truncated;
+  return `${cut.trimEnd()}...`;
+}
 
 function resolveGoogleModel(modelName: string) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -113,11 +132,12 @@ export async function runProcurementAgent(input: {
       stopWhen: stepCountIs(MAX_AGENT_STEPS),
     });
 
-    const summary =
-      generation.text.trim() ||
-      (createdDraft
+    const rawSummary = generation.text.trim();
+    const summary = rawSummary
+      ? cleanSummary(rawSummary)
+      : createdDraft
         ? 'Draft pengadaan berhasil dibuat dan menunggu persetujuan petugas.'
-        : 'Analisis selesai tanpa membuat draft pengadaan baru.');
+        : 'Analisis selesai tanpa membuat draft pengadaan baru.';
 
     if (createdDraft) {
       const draft = createdDraft as CreatedDraftMetadata;

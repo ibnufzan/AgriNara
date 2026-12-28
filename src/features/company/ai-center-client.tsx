@@ -53,6 +53,18 @@ const stateMeta: Record<string, { label: string; tone: string }> = {
   CANCELLED: { label: 'Dibatalkan', tone: 'neutral' },
 };
 
+function plainSummary(text: string): string {
+  return text
+    .replace(/(^|\n)\s*#{1,6}\s+/g, '$1')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*\*/g, '')
+    .replace(/\*(.*?)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/(^|\n)\s*[-*•]\s+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const triggerLabels: Record<string, string> = {
   FARM_REPORT_SUBMITTED: 'Laporan Dikirim',
   FARM_REPORT_VERIFIED: 'Verifikasi Laporan',
@@ -469,9 +481,10 @@ export function AiCommandCenterClient({
                               className="mt-0.5 shrink-0 text-[#229648]"
                             />
                             <div className="min-w-0">
-                              <strong className="line-clamp-1 block text-xs font-bold text-[#101719]">
-                                {run.resultSummary ||
-                                  `Analisis ${run.farmName} (${run.crop})`}
+                              <strong className="line-clamp-1 text-xs font-bold text-[#101719]">
+                                {run.resultSummary
+                                  ? plainSummary(run.resultSummary)
+                                  : `Analisis ${run.farmName} (${run.crop})`}
                               </strong>
                               <small className="mt-0.5 block text-[11px] text-[#3b4a58]">
                                 {timeFmt.format(new Date(run.createdAt))} WIB ·{' '}
@@ -527,9 +540,10 @@ export function AiCommandCenterClient({
                       <strong className="block text-sm font-bold text-[#101719]">
                         {run.farmName} ({run.crop}) · {run.contractNumber}
                       </strong>
-                      <p className="mt-1 text-xs leading-relaxed text-[#3b4a58]">
-                        {run.resultSummary ||
-                          'Agen AI menyusun rekomendasi kebutuhan sarana produksi.'}
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#3b4a58]">
+                        {run.resultSummary
+                          ? plainSummary(run.resultSummary)
+                          : 'Agen AI menyusun rekomendasi kebutuhan sarana produksi.'}
                       </p>
                       <small className="mt-1 block text-[11px] text-[#3b4a58]">
                         {timeFmt.format(new Date(run.createdAt))} WIB · Model{' '}
@@ -586,7 +600,11 @@ export function AiCommandCenterClient({
                     return (
                       <tr key={run.id} id={'run-' + run.id}>
                         <td className="company-wrap-cell font-medium text-[#101719]">
-                          {run.resultSummary || 'Analisis budidaya'}
+                          <p className="line-clamp-2 max-w-md text-xs leading-relaxed">
+                            {run.resultSummary
+                              ? plainSummary(run.resultSummary)
+                              : 'Analisis budidaya'}
+                          </p>
                         </td>
                         <td>
                           <Link
@@ -688,8 +706,9 @@ export function AiCommandCenterClient({
                   Ringkasan Analisis Agen
                 </strong>
                 <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#101719]">
-                  {selectedRun.resultSummary ||
-                    'Belum ada ringkasan teks untuk eksekusi ini.'}
+                  {selectedRun.resultSummary
+                    ? plainSummary(selectedRun.resultSummary)
+                    : 'Belum ada ringkasan teks untuk eksekusi ini.'}
                 </p>
                 {selectedRun.errorMessage && (
                   <p className="mt-2 rounded-lg bg-[#fee2e2] px-3 py-2 text-xs font-semibold text-[#9e351c]">

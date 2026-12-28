@@ -70,8 +70,8 @@ const COMPANY_FAQS = [
 
 export function CompanyHelpClient() {
   const [activeTab, setActiveTab] = useState<'center' | 'faq'>('center');
-  const [openGuideId, setOpenGuideId] = useState<string>('dashboard');
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [openGuideId, setOpenGuideId] = useState<string>('');
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
 
   return (
     <>

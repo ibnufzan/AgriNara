@@ -2017,6 +2017,14 @@
   .rpt-card {
     padding: 15px 14px;
   }
+  .rpt-bar-chart {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rpt-bars {
+    gap: 6px;
+    min-width: 300px;
+  }
   .rpt-bar-label {
     font-size: 10.5px;
   }

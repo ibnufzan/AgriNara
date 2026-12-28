@@ -90,7 +90,7 @@ export function OfficerInspectionsClient({
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs">
+        <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs sm:gap-1.5">
           {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => (
             <div key={d} className="pb-1.5 font-semibold text-[#3b4a58]">
               {d}
@@ -115,7 +115,7 @@ export function OfficerInspectionsClient({
                 aria-pressed={isSelected}
                 aria-label={`${day} ${monthLabel}${hasEvent ? ', ada jadwal inspeksi' : ''}`}
                 className={
-                  'mx-auto flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-xs font-semibold tabular-nums transition ' +
+                  'mx-auto flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-xs font-semibold tabular-nums transition sm:h-10 sm:w-10 ' +
                   (isSelected
                     ? 'bg-[#033724] text-white ring-2 ring-[#28a141] ring-offset-1'
                     : hasEvent
@@ -188,15 +188,15 @@ export function OfficerInspectionsClient({
             </small>
           </div>
         ) : (
-          <ul className="mt-4 space-y-2.5">
+          <ul className="mt-4 flex flex-col gap-3">
             {visibleEvents.map((ev) => {
               const isRisk = ev.kind === 'risk';
               return (
-                <li key={ev.id}>
+                <li key={ev.id} className="min-w-0">
                   <Link
                     href={ev.href}
                     className={
-                      'officer-item-link flex flex-wrap items-center gap-3.5 rounded-xl border p-3 transition ' +
+                      'officer-item-link flex w-full min-w-0 flex-wrap items-center gap-3 overflow-hidden rounded-xl border p-3 transition sm:flex-nowrap sm:gap-3.5 sm:p-3.5 ' +
                       (isRisk
                         ? 'border-[#f6d5c5] bg-[#fff7f2] hover:border-[#efb99d]'
                         : 'border-[#dce5f0] bg-[#f8fbfd] hover:border-[#bfe4c8] hover:bg-[#edf9f0]')
@@ -204,7 +204,7 @@ export function OfficerInspectionsClient({
                   >
                     <div
                       className={
-                        'flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl text-center leading-tight ' +
+                        'flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl text-center leading-tight sm:h-14 sm:w-14 ' +
                         (isRisk
                           ? 'bg-[#fee2e2] text-[#9e351c]'
                           : 'bg-[#def8e2] text-[#08752a]')
@@ -218,21 +218,23 @@ export function OfficerInspectionsClient({
                       </span>
                     </div>
 
-                    <div className="min-w-[160px] flex-1">
-                      <small className="block text-[11.5px] font-semibold text-[#08752a]">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11.5px] font-semibold text-[#08752a]">
                         {ev.fullDateLabel}
-                      </small>
-                      <strong className="mt-0.5 block text-sm text-[#101719]">
+                      </div>
+                      <strong className="mt-0.5 block truncate text-sm text-[#101719]">
                         {ev.title}
                       </strong>
-                      <small className="mt-0.5 flex items-center gap-1 text-xs text-[#3b4a58]">
+                      <div className="mt-1 flex min-w-0 items-start gap-1.5 text-xs leading-snug text-[#3b4a58]">
                         <MapPin
-                          size={12}
+                          size={13}
                           aria-hidden="true"
-                          className="shrink-0"
+                          className="mt-0.5 shrink-0 text-[#08752a]"
                         />
-                        <span className="truncate">{ev.subtitle}</span>
-                      </small>
+                        <span className="min-w-0 line-clamp-2 break-words">
+                          {ev.subtitle}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">

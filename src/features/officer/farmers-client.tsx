@@ -62,7 +62,7 @@ export function OfficerFarmersClient({
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="officer-search-bar max-w-[420px]">
+        <div className="officer-search-bar w-full sm:w-auto sm:max-w-[420px]">
           <Search size={17} aria-hidden="true" />
           <label htmlFor="officer-farmers-search" className="sr-only">
             Cari nama petani, desa, atau komoditas
@@ -79,7 +79,7 @@ export function OfficerFarmersClient({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
           <label className="sr-only" htmlFor="officer-farmers-crop">
             Filter komoditas
           </label>

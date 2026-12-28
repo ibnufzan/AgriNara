@@ -81,7 +81,7 @@ export function OfficerMonitoringShell({
       value={{ crop: cropFilter, farm: farmFilter }}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
           <label className="sr-only" htmlFor="officer-mon-farm">
             Filter lahan
           </label>
@@ -191,7 +191,7 @@ export function OfficerMonitoringShell({
                   />
                 </div>
 
-                <div className="min-w-[220px] flex-1">
+                <div className="w-full min-w-0 sm:min-w-[220px] sm:flex-1">
                   <h2 className="text-base font-bold text-[#101719]">
                     {c.farm} - {c.crop}
                   </h2>

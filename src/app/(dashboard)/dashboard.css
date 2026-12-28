@@ -489,10 +489,29 @@
 }
 
 @media (max-width: 560px) {
+  .dash-top-heading {
+    gap: 8px;
+  }
   .dash-top-icon {
     display: none;
   }
   .desk .dash-top-copy h1 {
-    font-size: 16.5px;
+    font-size: 16px;
+  }
+  :is(.company-bell, .farmer-bell, .officer-bell, .supplier-bell) {
+    flex: 0 0 38px;
+    min-height: 38px;
+  }
+  :is(.company-date, .farmer-date, .officer-date, .supplier-date) {
+    min-height: 36px;
+    padding: 5px 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 420px) {
+  :is(.company-date, .farmer-date, .officer-date, .supplier-date) svg {
+    display: none;
   }
 }

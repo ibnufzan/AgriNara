@@ -47,7 +47,7 @@ export function OfficerActivityClient({
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
           <label htmlFor="officer-activity-type" className="sr-only">
             Filter jenis aktivitas
           </label>
@@ -70,7 +70,7 @@ export function OfficerActivityClient({
             </option>
           </select>
 
-          <div className="relative inline-flex items-center">
+          <div className="relative inline-flex w-full items-center sm:w-auto">
             <CalendarDays
               size={15}
               aria-hidden="true"

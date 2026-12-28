@@ -83,8 +83,8 @@ const HELP_FAQS = [
 
 export function SupplierHelpClient() {
   const [activeTab, setActiveTab] = useState<'center' | 'faq'>('center');
-  const [openGuideId, setOpenGuideId] = useState<string>('produk');
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [openGuideId, setOpenGuideId] = useState<string>('');
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
 
   return (
     <>

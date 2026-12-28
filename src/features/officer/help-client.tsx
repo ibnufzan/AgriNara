@@ -75,8 +75,8 @@ const OFFICER_FAQS = [
 
 export function OfficerHelpClient() {
   const [activeTab, setActiveTab] = useState<'center' | 'faq'>('center');
-  const [openGuideId, setOpenGuideId] = useState<string>('laporan');
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [openGuideId, setOpenGuideId] = useState<string>('');
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
 
   return (
     <>
@@ -91,7 +91,7 @@ export function OfficerHelpClient() {
             role="tab"
             aria-selected={activeTab === 'center'}
             onClick={() => setActiveTab('center')}
-            className="officer-seg-btn min-w-[140px]"
+            className="officer-seg-btn flex-1 sm:min-w-[140px] sm:flex-none"
           >
             Pusat Bantuan
           </button>
@@ -100,7 +100,7 @@ export function OfficerHelpClient() {
             role="tab"
             aria-selected={activeTab === 'faq'}
             onClick={() => setActiveTab('faq')}
-            className="officer-seg-btn min-w-[140px]"
+            className="officer-seg-btn flex-1 sm:min-w-[140px] sm:flex-none"
           >
             FAQ ({OFFICER_FAQS.length})
           </button>

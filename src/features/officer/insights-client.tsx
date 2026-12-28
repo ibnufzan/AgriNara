@@ -175,7 +175,7 @@ export function OfficerInsightsClient({
         </div>
 
         {contracts.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <label htmlFor="officer-ai-contract" className="sr-only">
               Pilih kontrak untuk analisis AI
             </label>
@@ -184,7 +184,7 @@ export function OfficerInsightsClient({
               value={selectedContractId}
               disabled={busy}
               onChange={(event) => setSelectedContractId(event.target.value)}
-              className="officer-select max-w-[260px]"
+              className="officer-select w-full sm:w-auto sm:max-w-[260px]"
             >
               {contracts.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -196,7 +196,7 @@ export function OfficerInsightsClient({
               type="button"
               disabled={busy || !selectedContractId}
               onClick={triggerRun}
-              className="primary min-h-[42px] cursor-pointer text-xs disabled:cursor-not-allowed"
+              className="primary min-h-[42px] w-full cursor-pointer text-xs disabled:cursor-not-allowed sm:w-auto"
             >
               <Play size={15} aria-hidden="true" />
               {busy ? 'Memproses...' : 'Jalankan Analisis AI'}
@@ -247,7 +247,7 @@ export function OfficerInsightsClient({
                 type="button"
                 onClick={() => setSelected(item)}
                 className={
-                  'panel officer-item-link mb-0! flex w-full cursor-pointer items-center justify-between gap-4 p-4! text-left transition ' +
+                  'panel officer-item-link mb-0! flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 p-4! text-left transition sm:flex-nowrap sm:gap-4 ' +
                   (isWarn
                     ? 'border-[#f6d5c5]! hover:border-[#ebaa8b]!'
                     : isInfo

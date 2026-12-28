@@ -108,8 +108,8 @@ export function HelpCenterClient({
 }) {
   const [activeTab, setActiveTab] = useState<'center' | 'faq'>('center');
   const [search, setSearch] = useState(initialQuery);
-  const [selectedGuideId, setSelectedGuideId] = useState<string>('penggunaan');
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [selectedGuideId, setSelectedGuideId] = useState<string>('');
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
 
   const term = search.trim().toLowerCase();
   const filteredGuides = GUIDES.filter(
@@ -126,8 +126,9 @@ export function HelpCenterClient({
       f.a.toLowerCase().includes(term),
   );
 
-  const selectedGuide =
-    filteredGuides.find((g) => g.id === selectedGuideId) ?? filteredGuides[0];
+  const selectedGuide = selectedGuideId
+    ? filteredGuides.find((g) => g.id === selectedGuideId)
+    : undefined;
 
   const iconByCategory = {
     penggunaan: BookOpen,
@@ -195,7 +196,11 @@ export function HelpCenterClient({
                     <button
                       key={guide.id}
                       type="button"
-                      onClick={() => setSelectedGuideId(guide.id)}
+                      onClick={() =>
+                        setSelectedGuideId((prev) =>
+                          prev === guide.id ? '' : guide.id,
+                        )
+                      }
                       className={
                         'flex min-h-[148px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border p-5 text-center transition-colors ' +
                         (active

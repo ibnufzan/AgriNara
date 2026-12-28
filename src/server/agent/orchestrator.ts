@@ -1,8 +1,12 @@
 import 'server-only';
 
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText, stepCountIs } from 'ai';
-import { buildAgentContext } from './context-builder';
+import { generateText, stepCountIs, type ImagePart } from 'ai';
+import {
+  maxPhotoBytes,
+  privatePhotoStorage,
+} from '@/server/services/report-attachments';
+import { buildAgentContext, type AgentContext } from './context-builder';
 import {
   AgentGuardrailError,
   sanitizeForLog,
@@ -24,6 +28,44 @@ import {
 
 const MAX_AGENT_STEPS = 8;
 const MAX_SUMMARY_LENGTH = 400;
+const MAX_VISION_PHOTOS = 3;
+
+async function loadReportImages(
+  attachments: NonNullable<AgentContext['report']>['attachments'],
+): Promise<ImagePart[]> {
+  if (!attachments.length) return [];
+  let storage: ReturnType<typeof privatePhotoStorage>;
+  try {
+    storage = privatePhotoStorage();
+  } catch {
+    return [];
+  }
+
+  const loaded = await Promise.all(
+    attachments.slice(0, MAX_VISION_PHOTOS).map(async (item) => {
+      try {
+        const signedUrl = await storage.readUrl(item.storagePath);
+        const response = await fetch(signedUrl, {
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!response.ok) return null;
+        const buffer = await response.arrayBuffer();
+        if (buffer.byteLength === 0 || buffer.byteLength > maxPhotoBytes) {
+          return null;
+        }
+        return {
+          type: 'image' as const,
+          image: new Uint8Array(buffer),
+          mediaType: item.fileType,
+        };
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+  return loaded.filter((part): part is NonNullable<typeof part> => part !== null);
+}
 
 export function cleanSummary(text: string, maxLength = MAX_SUMMARY_LENGTH): string {
   const plain = text
@@ -122,15 +164,33 @@ export async function runProcurementAgent(input: {
     );
 
     const model = resolveGoogleModel(currentRun.modelName);
-    const generation = await generateText({
-      model,
-      system: PROCUREMENT_SYSTEM_PROMPT,
-      prompt: buildProcurementUserPrompt(context, {
-        revisionNote: input.revisionNote,
-      }),
-      tools,
-      stopWhen: stepCountIs(MAX_AGENT_STEPS),
+    const userPrompt = buildProcurementUserPrompt(context, {
+      revisionNote: input.revisionNote,
     });
+    const imageParts = context.report?.attachments.length
+      ? await loadReportImages(context.report.attachments)
+      : [];
+
+    const generation = imageParts.length
+      ? await generateText({
+          model,
+          system: PROCUREMENT_SYSTEM_PROMPT,
+          messages: [
+            {
+              role: 'user',
+              content: [{ type: 'text', text: userPrompt }, ...imageParts],
+            },
+          ],
+          tools,
+          stopWhen: stepCountIs(MAX_AGENT_STEPS),
+        })
+      : await generateText({
+          model,
+          system: PROCUREMENT_SYSTEM_PROMPT,
+          prompt: userPrompt,
+          tools,
+          stopWhen: stepCountIs(MAX_AGENT_STEPS),
+        });
 
     const rawSummary = generation.text.trim();
     const summary = rawSummary
@@ -153,6 +213,7 @@ export async function runProcurementAgent(input: {
           total: draft.total,
           alternatives: draft.alternatives,
           riskFactors: draft.riskFactors,
+          analyzedPhotos: imageParts.length,
           steps: generation.steps.length,
           usage: sanitizeForLog(generation.usage),
         },
@@ -167,6 +228,7 @@ export async function runProcurementAgent(input: {
       resultSummary: summary,
       stateDataPatch: {
         draftCreated: false,
+        analyzedPhotos: imageParts.length,
         steps: generation.steps.length,
         usage: sanitizeForLog(generation.usage),
       },

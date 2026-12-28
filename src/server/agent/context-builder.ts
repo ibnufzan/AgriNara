@@ -5,6 +5,7 @@ import { db } from '@/db';
 import { accounts, contracts, farms, plans } from '@/db/schema/contracts';
 import { companies, farmers, users } from '@/db/schema/identity';
 import { farmReports, procurement } from '@/db/schema/operations';
+import { reportAttachments } from '@/db/schema/report-attachments';
 import { fieldWeather } from '@/server/services/weather';
 import {
   AgentGuardrailError,
@@ -68,6 +69,12 @@ export type AgentContext = {
     safeNotes: string;
     submittedAt: string | null;
     createdAt: string;
+    attachments: Array<{
+      id: string;
+      storagePath: string;
+      fileType: string;
+      fileSize: number;
+    }>;
   } | null;
   weather: Awaited<ReturnType<typeof fieldWeather>>;
   recentProcurements: Array<{
@@ -151,6 +158,20 @@ export async function buildAgentContext(input: {
   ]);
 
   const report = reportRows[0] ?? null;
+  const attachments =
+    report && report.status !== 'DRAFT'
+      ? await db()
+          .select({
+            id: reportAttachments.id,
+            storagePath: reportAttachments.storagePath,
+            fileType: reportAttachments.fileType,
+            fileSize: reportAttachments.fileSize,
+          })
+          .from(reportAttachments)
+          .where(eq(reportAttachments.reportId, report.id))
+          .orderBy(reportAttachments.createdAt)
+          .limit(3)
+      : [];
 
   return {
     company: {
@@ -218,6 +239,7 @@ export async function buildAgentContext(input: {
             ? report.submittedAt.toISOString()
             : null,
           createdAt: report.createdAt.toISOString(),
+          attachments,
         }
       : null,
     weather,

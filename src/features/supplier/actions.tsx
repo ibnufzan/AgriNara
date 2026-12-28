@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { VoucherQrScanner } from './qr-scanner';
 
 async function sendJson(
   url: string,
@@ -199,115 +198,6 @@ export function OrderStageActions({
         </p>
       )}
     </div>
-  );
-}
-
-export function VoucherHandoverForm({
-  orderId,
-  contractNumber,
-}: {
-  orderId: string;
-  contractNumber: string;
-}) {
-  const router = useRouter();
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  const inputId = `voucher-${orderId}`;
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = code.trim();
-    if (!trimmed) {
-      setError('Masukkan kode voucher yang ditunjukkan petani.');
-      setNotice(null);
-      return;
-    }
-
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await sendJson(
-        `/api/v1/vouchers/${orderId}/handover?role=supplier`,
-        { voucher: trimmed },
-        'POST',
-      );
-      setCode('');
-      setNotice(
-        `Voucher valid untuk ${contractNumber}. Barang tercatat diserahkan ke petani.`,
-      );
-      router.refresh();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Voucher tidak valid atau sudah kedaluwarsa.',
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="mt-3 space-y-3" noValidate>
-      <VoucherQrScanner
-        onDetected={(detected) => {
-          setCode(detected);
-          setError(null);
-          setNotice(
-            'QR voucher terbaca. Periksa kode lalu klik Validasi dan serahkan.',
-          );
-        }}
-      />
-
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <label
-            htmlFor={inputId}
-            className="block text-sm font-medium text-[#113e30]"
-          >
-            Kode voucher dari petani
-          </label>
-          <input
-            id={inputId}
-            name="voucher"
-            type="text"
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            placeholder="Tempel kode UUID voucher petani"
-            autoComplete="off"
-            spellCheck={false}
-            className="min-h-[44px] w-full rounded-[9px] border border-[#bccdc2] bg-white px-3 py-2 font-mono text-sm text-[#113e30] placeholder:font-sans placeholder:text-[#52685e]/75"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={busy}
-          className="primary min-h-[44px] shrink-0 cursor-pointer whitespace-nowrap disabled:cursor-not-allowed"
-        >
-          {busy ? 'Memvalidasi...' : 'Validasi dan serahkan'}
-        </button>
-      </div>
-
-      {error && (
-        <p role="alert" className="text-sm font-medium text-[#9e351c]">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="flex items-center gap-1.5 text-sm font-medium text-[#11633b]"
-        >
-          <CheckCircle2 size={16} aria-hidden="true" className="shrink-0" />
-          <span>{notice}</span>
-        </p>
-      )}
-    </form>
   );
 }
 

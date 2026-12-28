@@ -7,8 +7,9 @@
   --muted: #3b4a58;
   --line: #dce5f0;
   --company-green: #08752a;
-  display: grid;
-  grid-template-columns: clamp(220px, 14.1vw, 239px) minmax(0, 1fr);
+  --sidebar-w: clamp(220px, 14.1vw, 239px);
+  display: block;
+  padding-left: var(--sidebar-w);
   min-height: 100svh;
   overflow-x: clip;
   background: linear-gradient(145deg, #fafbfc, #f0f5fa 95%);
@@ -29,10 +30,16 @@
 .company-skip:focus { transform: none; }
 
 .desk .company-sidebar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  min-height: 100svh;
-  align-self: start;
+  left: 0;
+  bottom: 0;
+  z-index: 20;
+  width: var(--sidebar-w);
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   padding: 10px 14px 14px;
   display: flex;
   flex-direction: column;
@@ -1112,7 +1119,7 @@
 .desk td.company-wrap-cell { white-space: normal; min-width: 220px; }
 
 @media (max-width: 1190px) {
-  .desk .company-shell { grid-template-columns: 208px minmax(0, 1fr); }
+  .desk .company-shell { --sidebar-w: 208px; }
   .desk .company-sidebar { padding-inline: 12px; }
   .company-brand-row { padding-inline: 8px; }
   .company-sidebar-scenery { margin-inline: -12px; }
@@ -1135,13 +1142,16 @@
   .company-sidebar-org { padding-block: 10px; }
 }
 
-@media (max-height: 780px) and (min-width: 851px) {
-  .desk .company-sidebar { position: static; }
-}
-
 @media (max-width: 850px) {
-  .desk .company-shell { display: block; }
-  .desk .company-sidebar { position: static; min-height: 0; padding: 5px 14px; }
+  .desk .company-shell { display: block; padding-left: 0; }
+  .desk .company-sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 5px 14px;
+  }
   .company-brand-row { justify-content: space-between; padding: 0; }
   .company-brand { font-size: 23px; }
   .company-brand span { width: 32px; height: 32px; }

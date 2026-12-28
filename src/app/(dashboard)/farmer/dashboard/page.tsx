@@ -27,6 +27,7 @@ import {
   farmerDashboardData,
   farmerWeatherForecast,
 } from '@/features/farmer/data';
+import { FarmerFarmPicker } from '@/features/farmer/ui';
 
 function WeatherIcon({ code, size = 20 }: { code: number; size?: number }) {
   if (code === 0)
@@ -51,7 +52,7 @@ export default async function FarmerHomePage({
 }: {
   searchParams: Promise<{ contract?: string }>;
 }) {
-  const { account, scope } = await farmerContext();
+  const { scope } = await farmerContext();
   const data = await farmerDashboardData(scope);
   const {
     contracts,
@@ -210,19 +211,20 @@ export default async function FarmerHomePage({
     },
   ] as const;
 
+  const farmOptions = contracts.map((c) => ({
+    contractId: c.id,
+    label: `${c.farm} - ${c.crop}`,
+  }));
+
   return (
     <>
-      <div className="title">
-        <div>
-          <h1>Selamat Datang, {account.fullName}!</h1>
-          <p className="mt-1 text-sm text-[#3b4a58]">
-            Pantau progres budidaya, kontrak, modal, voucher, dan rekomendasi AI
-            untuk lahan Anda.
-          </p>
-        </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Suspense>
+          <FarmerFarmPicker farms={farmOptions} />
+        </Suspense>
         <Link
           href={`${root}/reports?create=1`}
-          className="primary min-h-[44px] hover:no-underline"
+          className="primary min-h-[42px] hover:no-underline"
         >
           <Plus size={17} aria-hidden="true" />
           <span>Buat Laporan</span>

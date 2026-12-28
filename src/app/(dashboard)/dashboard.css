@@ -463,6 +463,15 @@
   justify-content: space-between;
 }
 
+.desk .primary:hover,
+.desk .secondary:hover,
+.desk .farmer-metric:hover,
+.desk .company-metric:hover,
+.desk .officer-metric:hover,
+.desk .supplier-metric:hover {
+  text-decoration: none;
+}
+
 @media (max-width: 850px) {
   .desk :is(.company-top, .farmer-top, .officer-top, .supplier-top):has(.dash-top-heading) {
     min-height: 60px;

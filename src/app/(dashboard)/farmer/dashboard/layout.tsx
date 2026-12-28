@@ -2,14 +2,8 @@ import Link from 'next/link';
 import { Bell, CalendarDays } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
 import { DashboardTopbarHeading } from '@/components/dashboard-topbar-heading';
-import {
-  farmerContext,
-  farmerContractsList,
-  farmerCounts,
-} from '@/features/farmer/data';
+import { farmerContext, farmerCounts } from '@/features/farmer/data';
 import { FarmerNav } from '@/features/farmer/nav';
-import { FarmerFarmPicker } from '@/features/farmer/ui';
-import { profileAvatarHref } from '@/server/services/profile-avatar';
 import './farmer.css';
 
 export default async function FarmerLayout({
@@ -18,15 +12,7 @@ export default async function FarmerLayout({
   children: ReactNode;
 }) {
   const { account, scope } = await farmerContext();
-  const [counts, contractList] = await Promise.all([
-    farmerCounts(scope),
-    farmerContractsList(scope),
-  ]);
-
-  const farms = contractList.map((c) => ({
-    contractId: c.id,
-    label: `${c.farm} - ${c.crop}`,
-  }));
+  const counts = await farmerCounts(scope);
 
   const today = new Date();
   const dateText = new Intl.DateTimeFormat('id-ID', {
@@ -45,7 +31,6 @@ export default async function FarmerLayout({
 
       <FarmerNav
         farmerName={account.fullName}
-        avatarUrl={profileAvatarHref(account.avatarUrl)}
         pendingContracts={counts.pendingContracts}
         revisionReports={counts.revisionReports}
         activeVouchers={counts.activeVouchers}
@@ -58,10 +43,6 @@ export default async function FarmerLayout({
           </Suspense>
 
           <div className="farmer-top-right">
-            <Suspense>
-              <FarmerFarmPicker farms={farms} />
-            </Suspense>
-
             <Link
               href="/farmer/dashboard/notifications"
               className="farmer-bell"

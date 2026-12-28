@@ -337,15 +337,17 @@
 }
 
 .farmer-select-wrap {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 9px;
-  min-height: 44px;
-  padding: 5px 12px;
+  min-height: 42px;
+  padding: 5px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #ffffff;
-  min-width: min(260px, 100%);
+  min-width: 0;
+  max-width: 100%;
+  box-shadow: 0 1px 3px #1b3a4b0a;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -950,17 +952,9 @@
   }
   .farmer-top {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    justify-content: flex-end;
     gap: 8px;
     padding: 9px 14px;
-  }
-  .farmer-select-wrap {
-    flex: 0 1 180px;
-    min-width: 120px;
-    min-height: 38px;
-    padding: 3px 9px;
-    overflow: hidden;
   }
   .farmer-top-right {
     gap: 6px;
@@ -970,7 +964,9 @@
     display: none;
   }
   .farmer-date {
-    display: none;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    gap: 5px;
   }
   .farmer-metrics {
     gap: 10px;

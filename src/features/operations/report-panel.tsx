@@ -11,6 +11,7 @@ import { reports, reportDetailsBatch } from '@/server/services/monitoring';
 import { cachedRead } from '@/server/read-cache';
 import type { Scope } from '@/server/repositories/contracts';
 import { dateLabel } from '@/features/contracts/model';
+import { ReportDecisionForm } from '@/features/officer/decision-forms';
 import { OperationForm } from './form';
 import { Input } from './fields';
 
@@ -277,22 +278,12 @@ export async function ReportsPanel({
                     )}
 
                   {scope.role === 'officer' &&
+                    scope.companyId &&
                     report.status === 'SUBMITTED' && (
-                      <div className="fields border-t border-[#e8eff5] pt-3">
-                        {[
-                          ['verify', 'Verifikasi'],
-                          ['reject', 'Tolak'],
-                          ['request-revision', 'Minta revisi'],
-                        ].map(([action, label]) => (
-                          <OperationForm
-                            key={action}
-                            url={route + '/' + report.id + '/' + action + suffix}
-                            label={label}
-                          >
-                            <Input name="notes" label={'Catatan · ' + label} />
-                          </OperationForm>
-                        ))}
-                      </div>
+                      <ReportDecisionForm
+                        reportId={report.id}
+                        companyId={scope.companyId}
+                      />
                     )}
                 </div>
               </details>

@@ -4,6 +4,8 @@ import {
   verifyCronRequest,
 } from '@/server/services/cron';
 
+export const maxDuration = 60;
+
 export async function GET(request: Request) {
   const denied = verifyCronRequest(request);
   if (denied) return denied;

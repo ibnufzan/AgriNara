@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { PwaRegistrar } from '@/components/pwa/pwa-registrar';
+import { appBaseUrl } from '@/server/auth/config';
 import './globals.css';
 
 export const viewport: Viewport = {
@@ -11,6 +12,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(appBaseUrl()),
   applicationName: 'AgriNara',
   title: { default: 'AgriNara', template: '%s | AgriNara' },
   description:

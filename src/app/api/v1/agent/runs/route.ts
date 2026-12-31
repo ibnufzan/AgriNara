@@ -10,6 +10,8 @@ import {
 } from '@/server/agent/state-manager';
 import { agentRunStatus } from '@/db/schema/agents';
 
+export const maxDuration = 60;
+
 function requireCompanyActor(scope: Scope) {
   if (scope.role === 'farmer' || !scope.companyId) {
     throw new ContractError('Akses ditolak.', 403);

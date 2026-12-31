@@ -22,6 +22,8 @@ import {
   type TradeScope,
 } from '@/server/services/procurement';
 
+export const maxDuration = 60;
+
 type Context = { params: Promise<{ resource: string; path?: string[] }> };
 const uuid = z.uuid();
 const missing = () => new ContractError('Data tidak ditemukan.', 404);

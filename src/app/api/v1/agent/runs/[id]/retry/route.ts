@@ -9,6 +9,8 @@ import {
   transitionAgentState,
 } from '@/server/agent/state-manager';
 
+export const maxDuration = 60;
+
 type Context = { params: Promise<{ id: string }> };
 
 function requireCompanyActor(scope: Scope) {

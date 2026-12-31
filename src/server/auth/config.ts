@@ -4,9 +4,16 @@ export function authConfig() {
   return url && key ? { url, key } : null;
 }
 
+export function appBaseUrl() {
+  const explicit = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (explicit) return explicit;
+  const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProd) return `https://${vercelProd}`;
+  const vercelPreview = process.env.VERCEL_URL?.trim();
+  if (vercelPreview) return `https://${vercelPreview}`;
+  return 'http://localhost:3000';
+}
+
 export function appUrl(path: string) {
-  return new URL(
-    path,
-    process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
-  );
+  return new URL(path, appBaseUrl());
 }

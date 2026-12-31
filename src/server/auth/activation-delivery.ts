@@ -10,6 +10,17 @@ export type ActivationProvider = {
   sendEmail(email: string, token: string, id: string): Promise<boolean>;
 };
 
+function parseSender(from: string) {
+  const match = from.trim().match(/^(.+?)\s*<([^<>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].trim().replace(/^["']|["']$/g, '') || 'AgriNara',
+      email: match[2].trim(),
+    };
+  }
+  return { name: 'AgriNara', email: from.trim() };
+}
+
 function adminAuth() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secret = process.env.SUPABASE_SECRET_KEY;
@@ -52,33 +63,37 @@ export function activationProvider(): ActivationProvider {
       }
     },
     async sendEmail(email, token, id) {
-      const key = process.env.RESEND_API_KEY;
-      const from = process.env.ACTIVATION_EMAIL_FROM;
-      if (!key || !from) {
+      const brevoKey = process.env.BREVO_API_KEY?.trim();
+      const from = process.env.ACTIVATION_EMAIL_FROM?.trim();
+      if (!from || !brevoKey) {
         throw new ContractError(
           'Pengiriman email aktivasi belum dikonfigurasi.',
           503,
         );
       }
       const link = appUrl('/invitation?token=' + token);
+      const subject = 'Aktivasi akun AgriNara';
+      const textContent = [
+        'Perusahaan Anda telah menyiapkan akses AgriNara.',
+        'Buka tautan berikut untuk mengaktifkan atau mengonfirmasi akses:',
+        link.href,
+        'Tautan berlaku selama 24 jam dan hanya dapat digunakan sekali.',
+      ].join('\n\n');
+
       try {
-        const response = await fetch('https://api.resend.com/emails', {
+        const response = await fetch('https://api.brevo.com/v3/smtp/email', {
           method: 'POST',
           headers: {
-            Authorization: 'Bearer ' + key,
+            'api-key': brevoKey,
             'Content-Type': 'application/json',
-            'Idempotency-Key': 'agrinara-activation-' + id,
+            accept: 'application/json',
           },
           body: JSON.stringify({
-            from,
-            to: [email],
-            subject: 'Aktivasi akun AgriNara',
-            text: [
-              'Perusahaan Anda telah menyiapkan akses AgriNara.',
-              'Buka tautan berikut untuk mengaktifkan atau mengonfirmasi akses:',
-              link.href,
-              'Tautan berlaku selama 24 jam dan hanya dapat digunakan sekali.',
-            ].join('\n\n'),
+            sender: parseSender(from),
+            to: [{ email }],
+            subject,
+            textContent,
+            tags: ['agrinara-activation', id],
           }),
           signal: AbortSignal.timeout(10000),
         });
@@ -92,7 +107,7 @@ export function activationProvider(): ActivationProvider {
 
 export function requireActivationConfiguration() {
   adminAuth();
-  if (!process.env.RESEND_API_KEY || !process.env.ACTIVATION_EMAIL_FROM) {
+  if (!process.env.BREVO_API_KEY?.trim() || !process.env.ACTIVATION_EMAIL_FROM?.trim()) {
     throw new ContractError(
       'Pengiriman email aktivasi belum dikonfigurasi.',
       503,

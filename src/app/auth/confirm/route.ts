@@ -8,11 +8,15 @@ export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code');
   const token = request.nextUrl.searchParams.get('token_hash');
   const type = request.nextUrl.searchParams.get('type');
+  const next = request.nextUrl.searchParams.get('next');
   const client = await authClient();
 
   if (client && code) {
     const { data, error } = await client.auth.exchangeCodeForSession(code);
     if (!error && data.user) {
+      if (next === '/reset-password') {
+        return NextResponse.redirect(appUrl('/reset-password'));
+      }
       await provisionAccountFromMetadata(data.user);
       const target = await resolveWorkspaceDestination(data.user.id);
       return NextResponse.redirect(appUrl(target));

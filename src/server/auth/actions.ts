@@ -98,7 +98,7 @@ export async function forgot(form: FormData) {
   const client = await authClient();
   if (!client) notice('/forgot-password', 'unavailable');
   await client.auth.resetPasswordForEmail(email.data, {
-    redirectTo: appUrl('/reset-password').href,
+    redirectTo: appUrl('/auth/confirm?next=/reset-password').href,
   });
   notice('/forgot-password', 'check_email');
 }

@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { z } from 'zod';
 import { db } from '@/db';
@@ -14,7 +15,7 @@ import {
 } from '@/db/schema/contracts';
 import { farmers } from '@/db/schema/identity';
 import { reportAttachments } from '@/db/schema/report-attachments';
-import { requireFarmer } from '@/server/auth/route-access';
+import { profile, verifiedSessionUserId } from '@/server/auth/access';
 import { records, type Scope } from '@/server/repositories/contracts';
 import { reportDetailsBatch, reports } from '@/server/services/monitoring';
 import {
@@ -113,51 +114,74 @@ export function farmerFarmCoords(userId: string, farmIds: string[]) {
 }
 
 export const farmerContext = cache(async () => {
-  const account = await requireFarmer();
-  const farmerProfile = await cachedRead(`farmer:profile:${account.id}`, async () => {
-    const [row] = await db()
-      .select()
-      .from(farmers)
-      .where(eq(farmers.userId, account.id));
-    return row ?? null;
-  });
+  const userId = await verifiedSessionUserId();
+  if (!userId) redirect('/login');
+  const [account, farmerProfile] = await Promise.all([
+    profile(),
+    cachedRead(`farmer:profile:${userId}`, async () => {
+      const [row] = await db()
+        .select()
+        .from(farmers)
+        .where(and(eq(farmers.userId, userId), eq(farmers.status, 'active')));
+      return row ?? null;
+    }),
+  ]);
+  if (account?.status !== 'active') redirect('/login');
+  if (!farmerProfile) notFound();
   const scope: Scope = { role: 'farmer', userId: account.id };
   return { account, farmerProfile, scope };
 });
 
 const loadFarmerCounts = cache(async (userId: string) => {
-  const [contractList, unread] = await Promise.all([
-    cachedFarmerRecords(userId),
-    cachedFarmerUnread(userId),
-  ]);
-  if (!contractList.length) {
+  return cachedRead(`farmer:counts:${userId}`, async () => {
+    const [[row], unread] = await Promise.all([
+      db().execute<{
+        pending_contracts: number;
+        revision_reports: number;
+        active_vouchers: number;
+      }>(sql`
+        with scoped as (
+          select c.id, c.status
+          from contracts c
+          join companies co on co.id = c.company_id
+          join farmers f on f.id = c.farmer_id
+          join company_farmers cf
+            on cf.company_id = c.company_id and cf.farmer_id = c.farmer_id
+          where f.user_id = ${userId}
+            and f.status = 'active'
+            and co.status = 'active'
+            and cf.partnership_status = 'active'
+            and c.status <> 'DRAFT'
+        )
+        select
+          (
+            select count(*)::integer
+            from scoped
+            where status = 'PENDING_ACCEPTANCE'
+          ) as pending_contracts,
+          (
+            select count(*)::integer
+            from farm_reports r
+            where r.contract_id in (select id from scoped)
+              and r.status = 'REVISION_REQUESTED'
+          ) as revision_reports,
+          (
+            select count(*)::integer
+            from orders o
+            join procurement_requests pr on pr.id = o.request_id
+            where pr.contract_id in (select id from scoped)
+              and o.status in ('CONFIRMED', 'PREPARING', 'READY', 'HANDED_OVER')
+          ) as active_vouchers
+      `),
+      cachedFarmerUnread(userId),
+    ]);
     return {
-      pendingContracts: 0,
-      revisionReports: 0,
-      activeVouchers: 0,
+      pendingContracts: row?.pending_contracts ?? 0,
+      revisionReports: row?.revision_reports ?? 0,
+      activeVouchers: row?.active_vouchers ?? 0,
       unreadNotifications: unread,
     };
-  }
-  const [reportRows, tradeList] = await Promise.all([
-    cachedFarmerReports(userId),
-    cachedFarmerTrades(userId),
-  ]);
-  return {
-    pendingContracts: contractList.filter(
-      (c) => c.status === 'PENDING_ACCEPTANCE',
-    ).length,
-    revisionReports: reportRows.filter(
-      ({ report }) => report.status === 'REVISION_REQUESTED',
-    ).length,
-    activeVouchers: tradeList.filter(
-      ({ order }) =>
-        order &&
-        ['CONFIRMED', 'PREPARING', 'READY', 'HANDED_OVER'].includes(
-          order.status,
-        ),
-    ).length,
-    unreadNotifications: unread,
-  };
+  });
 });
 
 export function farmerCounts(scope: Scope) {

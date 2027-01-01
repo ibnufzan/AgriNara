@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { DashboardRouteLoading } from '@/components/dashboard-route-loading';
 import {
   Activity,
   ArrowRight,
@@ -47,10 +48,10 @@ const timeFmt = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 });
 
-export default async function FarmerHomePage({
-  searchParams,
+async function FarmerHomeContent({
+  requestedId,
 }: {
-  searchParams: Promise<{ contract?: string }>;
+  requestedId?: string;
 }) {
   const { scope } = await farmerContext();
   const data = await farmerDashboardData(scope);
@@ -66,7 +67,6 @@ export default async function FarmerHomePage({
     escrowTotals,
   } = data;
 
-  const requestedId = (await searchParams).contract;
   const activeContracts = contracts.filter((c) => c.status === 'ACTIVE');
   const selectedContract =
     contracts.find((c) => c.id === requestedId) ??
@@ -843,5 +843,18 @@ async function FarmerWeatherCard({
         Status kontrak: {statusLabel}
       </small>
     </section>
+  );
+}
+
+export default async function FarmerHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ contract?: string }>;
+}) {
+  const { contract } = await searchParams;
+  return (
+    <Suspense fallback={<DashboardRouteLoading />}>
+      <FarmerHomeContent requestedId={contract} />
+    </Suspense>
   );
 }

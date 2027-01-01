@@ -5,8 +5,9 @@ import { z } from 'zod';
 import { db } from '@/db';
 import { users } from '@/db/schema/identity';
 import { ContractError } from '@/server/services/contracts';
-import { resolveWorkspaceDestination } from './access';
+import { resolveWorkspaceDestination, workspaces } from './access';
 import { authClient } from './client';
+import { cachedSupabaseJwks } from './jwks';
 import { provisionAccountFromMetadata } from './provision';
 
 const credentials = z.object({
@@ -19,6 +20,7 @@ export async function signIn(input: unknown) {
   const client = await authClient();
   if (!client) throw new ContractError('Layanan akun belum dikonfigurasi.', 503);
 
+  void cachedSupabaseJwks();
   const { data: login, error } = await client.auth.signInWithPassword(data);
   if (error?.status === 429) {
     throw new ContractError(
@@ -34,13 +36,16 @@ export async function signIn(input: unknown) {
   }
 
   try {
-    const [account] = await db()
-      .select({
-        status: users.status,
-        activationPending: users.activationPending,
-      })
-      .from(users)
-      .where(eq(users.id, login.user.id));
+    const [[account], choices] = await Promise.all([
+      db()
+        .select({
+          status: users.status,
+          activationPending: users.activationPending,
+        })
+        .from(users)
+        .where(eq(users.id, login.user.id)),
+      workspaces(login.user.id),
+    ]);
     if (
       !login.user.email_confirmed_at ||
       account?.status === 'inactive' ||
@@ -54,8 +59,10 @@ export async function signIn(input: unknown) {
       if (provisioned) {
         return await resolveWorkspaceDestination(login.user.id);
       }
+      return '/onboarding';
     }
-    return await resolveWorkspaceDestination(login.user.id, account ?? null);
+    if (account.status !== 'active') return '/workspace';
+    return choices.length === 1 ? choices[0].href : '/workspace';
   } catch (error) {
     await client.auth.signOut({ scope: 'local' });
     throw error;

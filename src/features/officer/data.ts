@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { cache } from 'react';
 import { db } from '@/db';
 import { agentRuns, agentToolCalls } from '@/db/schema/agents';
@@ -112,26 +112,53 @@ export const officerContext = cache(async (companyId: string) => {
 });
 
 const loadOfficerCounts = cache(async (companyId: string, userId: string) => {
-  const [contractList, unread] = await Promise.all([
-    cachedOfficerRecords(companyId, userId),
-    cachedOfficerUnread(userId, companyId),
-  ]);
-  if (!contractList.length) {
-    return { pendingReports: 0, pendingApprovals: 0, unreadNotifications: unread };
-  }
-  const [reportRows, tradeList] = await Promise.all([
-    cachedOfficerReports(companyId, userId),
-    cachedOfficerTrades(companyId, userId),
-  ]);
-  return {
-    pendingReports: reportRows.filter(
-      ({ report }) => report.status === 'SUBMITTED',
-    ).length,
-    pendingApprovals: tradeList.filter(
-      ({ request }) => request.status === 'PENDING_APPROVAL',
-    ).length,
-    unreadNotifications: unread,
-  };
+  return cachedRead(`officer:counts:${companyId}:${userId}`, async () => {
+    const [[row], unread] = await Promise.all([
+      db().execute<{
+        pending_reports: number;
+        pending_approvals: number;
+      }>(sql`
+        with scoped as (
+          select c.id
+          from contracts c
+          join companies co on co.id = c.company_id
+          join company_farmers cf
+            on cf.company_id = c.company_id and cf.farmer_id = c.farmer_id
+          join field_assignments fa
+            on fa.company_id = c.company_id
+            and fa.farmer_id = c.farmer_id
+            and fa.ended_at is null
+          join company_members cm on cm.id = fa.officer_member_id
+          where c.company_id = ${companyId}
+            and co.status = 'active'
+            and cf.partnership_status = 'active'
+            and cm.user_id = ${userId}
+            and cm.status = 'active'
+            and cm.role = 'FIELD_OFFICER'
+            and c.status <> 'DRAFT'
+        )
+        select
+          (
+            select count(*)::integer
+            from farm_reports r
+            where r.contract_id in (select id from scoped)
+              and r.status = 'SUBMITTED'
+          ) as pending_reports,
+          (
+            select count(*)::integer
+            from procurement_requests pr
+            where pr.contract_id in (select id from scoped)
+              and pr.status = 'PENDING_APPROVAL'
+          ) as pending_approvals
+      `),
+      cachedOfficerUnread(userId, companyId),
+    ]);
+    return {
+      pendingReports: row?.pending_reports ?? 0,
+      pendingApprovals: row?.pending_approvals ?? 0,
+      unreadNotifications: unread,
+    };
+  });
 });
 
 export function officerCounts(scope: Scope) {

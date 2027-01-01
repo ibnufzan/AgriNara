@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { db } from '@/db';
@@ -12,7 +12,7 @@ import {
   suppliers,
   users,
 } from '@/db/schema/identity';
-import { profile } from '@/server/auth/access';
+import { profile, verifiedSessionUserId } from '@/server/auth/access';
 import {
   listNotifications,
   unreadNotifications,
@@ -42,19 +42,23 @@ export function formatStockInt(value: string): string {
 }
 
 export const supplierContext = cache(async () => {
-  const account = await profile();
+  const userId = await verifiedSessionUserId();
+  if (!userId) redirect('/login');
+
+  const [account, supplier] = await Promise.all([
+    profile(),
+    cachedRead(`supplier:context:${userId}`, async () => {
+      const [row] = await db()
+        .select()
+        .from(suppliers)
+        .where(
+          and(eq(suppliers.userId, userId), eq(suppliers.status, 'active')),
+        );
+      return row ?? null;
+    }),
+  ]);
+
   if (account?.status !== 'active') redirect('/login');
-
-  const supplier = await cachedRead(`supplier:context:${account.id}`, async () => {
-    const [row] = await db()
-      .select()
-      .from(suppliers)
-      .where(
-        and(eq(suppliers.userId, account.id), eq(suppliers.status, 'active')),
-      );
-    return row ?? null;
-  });
-
   if (!supplier) notFound();
 
   const scope: SupplierScope = {
@@ -118,40 +122,53 @@ export function supplierUnreadCount(scope: SupplierScope) {
 }
 
 const loadSupplierCounts = cache(async (userId: string, supplierId: string) => {
-  const [rows, catalog, unread] = await Promise.all([
-    cachedSupplierTrades(userId, supplierId),
-    cachedSupplierCatalog(userId, supplierId),
-    cachedSupplierUnread(userId),
-  ]);
-
-  let pendingConfirmation = 0;
-  let processingOrders = 0;
-  let readyForHandover = 0;
-
-  for (const row of rows) {
-    if (!row.order) continue;
-    if (row.order.status === 'CREATED') pendingConfirmation += 1;
-    else if (
-      row.order.status === 'CONFIRMED' ||
-      row.order.status === 'PREPARING'
-    ) {
-      processingOrders += 1;
-    } else if (row.order.status === 'READY') {
-      readyForHandover += 1;
-    }
-  }
-
-  const lowStockCount = catalog.filter(
-    (item) => parseStockNumber(item.available) <= LOW_STOCK_THRESHOLD,
-  ).length;
-
-  return {
-    pendingConfirmation,
-    processingOrders,
-    readyForHandover,
-    lowStockCount,
-    unreadNotifications: unread,
-  };
+  return cachedRead(`supplier:counts:${supplierId}:${userId}`, async () => {
+    const [[row], unread] = await Promise.all([
+      db().execute<{
+        pending_confirmation: number;
+        processing_orders: number;
+        ready_for_handover: number;
+        low_stock_count: number;
+      }>(sql`
+        select
+          (
+            select count(*)::integer
+            from orders o
+            join procurement_requests pr on pr.id = o.request_id
+            where pr.supplier_id = ${supplierId}
+              and o.status = 'CREATED'
+          ) as pending_confirmation,
+          (
+            select count(*)::integer
+            from orders o
+            join procurement_requests pr on pr.id = o.request_id
+            where pr.supplier_id = ${supplierId}
+              and o.status in ('CONFIRMED', 'PREPARING')
+          ) as processing_orders,
+          (
+            select count(*)::integer
+            from orders o
+            join procurement_requests pr on pr.id = o.request_id
+            where pr.supplier_id = ${supplierId}
+              and o.status = 'READY'
+          ) as ready_for_handover,
+          (
+            select count(*)::integer
+            from products p
+            where p.supplier_id = ${supplierId}
+              and p.available <= ${LOW_STOCK_THRESHOLD}
+          ) as low_stock_count
+      `),
+      cachedSupplierUnread(userId),
+    ]);
+    return {
+      pendingConfirmation: row?.pending_confirmation ?? 0,
+      processingOrders: row?.processing_orders ?? 0,
+      readyForHandover: row?.ready_for_handover ?? 0,
+      lowStockCount: row?.low_stock_count ?? 0,
+      unreadNotifications: unread,
+    };
+  });
 });
 
 export function supplierCounts(scope: SupplierScope) {

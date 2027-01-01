@@ -3,6 +3,7 @@ import { Bell, CalendarDays } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
 import { DashboardTopbarHeading } from '@/components/dashboard-topbar-heading';
 import { CompanyNavigation } from '@/features/company/navigation';
+import { verifiedSessionUserId } from '@/server/auth/access';
 import { requireCompany } from '@/server/auth/route-access';
 import { cachedRead } from '@/server/read-cache';
 import { unreadNotifications } from '@/server/services/notifications';
@@ -16,13 +17,19 @@ export default async function Layout({
   params: Promise<{ companyId: string }>;
   children: ReactNode;
 }) {
-  const { companyId } = await params;
-  const company = await requireCompany(companyId, 'COMPANY_ADMIN');
+  const [{ companyId }, sessionUserId] = await Promise.all([
+    params,
+    verifiedSessionUserId(),
+  ]);
+  const [company, unread] = await Promise.all([
+    requireCompany(companyId, 'COMPANY_ADMIN'),
+    sessionUserId
+      ? cachedRead(`company:unread:${companyId}:${sessionUserId}`, () =>
+          unreadNotifications(sessionUserId, companyId),
+        )
+      : Promise.resolve(0),
+  ]);
   const root = '/company/' + companyId;
-  const unread = await cachedRead(
-    `company:unread:${companyId}:${company.userId}`,
-    () => unreadNotifications(company.userId, companyId),
-  );
   const today = new Date();
   const date = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',

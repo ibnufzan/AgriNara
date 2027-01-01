@@ -158,6 +158,9 @@ export function LoginPanel({
   const [showPassword, setShowPassword] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const [loadingEmail, setLoadingEmail] = useState<string | null>(null);
+  const [loadingStage, setLoadingStage] = useState<'auth' | 'redirect' | null>(
+    null,
+  );
   const [demoError, setDemoError] = useState<string | null>(null);
   const reducedMotion = useReducedMotion();
 
@@ -173,6 +176,7 @@ export function LoginPanel({
   async function handleDemoLogin(email: string) {
     if (loadingEmail) return;
     setLoadingEmail(email);
+    setLoadingStage('auth');
     setDemoError(null);
     try {
       const response = await fetch('/api/v1/auth/login', {
@@ -190,12 +194,15 @@ export function LoginPanel({
           payload.error?.message ?? 'Gagal masuk ke akun demo. Coba lagi.',
         );
         setLoadingEmail(null);
+        setLoadingStage(null);
         return;
       }
-      router.push(payload.data.destination);
+      setLoadingStage('redirect');
+      router.replace(payload.data.destination);
     } catch {
       setDemoError('Koneksi ke server terputus. Silakan coba lagi.');
       setLoadingEmail(null);
+      setLoadingStage(null);
     }
   }
 
@@ -410,7 +417,11 @@ export function LoginPanel({
                       <span className="demo-account-copy">
                         <strong>{account.role}</strong>
                         <span className="demo-account-desc">
-                          {account.description}
+                          {isLoading
+                            ? loadingStage === 'redirect'
+                              ? 'Membuka dashboard...'
+                              : 'Memverifikasi akun...'
+                            : account.description}
                         </span>
                         <span className="demo-account-email">
                           {account.email}

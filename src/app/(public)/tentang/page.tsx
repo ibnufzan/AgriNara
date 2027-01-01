@@ -17,8 +17,6 @@ import {
 } from '../landing-motion';
 import './tentang.css';
 
-export const metadata = { title: 'Tentang AgriNara' };
-
 const principles = [
   {
     icon: FileSearch,

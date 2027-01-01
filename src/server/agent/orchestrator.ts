@@ -27,7 +27,7 @@ import {
 } from './tool-registry';
 
 const MAX_AGENT_STEPS = 8;
-const MAX_SUMMARY_LENGTH = 400;
+const MAX_SUMMARY_LENGTH = 450;
 const MAX_VISION_PHOTOS = 3;
 
 async function loadReportImages(
@@ -79,6 +79,16 @@ export function cleanSummary(text: string, maxLength = MAX_SUMMARY_LENGTH): stri
     .replace(/\s+/g, ' ')
     .trim();
   if (plain.length <= maxLength) return plain;
+  const slice = plain.slice(0, maxLength);
+  let lastSentenceEnd = -1;
+  for (const match of slice.matchAll(/[.!?](?=\s|$)/g)) {
+    if (match.index !== undefined) {
+      lastSentenceEnd = match.index + 1;
+    }
+  }
+  if (lastSentenceEnd >= Math.floor(maxLength * 0.45)) {
+    return slice.slice(0, lastSentenceEnd).trimEnd();
+  }
   const truncated = plain.slice(0, maxLength - 3);
   const lastSpace = truncated.lastIndexOf(' ');
   const cut = lastSpace > maxLength * 0.6 ? truncated.slice(0, lastSpace) : truncated;

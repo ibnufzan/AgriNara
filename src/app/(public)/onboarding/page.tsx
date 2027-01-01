@@ -1,7 +1,38 @@
 import { redirect } from 'next/navigation';
 import { profile, verifiedUser } from '@/server/auth/access';
 import { logout, onboard } from '@/server/auth/actions';
-import { Field } from '../auth-form';
+
+function Field({
+  label,
+  name,
+  type = 'text',
+  autoComplete,
+  minLength,
+  defaultValue,
+}: {
+  label: string;
+  name: string;
+  type?: string;
+  autoComplete?: string;
+  minLength?: number;
+  defaultValue?: string;
+}) {
+  return (
+    <label className="grid gap-1 font-medium">
+      {label}
+      <input
+        className="rounded-lg border border-slate-400 bg-white px-3 py-2"
+        name={name}
+        type={type}
+        autoComplete={autoComplete}
+        minLength={minLength}
+        maxLength={type === 'password' ? 72 : 254}
+        defaultValue={defaultValue}
+        required
+      />
+    </label>
+  );
+}
 
 export default async function OnboardingPage({
   searchParams,

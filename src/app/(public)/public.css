@@ -24,15 +24,54 @@
   margin-inline: auto;
 }
 .site .mast {
-  position: relative;
-  z-index: 5;
-  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgb(250 251 248 / 0.92);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid rgb(16 59 43 / 0.1);
+  transition:
+    background-color 360ms var(--ease-out),
+    color 320ms var(--ease-out),
+    border-color 360ms var(--ease-out),
+    box-shadow 360ms var(--ease-out);
 }
 .site .overlay {
-  position: absolute;
+  position: fixed;
   inset: 0 0 auto;
+  padding: 0 12px;
   color: white;
-  border-color: #ffffff38;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.site .overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgb(9 36 23 / 0.28) 0%,
+    rgb(9 36 23 / 0) 100%
+  );
+  border-bottom: 1px solid rgb(255 255 255 / 0.2);
+  opacity: 1;
+  transition: opacity 360ms var(--ease-out);
+  pointer-events: none;
+}
+.site .overlay:is(.is-hero-glass, .is-light)::before {
+  opacity: 0;
+}
+.site .overlay.is-hero-glass {
+  color: white;
+}
+.site .overlay.is-light {
+  color: var(--forest);
 }
 .site .topbar,
 .site nav,
@@ -47,6 +86,58 @@
 .site .topbar {
   min-height: 88px;
   justify-content: space-between;
+  border-radius: 22px;
+}
+.site .overlay .topbar {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  width: min(calc(87vw + 48px), 1328px);
+  max-width: 100%;
+  padding-inline: 24px;
+  margin-top: 0;
+  transition: margin-top 360ms var(--ease-out);
+}
+.site .overlay .topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid transparent;
+  background-color: rgb(11 42 28 / 0.36);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  box-shadow:
+    0 8px 24px rgb(5 22 14 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 360ms var(--ease-out),
+    background-color 360ms var(--ease-out),
+    border-color 360ms var(--ease-out),
+    box-shadow 360ms var(--ease-out);
+}
+.site .overlay:is(.is-hero-glass, .is-light) .topbar {
+  margin-top: 10px;
+}
+.site .overlay.is-hero-glass .topbar::before {
+  opacity: 1;
+  background-color: rgb(11 42 28 / 0.36);
+  border-color: rgb(255 255 255 / 0.16);
+  box-shadow:
+    0 8px 24px rgb(5 22 14 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.site .overlay.is-light .topbar::before {
+  opacity: 1;
+  background-color: rgb(250 251 248 / 0.92);
+  border-color: rgb(16 59 43 / 0.1);
+  box-shadow:
+    0 10px 28px rgb(16 59 43 / 0.08),
+    0 2px 6px rgb(16 59 43 / 0.04),
+    inset 0 1px 0 rgb(255 255 255 / 0.85);
 }
 .site .brand {
   font-weight: 650;
@@ -624,6 +715,32 @@
   .site nav {
     display: none;
   }
+  .site .overlay {
+    padding: 0 10px;
+  }
+  .site .overlay .topbar {
+    width: min(calc(87vw + 32px), 100%);
+    min-height: 72px;
+    padding-inline: 16px;
+    border-radius: 18px;
+  }
+  .site .mast.is-menu-open:not(.is-hero-glass):not(.is-light) {
+    background: var(--forest);
+    color: white;
+    border-color: #ffffff24;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .site .overlay.is-menu-open .topbar {
+    color: white;
+  }
+  .site .overlay.is-menu-open .topbar::before {
+    opacity: 1;
+    background-color: var(--forest);
+    border-color: rgb(255 255 255 / 0.16);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .site nav.expanded {
     display: flex;
     position: absolute;
@@ -635,7 +752,14 @@
     flex-direction: column;
     align-items: stretch;
     gap: 20px;
+    box-shadow: 0 18px 40px rgb(5 22 14 / 0.28);
     animation: menu-drop 240ms var(--ease-out) both;
+  }
+  .site .overlay nav.expanded {
+    top: calc(100% + 8px);
+    border-radius: 20px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    padding: 18px 20px 24px;
   }
   .site .links {
     flex-direction: column;
@@ -756,6 +880,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .site .mast,
+  .site .overlay::before,
+  .site .topbar,
+  .site .overlay .topbar::before,
   .site .pill,
   .site .pill svg,
   .site .brand svg,

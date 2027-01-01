@@ -1,6 +1,4 @@
-import { Suspense } from 'react';
 import Link from 'next/link';
-import { DashboardRouteLoading } from '@/components/dashboard-route-loading';
 import {
   AlertTriangle,
   ArrowRight,
@@ -89,7 +87,7 @@ function niceMaxY(values: number[]) {
   return Math.ceil(peak / 4) * 4;
 }
 
-async function SupplierHomeContent() {
+export default async function SupplierHomePage() {
   const { scope } = await supplierContext();
   const { orders, catalog, totals } = await supplierDashboardData(scope);
 
@@ -498,13 +496,5 @@ async function SupplierHomeContent() {
         )}
       </section>
     </>
-  );
-}
-
-export default function SupplierHomePage() {
-  return (
-    <Suspense fallback={<DashboardRouteLoading />}>
-      <SupplierHomeContent />
-    </Suspense>
   );
 }

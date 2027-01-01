@@ -1,7 +1,5 @@
-import { Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { DashboardRouteLoading } from '@/components/dashboard-route-loading';
 import {
   AlertTriangle,
   ArrowRight,
@@ -28,7 +26,12 @@ type TaskRow = {
   href: string;
 };
 
-async function OfficerHomeContent({ companyId }: { companyId: string }) {
+export default async function OfficerHomePage({
+  params,
+}: {
+  params: Promise<{ companyId: string }>;
+}) {
+  const { companyId } = await params;
   const { scope } = await officerContext(companyId);
   const { contracts, contractProgress, reports, trades, insights } =
     await officerSummaryData(scope);
@@ -409,18 +412,5 @@ async function OfficerHomeContent({ companyId }: { companyId: string }) {
         </div>
       </div>
     </div>
-  );
-}
-
-export default async function OfficerHomePage({
-  params,
-}: {
-  params: Promise<{ companyId: string }>;
-}) {
-  const { companyId } = await params;
-  return (
-    <Suspense fallback={<DashboardRouteLoading />}>
-      <OfficerHomeContent companyId={companyId} />
-    </Suspense>
   );
 }

@@ -19,8 +19,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import { Suspense, type ReactNode } from 'react';
-import { DashboardRouteLoading } from '@/components/dashboard-route-loading';
+import type { ReactNode } from 'react';
 import { CompanyLazyMap } from '@/features/company/map-lazy';
 import { companyDashboard } from '@/features/company/data';
 import {
@@ -111,7 +110,12 @@ function More({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-async function DashboardContent({ companyId }: { companyId: string }) {
+export default async function Dashboard({
+  params,
+}: {
+  params: Promise<{ companyId: string }>;
+}) {
+  const { companyId } = await params;
   const { userId, companyName } = await requireCompany(
     companyId,
     'COMPANY_ADMIN',
@@ -576,18 +580,5 @@ async function DashboardContent({ companyId }: { companyId: string }) {
         </Card>
       </div>
     </>
-  );
-}
-
-export default async function Dashboard({
-  params,
-}: {
-  params: Promise<{ companyId: string }>;
-}) {
-  const { companyId } = await params;
-  return (
-    <Suspense fallback={<DashboardRouteLoading />}>
-      <DashboardContent companyId={companyId} />
-    </Suspense>
   );
 }

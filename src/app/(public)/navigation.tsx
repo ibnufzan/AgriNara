@@ -40,7 +40,7 @@ export function Header() {
       let next: NavSurface = 'top';
       if (hero) {
         const heroBottom = hero.getBoundingClientRect().bottom;
-        if (heroBottom <= 76) {
+        if (heroBottom <= 88) {
           next = 'light';
         } else if (y > 18) {
           next = 'hero';

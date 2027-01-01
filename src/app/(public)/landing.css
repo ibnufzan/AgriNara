@@ -6,7 +6,7 @@
   --shadow: 0 6px 24px #233a2210, 0 1px 4px #233a2208;
 }
 .landing :is(section, #faq) {
-  scroll-margin-top: 112px;
+  scroll-margin-top: 96px;
 }
 .landing :is(.overview, .about, .review, .start, .split) {
   display: grid;

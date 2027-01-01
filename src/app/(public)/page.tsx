@@ -118,32 +118,6 @@ function Overview() {
   );
 }
 
-function About() {
-  return (
-    <Reveal as="section" className="about" id="tentang">
-      <ParallaxMedia
-        src="/images/lahan.webp"
-        width={1240}
-        height={610}
-        alt="Lahan pertanian di kaki pegunungan"
-        sizes="(max-width: 700px) 95vw, 42vw"
-      />
-      <div>
-        <span className="topic">Tentang AgriNara</span>
-        <h2>Setiap pembelian berawal dari kebutuhan di kebun</h2>
-        <p>
-          Kami membangun AgriNara agar perusahaan dan petani bisa menelusuri
-          alasan di balik setiap pembelian, dari foto kondisi tanaman hingga
-          bukti penerimaan barang di kios.
-        </p>
-        <Link href="/tentang">
-          Kenali AgriNara <ArrowUpRight size={18} />
-        </Link>
-      </div>
-    </Reveal>
-  );
-}
-
 export default function Home() {
   return (
     <LandingMotionProvider>
@@ -152,7 +126,6 @@ export default function Home() {
         <Overview />
         <Workflow />
         <ReviewShowcase />
-        <About />
         <div id="faq">
           <Questions />
         </div>

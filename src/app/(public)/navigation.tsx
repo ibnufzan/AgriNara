@@ -11,7 +11,13 @@ const links = [
   ['/#cara-kerja', 'Cara kerja'],
   ['/#faq', 'FAQ'],
   ['/tentang', 'Tentang kami'],
-];
+] as const;
+
+const homeSections = [
+  ['solusi', '/#solusi'],
+  ['cara-kerja', '/#cara-kerja'],
+  ['faq', '/#faq'],
+] as const;
 
 type NavSurface = 'top' | 'hero' | 'light';
 
@@ -29,6 +35,7 @@ export function Header() {
   const isHome = path === '/';
   const [open, setOpen] = useState(false);
   const [surface, setSurface] = useState<NavSurface>('top');
+  const [activeHomeLink, setActiveHomeLink] = useState<string>('/');
   const toggle = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -49,15 +56,35 @@ export function Header() {
         next = 'light';
       }
       setSurface((prev) => (prev === next ? prev : next));
+
+      let nextActive = '/';
+      if (y >= 40) {
+        const threshold = Math.min(window.innerHeight * 0.32, 240);
+        for (const [sectionId, sectionUrl] of homeSections) {
+          const el = document.getElementById(sectionId);
+          if (!el) continue;
+          if (el.getBoundingClientRect().top <= threshold) {
+            nextActive = sectionUrl;
+          }
+        }
+        const nearBottom =
+          window.innerHeight + y >= document.documentElement.scrollHeight - 24;
+        if (nearBottom && document.getElementById('faq')) {
+          nextActive = '/#faq';
+        }
+      }
+      setActiveHomeLink((prev) => (prev === nextActive ? prev : nextActive));
     };
 
     const frame = window.requestAnimationFrame(update);
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update, { passive: true });
+    window.addEventListener('hashchange', update);
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
+      window.removeEventListener('hashchange', update);
     };
   }, [isHome]);
 
@@ -111,11 +138,25 @@ export function Header() {
                 isHome && url.startsWith('/#')
                   ? url.slice(1)
                   : url;
+              const isCurrent = isHome ? activeHomeLink === url : path === url;
+              const ariaCurrent = isCurrent
+                ? url.startsWith('/#')
+                  ? 'location'
+                  : 'page'
+                : undefined;
               return (
                 <Link
                   key={url}
-                  aria-current={path === url ? 'page' : undefined}
+                  aria-current={ariaCurrent}
                   href={href}
+                  onClick={() => {
+                    if (isHome && (url === '/' || url.startsWith('/#'))) {
+                      setActiveHomeLink(url);
+                      if (url === '/') {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    }
+                  }}
                 >
                   {title}
                 </Link>

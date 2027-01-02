@@ -36,7 +36,38 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [surface, setSurface] = useState<NavSurface>('top');
   const [activeHomeLink, setActiveHomeLink] = useState<string>('/');
+  const [dashboardHref, setDashboardHref] = useState<string | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (
+      typeof document === 'undefined' ||
+      !document.cookie
+        .split(';')
+        .some((item) => item.trim() === 'agrinara_session=1')
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    fetch('/api/v1/auth/me?optional=1', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { data?: { destination?: string } | null } | null) => {
+        if (cancelled) return;
+        const nextHref = body?.data?.destination;
+        setDashboardHref(typeof nextHref === 'string' ? nextHref : null);
+      })
+      .catch(() => {
+        if (!cancelled) setDashboardHref(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [path]);
 
   useEffect(() => {
     if (!isHome) return;
@@ -164,10 +195,18 @@ export function Header() {
             })}
           </div>
           <div className="actions">
-            <Link href="/login">Masuk</Link>
-            <Link href="/register" className="pill">
-              Daftar <ArrowUpRight size={17} />
-            </Link>
+            {dashboardHref ? (
+              <Link href={dashboardHref} className="pill">
+                Buka Dashboard <ArrowUpRight size={17} />
+              </Link>
+            ) : (
+              <>
+                <Link href="/login">Masuk</Link>
+                <Link href="/register" className="pill">
+                  Daftar <ArrowUpRight size={17} />
+                </Link>
+              </>
+            )}
           </div>
         </nav>
       </div>

@@ -1,6 +1,7 @@
 'use server';
 
 import { eq, sql } from 'drizzle-orm';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db';
@@ -17,6 +18,10 @@ import { provisionAccountFromMetadata } from './provision';
 import { resolveWorkspaceDestination, verifiedUser } from './access';
 import { authClient } from './client';
 import { appUrl } from './config';
+import {
+  buildHintCookieOptions,
+  SESSION_HINT_COOKIE,
+} from './cookie-options';
 import { invalidateReadCache } from '@/server/read-cache';
 
 const password = z.string().min(8).max(72);
@@ -117,6 +122,8 @@ export async function reset(form: FormData) {
 export async function logout() {
   const client = await authClient();
   await client?.auth.signOut({ scope: 'local' });
+  const jar = await cookies();
+  jar.set(SESSION_HINT_COOKIE, '', buildHintCookieOptions(true));
   invalidateReadCache();
   redirect('/login');
 }

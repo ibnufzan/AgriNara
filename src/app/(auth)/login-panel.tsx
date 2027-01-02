@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
@@ -25,6 +24,7 @@ import { login, loginWithGoogle } from '@/server/auth/actions';
 import { AuthSplitShell } from './auth-showcase';
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+const REMEMBER_EMAIL_KEY = 'agrinara_remembered_email';
 
 const DEMO_PASSWORD = ['demo', '1234'].join('');
 
@@ -154,7 +154,8 @@ export function LoginPanel({
   notice?: string;
   available: boolean;
 }) {
-  const router = useRouter();
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const rememberInputRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const [loadingEmail, setLoadingEmail] = useState<string | null>(null);
@@ -163,6 +164,18 @@ export function LoginPanel({
   );
   const [demoError, setDemoError] = useState<string | null>(null);
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(REMEMBER_EMAIL_KEY);
+      if (saved && emailInputRef.current && !emailInputRef.current.value) {
+        emailInputRef.current.value = saved;
+        if (rememberInputRef.current) rememberInputRef.current.checked = true;
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsers.
+    }
+  }, []);
 
   useEffect(() => {
     if (!demoOpen) return;
@@ -182,7 +195,11 @@ export function LoginPanel({
       const response = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: DEMO_PASSWORD }),
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          email,
+          password: DEMO_PASSWORD,
+        }),
       });
       const payload = (await response.json()) as {
         success?: boolean;
@@ -198,7 +215,7 @@ export function LoginPanel({
         return;
       }
       setLoadingStage('redirect');
-      router.replace(payload.data.destination);
+      window.location.assign(payload.data.destination);
     } catch {
       setDemoError('Koneksi ke server terputus. Silakan coba lagi.');
       setLoadingEmail(null);
@@ -246,12 +263,29 @@ export function LoginPanel({
         </div>
       ) : (
         <>
-          <form action={login} className="auth-form">
+          <form
+            action={login}
+            className="auth-form"
+            onSubmit={() => {
+              try {
+                const trimmed = emailInputRef.current?.value.trim() ?? '';
+                const remember = Boolean(rememberInputRef.current?.checked);
+                if (remember && trimmed) {
+                  window.localStorage.setItem(REMEMBER_EMAIL_KEY, trimmed);
+                } else {
+                  window.localStorage.removeItem(REMEMBER_EMAIL_KEY);
+                }
+              } catch {
+                // Ignore storage errors.
+              }
+            }}
+          >
             <div className="auth-input-wrap">
               <span className="auth-input-icon" aria-hidden="true">
                 <Mail size={17} />
               </span>
               <input
+                ref={emailInputRef}
                 className="auth-input"
                 name="email"
                 type="email"
@@ -293,7 +327,12 @@ export function LoginPanel({
 
             <div className="auth-row-between">
               <label className="auth-check-label">
-                <input type="checkbox" name="remember" value="1" />
+                <input
+                  ref={rememberInputRef}
+                  type="checkbox"
+                  name="remember"
+                  value="1"
+                />
                 <span>Ingat saya</span>
               </label>
               <Link href="/forgot-password" className="auth-link">

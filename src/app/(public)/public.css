@@ -671,13 +671,29 @@ body:has(.site .hero) {
     -webkit-backdrop-filter: none;
   }
   .site .glass {
-    background: rgb(10 38 24 / 0.74);
-    border-color: rgb(255 255 255 / 0.22);
-    border-radius: 20px;
-    padding: 16px 18px;
-    box-shadow: 0 12px 32px rgb(4 20 12 / 0.28);
+    background: rgb(10 38 24 / 0.72);
+    border-color: rgb(255 255 255 / 0.2);
+    border-radius: 16px;
+    padding: 11px 14px;
+    box-shadow: 0 10px 26px rgb(4 20 12 / 0.26);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+  .site .glass .farm-viewport p:first-child {
+    font-size: 16px;
+    line-height: 1.25;
+    margin-top: 4px;
+  }
+  .site .glass .farm-viewport p:last-child {
+    font-size: 12px;
+  }
+  .site .glass .farm-viewport > .flex {
+    margin-top: 8px;
+    gap: 10px;
+    font-size: 11px;
+  }
+  .site .farm-dots {
+    margin-top: 8px;
   }
   .site .outline-pill {
     background: rgb(255 255 255 / 0.12);
@@ -695,11 +711,11 @@ body:has(.site .hero) {
   .site .stage {
     flex-direction: column;
     align-items: stretch;
-    justify-content: flex-start;
-    padding-top: calc(90px + env(safe-area-inset-top));
-    padding-bottom: 70px;
-    gap: 28px;
-    min-height: auto;
+    justify-content: center;
+    padding-top: calc(88px + env(safe-area-inset-top));
+    padding-bottom: calc(44px + env(safe-area-inset-bottom));
+    gap: 36px;
+    min-height: 100svh;
   }
   .site .intro h1 {
     font-size: clamp(34px, 9.6vw, 48px);
@@ -709,7 +725,7 @@ body:has(.site .hero) {
     font-size: 15.5px;
     line-height: 1.55;
     max-width: 34ch;
-    margin-block: 14px 22px;
+    margin-block: 16px 24px;
   }
   .site .hero:before {
     background: linear-gradient(
@@ -731,23 +747,28 @@ body:has(.site .hero) {
     display: none;
   }
   .site .intro .pill {
-    flex: 1 1 150px;
-    font-size: 14px;
-    min-height: 48px;
-    gap: 7px;
-    padding-inline: 16px;
+    flex: 0 1 auto;
+    white-space: nowrap;
+    font-size: 13.5px;
+    min-height: 46px;
+    gap: 6px;
+    padding-inline: 15px;
   }
   .site .glass button {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
     border-color: rgb(255 255 255 / 0.34);
   }
+  .site .glass button svg {
+    width: 14px;
+    height: 14px;
+  }
   .site .glass button.farm-dot {
-    width: 16px;
-    height: 5px;
+    width: 14px;
+    height: 4px;
   }
   .site .glass button.farm-dot.is-active {
-    width: 28px;
+    width: 24px;
   }
   .site .step {
     gap: 14px;
@@ -756,11 +777,23 @@ body:has(.site .hero) {
     font-size: 14px;
   }
 }
+@media (max-width: 430px) {
+  .site .intro .pill {
+    font-size: 13px;
+    padding-inline: 13px;
+    gap: 5px;
+    min-height: 44px;
+  }
+  .site .intro .pill svg {
+    width: 15px;
+    height: 15px;
+  }
+}
 @media (max-width: 390px) {
   .site .stage {
-    padding-top: calc(84px + env(safe-area-inset-top));
-    padding-bottom: 64px;
-    gap: 24px;
+    padding-top: calc(82px + env(safe-area-inset-top));
+    padding-bottom: calc(38px + env(safe-area-inset-bottom));
+    gap: 30px;
   }
   .site .actions .pill {
     width: 100%;

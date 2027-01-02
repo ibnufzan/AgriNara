@@ -629,7 +629,7 @@
 }
 @media (max-width: 800px) {
   .landing .benefits {
-    margin-top: -36px;
+    margin-top: 20px;
   }
   .landing .media-inner {
     will-change: auto;

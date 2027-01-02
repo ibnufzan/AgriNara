@@ -14,6 +14,7 @@ import {
   Sprout,
   Users,
 } from 'lucide-react';
+import { parseInsightSummary } from '@/features/company/ai-summary';
 import { dateLabel, money } from '@/features/contracts/model';
 import { officerContext, officerSummaryData } from '@/features/officer/data';
 
@@ -301,6 +302,7 @@ export default async function OfficerHomePage({
                 {insights.slice(0, 3).map((item) => {
                   const isWarn = item.category === 'Peringatan';
                   const isInfo = item.category === 'Informasi';
+                  const parsed = parseInsightSummary(item.summary, item.status);
                   return (
                     <li key={item.id}>
                       <Link
@@ -333,11 +335,14 @@ export default async function OfficerHomePage({
                           </span>
                           <div className="min-w-0">
                             <strong className="block truncate text-sm text-[#101719]">
-                              {item.farmName} ({item.crop})
+                              {parsed.title}
                             </strong>
                             <p className="mt-0.5 line-clamp-2 text-xs text-[#3b4a58]">
-                              {item.summary}
+                              {parsed.body}
                             </p>
+                            <small className="mt-1 block truncate text-[11px] font-medium text-[#526270]">
+                              {item.farmName} ({item.crop})
+                            </small>
                           </div>
                         </div>
                         <ChevronRight

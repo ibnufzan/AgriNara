@@ -14,7 +14,35 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { parseInsightSummary } from '@/features/company/ai-summary';
 import type { OfficerAgentInsight } from '@/features/officer/data';
+
+const statusLabels: Record<string, string> = {
+  QUEUED: 'Antrean',
+  ANALYZING: 'Dianalisis',
+  PLANNING: 'Menyusun Rekomendasi',
+  WAITING_VERIFICATION: 'Menunggu Verifikasi',
+  WAITING_APPROVAL: 'Menunggu Persetujuan',
+  REVISION_REQUIRED: 'Perlu Revisi',
+  APPROVED: 'Disetujui',
+  EXECUTING: 'Diproses',
+  WAITING_SUPPLIER: 'Menunggu Kios',
+  COMPLETED: 'Selesai',
+  REJECTED: 'Ditolak',
+  FAILED: 'Gagal',
+  CANCELLED: 'Dibatalkan',
+};
+
+const triggerLabels: Record<string, string> = {
+  FARM_REPORT_SUBMITTED: 'Laporan Dikirim',
+  FARM_REPORT_VERIFIED: 'Verifikasi Laporan',
+  MANUAL_RUN: 'Eksekusi Manual',
+  APPROVAL_DECISION: 'Keputusan Persetujuan',
+  PROCUREMENT_REVISION: 'Revisi Pengadaan',
+  INVENTORY_EXCEPTION: 'Pengecualian Stok',
+  SCHEDULED_MONITORING: 'Monitoring Terjadwal',
+  WEATHER_RISK_DETECTION: 'Deteksi Risiko Cuaca',
+};
 
 type ContractOption = {
   id: string;
@@ -241,6 +269,7 @@ export function OfficerInsightsClient({
           {filtered.map((item) => {
             const isWarn = item.category === 'Peringatan';
             const isInfo = item.category === 'Informasi';
+            const parsed = parseInsightSummary(item.summary, item.status);
             return (
               <button
                 key={item.id}
@@ -276,13 +305,14 @@ export function OfficerInsightsClient({
                   </span>
                   <div className="min-w-0">
                     <strong className="block text-sm font-bold text-[#101719]">
-                      {item.farmName} ({item.crop}) · {item.farmerName}
+                      {parsed.title}
                     </strong>
                     <p className="mt-0.5 line-clamp-2 text-sm text-[#3b4a58]">
-                      {item.summary}
+                      {parsed.body}
                     </p>
                     <small className="mt-1.5 block text-xs font-semibold text-[#08752a]">
-                      {item.toolCalls.length} tool dipanggil ·{' '}
+                      {item.farmName} ({item.crop}) · {item.farmerName} ·{' '}
+                      {item.toolCalls.length} tool ·{' '}
                       {timeFmt.format(new Date(item.createdAt))} WIB
                     </small>
                   </div>
@@ -312,7 +342,12 @@ export function OfficerInsightsClient({
         </div>
       )}
 
-      {selected && (
+      {selected && (() => {
+        const selectedParsed = parseInsightSummary(
+          selected.summary,
+          selected.status,
+        );
+        return (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
           onClick={(event) => {
@@ -331,7 +366,8 @@ export function OfficerInsightsClient({
                   Detail Analisis AI · {selected.farmName}
                 </h2>
                 <small className="mt-0.5 block text-xs text-[#3b4a58]">
-                  {selected.triggerType} · {selected.modelName} ·{' '}
+                  {triggerLabels[selected.triggerType] ?? selected.triggerType}{' '}
+                  · {selected.modelName} ·{' '}
                   {timeFmt.format(new Date(selected.createdAt))} WIB
                 </small>
               </div>
@@ -360,7 +396,7 @@ export function OfficerInsightsClient({
                   {selected.category}
                 </span>
                 <span className="inline-flex rounded-full bg-[#dfedfc] px-2.5 py-0.5 text-xs font-semibold text-[#0061a8]">
-                  {selected.status}
+                  {statusLabels[selected.status] ?? selected.status}
                 </span>
               </div>
 
@@ -368,8 +404,11 @@ export function OfficerInsightsClient({
                 <small className="mb-1 block text-[11px] font-bold uppercase text-[#3b4a58]">
                   Ringkasan &amp; Alasan Agen AI
                 </small>
-                <p className="whitespace-pre-wrap leading-relaxed">
-                  {selected.summary}
+                <strong className="mb-1 block text-sm font-bold text-[#101719]">
+                  {selectedParsed.title}
+                </strong>
+                <p className="whitespace-pre-wrap leading-relaxed text-[#3b4a58]">
+                  {selectedParsed.body}
                 </p>
               </div>
 
@@ -485,7 +524,8 @@ export function OfficerInsightsClient({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </>
   );
 }

@@ -289,10 +289,10 @@ export function PushNotificationCard({
 
   return (
     <section
-      className="panel mb-4"
+      className="panel push-card mb-4"
       aria-label="Pengaturan notifikasi push perangkat"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eaf6ee] text-[#08752a]">
             {state.activeHere ? (
@@ -347,7 +347,7 @@ export function PushNotificationCard({
                     type="button"
                     onClick={handleTest}
                     disabled={busy !== null}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0b3d2c] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#11503a] disabled:opacity-60 cursor-pointer"
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#bfe3c8] bg-[#edf9f0] px-3.5 py-1.5 text-xs font-semibold text-[#08752a] transition hover:bg-[#dff4e5] hover:no-underline disabled:opacity-60"
                   >
                     <Send size={13} aria-hidden="true" />
                     <span>
@@ -358,7 +358,7 @@ export function PushNotificationCard({
                     type="button"
                     onClick={handleDisable}
                     disabled={busy !== null}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#d0dce6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b4a58] transition hover:bg-[#f4f7fa] disabled:opacity-60 cursor-pointer"
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#d0dce6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b4a58] transition hover:bg-[#f4f7fa] hover:no-underline disabled:opacity-60"
                   >
                     <BellOff size={13} aria-hidden="true" />
                     <span>

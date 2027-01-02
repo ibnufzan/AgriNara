@@ -1,17 +1,7 @@
-import Link from 'next/link';
+import { NotificationsInbox } from '@/components/notifications-inbox';
 import { PushNotificationCard } from '@/components/pwa/push-notification-card';
-import {
-  companyNotificationsList,
-  companyUnreadCount,
-} from '@/features/company/data';
+import { companyNotificationsList } from '@/features/company/data';
 import { requireCompany } from '@/server/auth/route-access';
-import { OperationForm } from '@/features/operations/form';
-
-const timestamp = new Intl.DateTimeFormat('id-ID', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Jakarta',
-});
 
 export default async function Page({
   params,
@@ -20,50 +10,24 @@ export default async function Page({
 }) {
   const { companyId } = await params;
   const { userId } = await requireCompany(companyId, 'COMPANY_ADMIN');
-  const [items, unread] = await Promise.all([
-    companyNotificationsList(companyId, userId),
-    companyUnreadCount(companyId, userId),
-  ]);
-  const query = '?companyId=' + companyId;
+  const items = await companyNotificationsList(companyId, userId);
 
   return (
     <>
-      <div className="title">
-        <h1>Notifikasi</h1>
-        {unread > 0 && (
-          <OperationForm
-            url={'/api/v1/notifications/read-all' + query}
-            label="Tandai semua sudah dibaca"
-          />
-        )}
-      </div>
       <PushNotificationCard testHref={`/company/${companyId}/notifications`} />
-      <section className="panel" aria-label="Riwayat notifikasi">
-        {!items.length && <p className="hint">Belum ada notifikasi.</p>}
-        <ul>
-          {items.map((item) => (
-            <li key={item.id} className="pair event">
-              <div>
-                <Link className="text-link" href={item.href}>
-                  {item.title}
-                </Link>
-                <small>
-                  <time dateTime={item.createdAt.toISOString()}>
-                    {timestamp.format(item.createdAt)} WIB
-                  </time>
-                  {!item.readAt && ' · Belum dibaca'}
-                </small>
-              </div>
-              {!item.readAt && (
-                <OperationForm
-                  url={'/api/v1/notifications/' + item.id + '/read' + query}
-                  label="Tandai dibaca"
-                />
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <NotificationsInbox
+        companyId={companyId}
+        ariaLabel="Riwayat notifikasi perusahaan"
+        emptyHint="Notifikasi akan muncul otomatis saat kontrak disetujui, pengadaan diputuskan, atau transaksi selesai."
+        initialItems={items.map((item) => ({
+          id: item.id,
+          kind: item.kind,
+          title: item.title,
+          href: item.href,
+          readAt: item.readAt ? item.readAt.toISOString() : null,
+          createdAt: item.createdAt.toISOString(),
+        }))}
+      />
     </>
   );
 }

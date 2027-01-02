@@ -468,8 +468,15 @@
 .desk .farmer-metric:hover,
 .desk .company-metric:hover,
 .desk .officer-metric:hover,
-.desk .supplier-metric:hover {
+.desk .supplier-metric:hover,
+.desk .notif-inbox :is(a, button):hover,
+.desk .push-card :is(a, button):hover {
   text-decoration: none;
+}
+
+.desk .content .panel.notif-inbox {
+  padding: 0;
+  overflow: hidden;
 }
 
 .dash-title-mobile {

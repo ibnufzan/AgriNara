@@ -375,7 +375,9 @@
   background: #ffffff;
   color: var(--ink);
   min-height: 42px;
+  padding: 9px 16px;
   font-weight: 600;
+  transition: background-color 150ms ease;
 }
 .desk .company-content .secondary:hover {
   background: #f4f8fb;

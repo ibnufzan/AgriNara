@@ -90,7 +90,7 @@ export function CompanyHelpClient() {
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
 
   return (
-    <>
+    <div className="help-shell">
       {/* Centered segmented tabs matching Screen #11 */}
       <div className="mb-5 text-center">
         <div
@@ -217,6 +217,6 @@ export function CompanyHelpClient() {
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }

@@ -510,17 +510,32 @@
 .desk .officer-content .primary {
   background: linear-gradient(100deg, #28a141, #118c27);
   color: #ffffff;
+  border-radius: 11px;
+  font-weight: 600;
+  min-height: 42px;
+  padding: 9px 16px;
+  transition: filter 150ms ease;
 }
 
 .desk .officer-content .primary:hover {
-  background: linear-gradient(100deg, #218f38, #0e7a22);
+  filter: brightness(0.95);
   text-decoration: none;
 }
 
 .desk .officer-content .secondary {
-  border-color: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 11px;
   background: #ffffff;
   color: var(--ink);
+  min-height: 42px;
+  padding: 9px 16px;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+.desk .officer-content .secondary:hover {
+  background: #f4f8fb;
+  text-decoration: none;
 }
 
 .desk .officer-content .text-link {
@@ -774,8 +789,19 @@
   border-radius: 16px;
   background: #ffffff;
   box-shadow: 0 2px 6px #1b3a4b0d;
-  padding: 20px 22px;
-  margin-bottom: 18px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.desk .officer-content th {
+  background: #f4f8f5;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.desk .officer-content :is(th, td) {
+  border-bottom-color: #e8eff5;
 }
 
 .desk .officer-content a.officer-item-link:hover,
@@ -877,16 +903,6 @@
 .desk .officer-content .officer-panel-accent {
   background: linear-gradient(120deg, #e7faec, #f3fcf5);
   border-color: #d0ebd7;
-}
-
-.desk .officer-content th {
-  background: #f2f7f4;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.desk .officer-content :is(th, td) {
-  border-bottom-color: var(--line);
 }
 
 @media (max-width: 1180px) {

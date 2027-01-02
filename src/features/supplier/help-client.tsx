@@ -87,7 +87,7 @@ export function SupplierHelpClient() {
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
 
   return (
-    <>
+    <div className="help-shell">
       <div className="mb-5 text-center">
         <div className="supplier-seg" role="tablist" aria-label="Tab bantuan kios">
           <button
@@ -119,7 +119,7 @@ export function SupplierHelpClient() {
               <img
                 src="/images/kios-help-center.jpg"
                 alt="Ilustrasi pusat bantuan AgriNara"
-                className="h-auto w-full max-w-[340px] mix-blend-multiply"
+                className="h-auto w-full max-w-[330px] mix-blend-multiply"
               />
             </div>
 
@@ -134,7 +134,7 @@ export function SupplierHelpClient() {
                       'overflow-hidden rounded-[13px] border transition-colors ' +
                       (isOpen
                         ? 'border-[#118c27] bg-[#edf9f0]'
-                        : 'border-[#dce5f0] bg-white')
+                        : 'border-[#dce5f0] bg-white hover:border-[#bfe4c8]')
                     }
                   >
                     <button
@@ -209,6 +209,6 @@ export function SupplierHelpClient() {
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }

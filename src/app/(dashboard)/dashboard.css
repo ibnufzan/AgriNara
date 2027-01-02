@@ -470,13 +470,24 @@
 .desk .officer-metric:hover,
 .desk .supplier-metric:hover,
 .desk .notif-inbox :is(a, button):hover,
-.desk .push-card :is(a, button):hover {
+.desk .push-card :is(a, button):hover,
+.desk .help-shell button:hover {
   text-decoration: none;
 }
 
 .desk .content .panel.notif-inbox {
   padding: 0;
   overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .desk .help-shell :is(.company-seg, .farmer-seg, .officer-seg, .supplier-seg) {
+    display: flex;
+    width: 100%;
+  }
+  .desk .help-shell :is(.company-seg-btn, .farmer-seg-btn, .officer-seg-btn, .supplier-seg-btn) {
+    flex: 1 1 0;
+  }
 }
 
 .dash-title-mobile {

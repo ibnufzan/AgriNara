@@ -510,17 +510,32 @@
 .desk .supplier-content .primary {
   background: linear-gradient(100deg, #28a141, #118c27);
   color: #ffffff;
+  border-radius: 11px;
+  font-weight: 600;
+  min-height: 42px;
+  padding: 9px 16px;
+  transition: filter 150ms ease;
 }
 
 .desk .supplier-content .primary:hover {
-  background: linear-gradient(100deg, #218f38, #0e7a22);
+  filter: brightness(0.95);
   text-decoration: none;
 }
 
 .desk .supplier-content .secondary {
-  border-color: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 11px;
   background: #ffffff;
   color: var(--ink);
+  min-height: 42px;
+  padding: 9px 16px;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+.desk .supplier-content .secondary:hover {
+  background: #f4f8fb;
+  text-decoration: none;
 }
 
 .desk .supplier-content .text-link {
@@ -610,15 +625,22 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.1vw, 16px);
+  gap: 14px;
   min-height: 86px;
   min-width: 0;
-  padding: 10px clamp(12px, 1vw, 16px);
+  padding: 12px 16px;
   overflow: hidden;
   border: 1px solid #dce6f3;
   border-radius: 16px;
-  background: linear-gradient(108deg, #ffffffce 17%, transparent), var(--wash);
-  box-shadow: 0 2px 3px #274d771b, inset 0 0 0 1px #ffffffb0;
+  background: linear-gradient(110deg, #ffffff 35%, var(--wash));
+  box-shadow: 0 2px 6px #1b3a4b0d;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.desk a.supplier-metric:hover {
+  text-decoration: none;
+  border-color: #bfe4c8;
+  box-shadow: 0 4px 12px #118c2714;
 }
 
 .supplier-metric-icon {
@@ -710,14 +732,14 @@
   transform: rotate(17deg);
 }
 
-/* Segmented toggle matching Preview v1 (Validasi Voucher & Bantuan) */
+/* Segmented toggle matching company.css */
 .supplier-seg {
   display: inline-flex;
   flex-wrap: wrap;
   max-width: 100%;
   padding: 4px;
   border-radius: 12px;
-  background: #eff2f7;
+  background: #edf3ef;
   border: 1px solid var(--line);
   gap: 4px;
 }
@@ -727,12 +749,18 @@
   align-items: center;
   justify-content: center;
   min-height: 40px;
-  padding: 8px 18px;
+  padding: 7px 18px;
   border-radius: 9px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.desk .supplier-seg-btn:hover {
+  color: var(--ink);
+  text-decoration: none;
 }
 
 .supplier-seg-btn[aria-selected='true'] {
@@ -741,14 +769,25 @@
   box-shadow: 0 2px 6px #118c2733;
 }
 
-/* Cards */
+/* Cards matching company.css */
 .desk .supplier-content .panel {
   border: 1px solid var(--line);
-  border-radius: 15px;
-  background: linear-gradient(120deg, #ffffff, #fbfdff);
-  box-shadow: 0 2px 3px #31596f1f, inset 0 0 0 1px #ffffff;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px #1b3a4b0d;
   padding: 18px 20px;
   margin-bottom: 16px;
+}
+
+.desk .supplier-content th {
+  background: #f4f8f5;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.desk .supplier-content :is(th, td) {
+  border-bottom-color: #e8eff5;
 }
 
 .supplier-ringkasan-charts {
@@ -769,7 +808,7 @@
   max-width: 100%;
   padding: 3px;
   border-radius: 10px;
-  background: #eff2f7;
+  background: #edf3ef;
   border: 1px solid var(--line);
   gap: 2px;
 }
@@ -933,16 +972,6 @@
   display: grid;
   place-items: center;
   flex: none;
-}
-
-.desk .supplier-content th {
-  background: #f2f7f4;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.desk .supplier-content :is(th, td) {
-  border-bottom-color: var(--line);
 }
 
 @media (max-width: 1180px) {

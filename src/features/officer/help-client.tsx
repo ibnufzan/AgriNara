@@ -79,8 +79,8 @@ export function OfficerHelpClient() {
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
 
   return (
-    <>
-      <div className="mb-5 flex justify-center">
+    <div className="help-shell">
+      <div className="mb-5 text-center">
         <div
           className="officer-seg"
           role="tablist"
@@ -91,7 +91,7 @@ export function OfficerHelpClient() {
             role="tab"
             aria-selected={activeTab === 'center'}
             onClick={() => setActiveTab('center')}
-            className="officer-seg-btn flex-1 sm:min-w-[140px] sm:flex-none"
+            className="officer-seg-btn"
           >
             Pusat Bantuan
           </button>
@@ -100,7 +100,7 @@ export function OfficerHelpClient() {
             role="tab"
             aria-selected={activeTab === 'faq'}
             onClick={() => setActiveTab('faq')}
-            className="officer-seg-btn flex-1 sm:min-w-[140px] sm:flex-none"
+            className="officer-seg-btn"
           >
             FAQ ({OFFICER_FAQS.length})
           </button>
@@ -116,7 +116,7 @@ export function OfficerHelpClient() {
                 alt="Ilustrasi pusat bantuan AgriNara"
                 width={340}
                 height={260}
-                className="h-auto w-full max-w-[320px] mix-blend-multiply"
+                className="h-auto w-full max-w-[330px] mix-blend-multiply"
               />
             </div>
 
@@ -206,6 +206,6 @@ export function OfficerHelpClient() {
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }

@@ -711,12 +711,12 @@ body:has(.site .hero) {
   .site .stage {
     flex-direction: column;
     align-items: stretch;
-    justify-content: center;
-    padding-top: calc(88px + env(safe-area-inset-top));
+    justify-content: space-between;
+    padding-top: calc(112px + env(safe-area-inset-top));
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
-    gap: 54px;
-    min-height: 100vh;
-    min-height: 100lvh;
+    gap: 36px;
+    min-height: calc(100vh + 36px);
+    min-height: calc(100svh + 36px);
   }
   .site .intro h1 {
     font-size: clamp(38px, 11.2vw, 56px);
@@ -792,9 +792,9 @@ body:has(.site .hero) {
 }
 @media (max-width: 390px) {
   .site .stage {
-    padding-top: calc(82px + env(safe-area-inset-top));
-    padding-bottom: calc(52px + env(safe-area-inset-bottom));
-    gap: 46px;
+    padding-top: calc(106px + env(safe-area-inset-top));
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    gap: 30px;
   }
   .site .actions .pill {
     width: 100%;

@@ -143,7 +143,7 @@ export function RegisterPanel({
         <div className="auth-check-email" role="status">
           <CheckCircle2
             size={36}
-            className="mx-auto mb-2 text-[#15741d]"
+            className="mx-auto mb-2 text-[#08752a]"
             aria-hidden
           />
           <h2>Periksa email Anda</h2>

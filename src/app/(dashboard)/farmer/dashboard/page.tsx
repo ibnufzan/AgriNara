@@ -21,6 +21,7 @@ import {
   Wallet,
   Wind,
 } from 'lucide-react';
+import { parseInsightSummary } from '@/features/company/ai-summary';
 import { dateLabel, money, statusNames } from '@/features/contracts/model';
 import {
   farmerContext,
@@ -110,10 +111,11 @@ export default async function FarmerHomePage({
 
   for (const run of agentRows.slice(0, 2)) {
     if (run.resultSummary) {
+      const insight = parseInsightSummary(run.resultSummary, run.status);
       recommendations.push({
         key: 'agent-' + run.id,
-        title: 'Analisis Agen AgriNara',
-        detail: run.resultSummary,
+        title: insight.title,
+        detail: insight.body,
         badge:
           run.status === 'WAITING_APPROVAL' ? 'Perlu Persetujuan' : 'Disarankan',
         tone:

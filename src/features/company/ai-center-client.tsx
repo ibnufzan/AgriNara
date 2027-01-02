@@ -12,6 +12,7 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { parseInsightSummary } from '@/features/company/ai-summary';
 
 export type AiRunItem = {
   id: string;
@@ -52,18 +53,6 @@ const stateMeta: Record<string, { label: string; tone: string }> = {
   FAILED: { label: 'Gagal', tone: 'red' },
   CANCELLED: { label: 'Dibatalkan', tone: 'neutral' },
 };
-
-function plainSummary(text: string): string {
-  return text
-    .replace(/(^|\n)\s*#{1,6}\s+/g, '$1')
-    .replace(/\*\*(.*?)\*\*/g, '$1')
-    .replace(/\*\*/g, '')
-    .replace(/\*(.*?)\*/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/(^|\n)\s*[-*•]\s+/g, '$1')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 const triggerLabels: Record<string, string> = {
   FARM_REPORT_SUBMITTED: 'Laporan Dikirim',
@@ -483,9 +472,22 @@ export function AiCommandCenterClient({
                             <div className="min-w-0">
                               <strong className="line-clamp-1 text-xs font-bold text-[#101719]">
                                 {run.resultSummary
-                                  ? plainSummary(run.resultSummary)
+                                  ? parseInsightSummary(
+                                      run.resultSummary,
+                                      run.status,
+                                    ).title
                                   : `Analisis ${run.farmName} (${run.crop})`}
                               </strong>
+                              {run.resultSummary && (
+                                <p className="mt-0.5 line-clamp-2 text-xs font-normal leading-relaxed text-[#4b5c69]">
+                                  {
+                                    parseInsightSummary(
+                                      run.resultSummary,
+                                      run.status,
+                                    ).body
+                                  }
+                                </p>
+                              )}
                               <small className="mt-0.5 block text-[11px] text-[#3b4a58]">
                                 {timeFmt.format(new Date(run.createdAt))} WIB ·{' '}
                                 {run.contractNumber}
@@ -540,11 +542,27 @@ export function AiCommandCenterClient({
                       <strong className="block text-sm font-bold text-[#101719]">
                         {run.farmName} ({run.crop}) · {run.contractNumber}
                       </strong>
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#3b4a58]">
-                        {run.resultSummary
-                          ? plainSummary(run.resultSummary)
-                          : 'Agen AI menyusun rekomendasi kebutuhan sarana produksi.'}
-                      </p>
+                      {run.resultSummary ? (
+                        <div className="mt-1">
+                          <p className="text-xs font-semibold text-[#101719]">
+                            {
+                              parseInsightSummary(run.resultSummary, run.status)
+                                .title
+                            }
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#3b4a58]">
+                            {
+                              parseInsightSummary(run.resultSummary, run.status)
+                                .body
+                            }
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#3b4a58]">
+                          Agen AI menyusun rekomendasi kebutuhan sarana
+                          produksi.
+                        </p>
+                      )}
                       <small className="mt-1 block text-[11px] text-[#3b4a58]">
                         {timeFmt.format(new Date(run.createdAt))} WIB · Model{' '}
                         {run.modelName}
@@ -600,11 +618,32 @@ export function AiCommandCenterClient({
                     return (
                       <tr key={run.id} id={'run-' + run.id}>
                         <td className="company-wrap-cell font-medium text-[#101719]">
-                          <p className="line-clamp-2 max-w-md text-xs leading-relaxed">
-                            {run.resultSummary
-                              ? plainSummary(run.resultSummary)
-                              : 'Analisis budidaya'}
-                          </p>
+                          <div className="max-w-md">
+                            {run.resultSummary ? (
+                              <>
+                                <p className="line-clamp-1 text-xs font-semibold text-[#101719]">
+                                  {
+                                    parseInsightSummary(
+                                      run.resultSummary,
+                                      run.status,
+                                    ).title
+                                  }
+                                </p>
+                                <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#4b5c69]">
+                                  {
+                                    parseInsightSummary(
+                                      run.resultSummary,
+                                      run.status,
+                                    ).body
+                                  }
+                                </p>
+                              </>
+                            ) : (
+                              <p className="text-xs text-[#4b5c69]">
+                                Analisis budidaya
+                              </p>
+                            )}
+                          </div>
                         </td>
                         <td>
                           <Link
@@ -711,11 +750,30 @@ export function AiCommandCenterClient({
                 <strong className="block text-xs font-bold text-[#08752a]">
                   Ringkasan Analisis Agen
                 </strong>
-                <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#101719]">
-                  {selectedRun.resultSummary
-                    ? plainSummary(selectedRun.resultSummary)
-                    : 'Belum ada ringkasan teks untuk eksekusi ini.'}
-                </p>
+                {selectedRun.resultSummary ? (
+                  <div className="mt-1.5 space-y-1">
+                    <p className="text-sm font-semibold text-[#101719]">
+                      {
+                        parseInsightSummary(
+                          selectedRun.resultSummary,
+                          selectedRun.status,
+                        ).title
+                      }
+                    </p>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#3b4a58]">
+                      {
+                        parseInsightSummary(
+                          selectedRun.resultSummary,
+                          selectedRun.status,
+                        ).body
+                      }
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#3b4a58]">
+                    Belum ada ringkasan teks untuk eksekusi ini.
+                  </p>
+                )}
                 {selectedRun.errorMessage && (
                   <p className="mt-2 rounded-lg bg-[#fee2e2] px-3 py-2 text-xs font-semibold text-[#9e351c]">
                     Kendala: {selectedRun.errorMessage}

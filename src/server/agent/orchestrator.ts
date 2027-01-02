@@ -67,19 +67,23 @@ async function loadReportImages(
   return loaded.filter((part): part is NonNullable<typeof part> => part !== null);
 }
 
-export function cleanSummary(text: string, maxLength = MAX_SUMMARY_LENGTH): string {
-  const plain = text
-    .replace(/(^|\n)\s*#{1,6}\s+/g, '$1')
+function stripMarkdownLine(line: string): string {
+  return line
+    .replace(/^\s*#{1,6}\s+/, '')
     .replace(/\*\*(.*?)\*\*/g, '$1')
     .replace(/\*\*/g, '')
     .replace(/\*(.*?)\*/g, '$1')
     .replace(/__(.*?)__/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
-    .replace(/(^|\n)\s*[-*•]\s+/g, '$1')
+    .replace(/^\s*[-*•]\s+/, '')
+    .replace(/^(judul|penjelasan|ringkasan)\s*:\s*/i, '')
     .replace(/\s+/g, ' ')
     .trim();
-  if (plain.length <= maxLength) return plain;
-  const slice = plain.slice(0, maxLength);
+}
+
+function truncateText(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  const slice = text.slice(0, maxLength);
   let lastSentenceEnd = -1;
   for (const match of slice.matchAll(/[.!?](?=\s|$)/g)) {
     if (match.index !== undefined) {
@@ -89,10 +93,28 @@ export function cleanSummary(text: string, maxLength = MAX_SUMMARY_LENGTH): stri
   if (lastSentenceEnd >= Math.floor(maxLength * 0.45)) {
     return slice.slice(0, lastSentenceEnd).trimEnd();
   }
-  const truncated = plain.slice(0, maxLength - 3);
+  const truncated = text.slice(0, maxLength - 3);
   const lastSpace = truncated.lastIndexOf(' ');
-  const cut = lastSpace > maxLength * 0.6 ? truncated.slice(0, lastSpace) : truncated;
+  const cut =
+    lastSpace > maxLength * 0.6 ? truncated.slice(0, lastSpace) : truncated;
   return `${cut.trimEnd()}...`;
+}
+
+export function cleanSummary(
+  text: string,
+  maxLength = MAX_SUMMARY_LENGTH,
+): string {
+  const lines = text
+    .split(/\r?\n+/)
+    .map(stripMarkdownLine)
+    .filter(Boolean);
+  if (!lines.length) return '';
+  if (lines.length === 1) return truncateText(lines[0], maxLength);
+
+  const title = truncateText(lines[0].replace(/[.]+$/, ''), 70);
+  const remaining = Math.max(80, maxLength - title.length - 1);
+  const body = truncateText(lines.slice(1).join(' '), remaining);
+  return `${title}\n${body}`;
 }
 
 function resolveGoogleModel(modelName: string) {
@@ -206,8 +228,8 @@ export async function runProcurementAgent(input: {
     const summary = rawSummary
       ? cleanSummary(rawSummary)
       : createdDraft
-        ? 'Draft pengadaan berhasil dibuat dan menunggu persetujuan petugas.'
-        : 'Analisis selesai tanpa membuat draft pengadaan baru.';
+        ? 'Usulan pengadaan siap ditinjau\nRencana pengadaan sudah disusun dan menunggu persetujuan petugas lapangan.'
+        : 'Analisis kebun selesai\nSaat ini belum diperlukan pengadaan sarana produksi baru.';
 
     if (createdDraft) {
       const draft = createdDraft as CreatedDraftMetadata;

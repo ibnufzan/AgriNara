@@ -641,29 +641,49 @@
 /* AI Insight white inner rows */
 .company-ai-pills {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 .company-ai-pills a {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: 10px;
-  min-height: 52px;
-  padding: 12px;
+  padding: 14px;
   border: 1px solid #d7ecdc;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #ffffff;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .company-ai-pills a:hover {
   border-color: #9dd9ae;
-  box-shadow: 0 3px 10px #118c2712;
+  box-shadow: 0 4px 12px #118c2714;
   text-decoration: none;
+}
+.company-ai-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.company-ai-card-body {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.company-ai-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid #edf4ef;
 }
 .company-ai-pill-icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   flex: none;
   border-radius: 9px;
   background: #eaf9ee;

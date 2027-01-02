@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { CompanyLazyMap } from '@/features/company/map-lazy';
+import { parseInsightSummary } from '@/features/company/ai-summary';
 import { companyDashboard } from '@/features/company/data';
 import {
   actionNames,
@@ -402,30 +403,51 @@ export default async function Dashboard({
                   label: 'Tinjau',
                   tone: 'blue',
                 };
+                const insight = parseInsightSummary(
+                  run.resultSummary,
+                  run.status,
+                );
                 return (
                   <li key={run.id}>
-                    <Link href={root + '/activity?run=' + run.id}>
-                      <span className="company-ai-pill-icon" aria-hidden="true">
-                        <Leaf size={16} />
+                    <Link
+                      href={root + '/activity?run=' + run.id}
+                      className="company-ai-card"
+                    >
+                      <span className="company-ai-card-head">
+                        <span
+                          className="company-ai-pill-icon"
+                          aria-hidden="true"
+                        >
+                          <Leaf size={15} />
+                        </span>
+                        <span
+                          className={`company-status company-status-${badge.tone} shrink-0`}
+                        >
+                          {badge.label}
+                        </span>
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <strong className="line-clamp-8 text-xs font-bold leading-relaxed text-[#101719]">
-                          {run.resultSummary || 'Analisis budidaya'}
+
+                      <span className="company-ai-card-body">
+                        <strong className="line-clamp-2 text-[13px] font-semibold leading-snug text-[#101719]">
+                          {insight.title}
                         </strong>
-                        <small className="mt-1 block text-[11px] text-[#3b4a58]">
+                        <span className="mt-1 line-clamp-3 block text-xs font-normal leading-relaxed text-[#4b5c69]">
+                          {insight.body}
+                        </span>
+                      </span>
+
+                      <span className="company-ai-card-foot">
+                        <time
+                          dateTime={run.createdAt.toISOString()}
+                          className="text-[11px] text-[#526575]"
+                        >
                           {dateLabel(run.createdAt)}
-                        </small>
+                        </time>
+                        <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#08752a]">
+                          Lihat detail
+                          <ChevronRight size={13} aria-hidden="true" />
+                        </span>
                       </span>
-                      <span
-                        className={`company-status company-status-${badge.tone} shrink-0`}
-                      >
-                        {badge.label}
-                      </span>
-                      <ChevronRight
-                        size={15}
-                        aria-hidden="true"
-                        className="shrink-0 text-[#3b4a58]"
-                      />
                     </Link>
                   </li>
                 );

@@ -34,7 +34,10 @@
 .desk .farmer-sidebar {
   position: sticky;
   top: 0;
-  min-height: 100svh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   align-self: start;
   padding: 10px 14px 14px;
   display: flex;
@@ -174,8 +177,8 @@
 }
 
 .farmer-sidebar-scenery {
-  height: clamp(48px, 8vh, 78px);
-  flex: none;
+  flex: 0 1 78px;
+  min-height: 0;
   margin: auto -14px 0;
   background:
     linear-gradient(#033724, #03472f10 42%, #063d2a 98%),
@@ -897,13 +900,55 @@
   }
 }
 
+@media (max-height: 740px) and (min-width: 851px) {
+  .desk .farmer-sidebar { padding: 10px 14px 12px; }
+  .farmer-brand-row { padding: 0 10px 8px; }
+  .farmer-brand { min-height: 46px; font-size: clamp(25px, 1.9vw, 31px); }
+  .desk .farmer-sidebar nav { margin-bottom: 4px; }
+  .farmer-nav-group { padding-block: 2px 3px; }
+  .farmer-nav-group + .farmer-nav-group::before { margin-bottom: 3px; }
+  .farmer-nav-group > p { margin-bottom: 3px; font-size: 13.5px; }
+  .desk .farmer-sidebar nav a {
+    min-height: 35px;
+    padding: 5px 12px;
+    gap: 11px;
+    font-size: 13.5px;
+  }
+  .desk .farmer-sidebar nav svg { flex: 0 0 20px; height: 20px; }
+  .farmer-sidebar-scenery { flex-basis: 56px; margin-inline: -14px; }
+  .farmer-sidebar-org { min-height: 50px; padding: 7px 9px; }
+}
+
+@media (max-height: 675px) and (min-width: 851px) {
+  .desk .farmer-sidebar { padding: 10px 12px 10px; }
+  .farmer-brand-row { padding: 0 8px 8px; }
+  .farmer-brand { min-height: 40px; font-size: 24px; }
+  .farmer-nav-group { padding-block: 1px 2px; }
+  .farmer-nav-group + .farmer-nav-group::before { margin-bottom: 2px; }
+  .farmer-nav-group > p { margin-bottom: 2px; font-size: 12px; line-height: 1.2; }
+  .desk .farmer-sidebar nav a {
+    min-height: 30px;
+    padding: 3px 10px;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .desk .farmer-sidebar nav svg { flex: 0 0 17px; height: 17px; }
+  .farmer-sidebar-scenery { display: none; }
+  .farmer-sidebar-org-wrap { margin-top: auto; padding-top: 6px; }
+  .farmer-sidebar-org { min-height: 44px; padding: 6px 8px; }
+  .farmer-sidebar-org-icon { width: 32px; height: 32px; }
+}
+
 @media (max-width: 850px) {
   .desk .farmer-shell {
     display: block;
   }
   .desk .farmer-sidebar {
     position: static;
+    height: auto;
     min-height: 0;
+    overflow: visible;
     padding: 8px 14px;
   }
   .farmer-brand-row {

@@ -138,8 +138,8 @@
 .company-sidebar :focus-visible { outline-color: #c9fd84; }
 
 .company-sidebar-scenery {
-  height: clamp(48px, 8vh, 78px);
-  flex: none;
+  flex: 0 1 78px;
+  min-height: 0;
   margin: auto -14px 0;
   background:
     linear-gradient(#033724, #03472f10 42%, #063d2a 98%),
@@ -1133,13 +1133,44 @@
   .company-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-height: 860px) and (min-width: 851px) {
-  .company-brand-row { padding-bottom: 9px; }
-  .company-nav-group { padding-block: 3px 4px; }
-  .company-nav-group + .company-nav-group::before { margin-bottom: 4px; }
-  .company-nav-group > p { margin-bottom: 2px; }
-  .desk .company-sidebar nav a { min-height: 36px; padding-block: 5px; }
-  .company-sidebar-org { padding-block: 10px; }
+@media (max-height: 740px) and (min-width: 851px) {
+  .desk .company-sidebar { padding: 10px 14px 12px; }
+  .company-brand-row { padding: 0 10px 8px; }
+  .company-brand { min-height: 46px; font-size: clamp(25px, 1.9vw, 31px); }
+  .desk .company-sidebar nav { margin-bottom: 4px; }
+  .company-nav-group { padding-block: 2px 3px; }
+  .company-nav-group + .company-nav-group::before { margin-bottom: 3px; }
+  .company-nav-group > p { margin-bottom: 3px; font-size: 13.5px; }
+  .desk .company-sidebar nav a {
+    min-height: 35px;
+    padding: 5px 12px;
+    gap: 11px;
+    font-size: 13.5px;
+  }
+  .desk .company-sidebar nav svg { flex: 0 0 20px; height: 20px; }
+  .company-sidebar-scenery { flex-basis: 56px; margin-inline: -14px; }
+  .company-sidebar-org { min-height: 50px; padding: 7px 9px; }
+}
+
+@media (max-height: 675px) and (min-width: 851px) {
+  .desk .company-sidebar { padding: 10px 12px 10px; }
+  .company-brand-row { padding: 0 8px 8px; }
+  .company-brand { min-height: 40px; font-size: 24px; }
+  .company-nav-group { padding-block: 1px 2px; }
+  .company-nav-group + .company-nav-group::before { margin-bottom: 2px; }
+  .company-nav-group > p { margin-bottom: 2px; font-size: 12px; line-height: 1.2; }
+  .desk .company-sidebar nav a {
+    min-height: 30px;
+    padding: 3px 10px;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .desk .company-sidebar nav svg { flex: 0 0 17px; height: 17px; }
+  .company-sidebar-scenery { display: none; }
+  .company-sidebar-org-wrap { margin-top: auto; padding-top: 6px; }
+  .company-sidebar-org { min-height: 44px; padding: 6px 8px; }
+  .company-sidebar-org-icon { width: 32px; height: 32px; }
 }
 
 @media (max-width: 850px) {

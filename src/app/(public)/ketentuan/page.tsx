@@ -1,7 +1,5 @@
 import { LegalDocument, type LegalSection } from '../legal-page';
 
-export const metadata = { title: 'Syarat dan Ketentuan' };
-
 const sections: readonly LegalSection[] = [
   {
     id: 'ruang-lingkup',

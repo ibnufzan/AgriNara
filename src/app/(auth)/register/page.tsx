@@ -6,8 +6,6 @@ import {
 import { authConfig } from '@/server/auth/config';
 import { RegisterPanel } from '../register-panel';
 
-export const metadata = { title: 'Buat Akun AgriNara' };
-
 export default async function RegisterPage({
   searchParams,
 }: {

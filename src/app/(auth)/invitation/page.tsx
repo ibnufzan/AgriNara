@@ -2,7 +2,7 @@ import { verifiedUser } from '@/server/auth/access';
 import { tokenDetails } from '@/server/services/activation';
 import { InvitationPanel } from '../recovery-panels';
 
-export const metadata = { title: 'Aktivasi akun', referrer: 'same-origin' };
+export const metadata = { referrer: 'same-origin' };
 
 export default async function InvitationPage({
   searchParams,

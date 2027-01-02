@@ -4,7 +4,6 @@ import { WifiOff } from 'lucide-react';
 import { OfflineRetryButton } from '@/components/pwa/offline-retry-button';
 
 export const metadata: Metadata = {
-  title: 'Sedang Offline',
   robots: { index: false, follow: false },
 };
 

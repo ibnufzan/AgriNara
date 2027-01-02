@@ -14,7 +14,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(appBaseUrl()),
   applicationName: 'AgriNara',
-  title: { default: 'AgriNara', template: '%s | AgriNara' },
+  title: 'AgriNara',
   description:
     'Kelola kontrak tani, perkembangan kebun, dan pengadaan dalam satu platform.',
   appleWebApp: {

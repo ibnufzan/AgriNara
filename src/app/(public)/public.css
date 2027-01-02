@@ -655,7 +655,7 @@ body:has(.site .hero) {
   }
   .site .overlay {
     background: transparent;
-    border-bottom-color: transparent;
+    border-bottom-color: rgb(255 255 255 / 0.22);
   }
   .site .mast:not(.overlay),
   .site .overlay.is-light {
@@ -713,8 +713,8 @@ body:has(.site .hero) {
     align-items: stretch;
     justify-content: center;
     padding-top: calc(88px + env(safe-area-inset-top));
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
-    gap: 36px;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    gap: 54px;
     min-height: 100vh;
     min-height: 100lvh;
   }
@@ -793,8 +793,8 @@ body:has(.site .hero) {
 @media (max-width: 390px) {
   .site .stage {
     padding-top: calc(82px + env(safe-area-inset-top));
-    padding-bottom: calc(38px + env(safe-area-inset-bottom));
-    gap: 30px;
+    padding-bottom: calc(52px + env(safe-area-inset-bottom));
+    gap: 46px;
   }
   .site .actions .pill {
     width: 100%;

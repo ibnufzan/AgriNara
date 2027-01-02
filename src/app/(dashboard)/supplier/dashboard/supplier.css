@@ -1151,8 +1151,16 @@
     border-radius: 14px;
     margin-bottom: 12px;
   }
+  .supplier-seg {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
   .supplier-seg-btn {
-    padding: 7px 11px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    padding: 7px 12px;
     font-size: 12.5px;
   }
   .supplier-radar-scroll {

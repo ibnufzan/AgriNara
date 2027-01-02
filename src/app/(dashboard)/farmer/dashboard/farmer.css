@@ -1085,6 +1085,17 @@
     transform: scale(0.55);
     opacity: 0.12;
   }
+  .farmer-subtabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px 14px;
+  }
+  .farmer-subtab {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    font-size: 13px;
+  }
   .desk .farmer-content .panel {
     padding: 13px;
     border-radius: 14px;

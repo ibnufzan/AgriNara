@@ -148,7 +148,7 @@ export async function ContractDetail({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#cce9d4] bg-[#f3fbf5] px-4 py-2.5 text-left sm:text-right">
+          <div className="w-full rounded-xl border border-[#cce9d4] bg-[#f3fbf5] px-4 py-2.5 text-left sm:w-auto sm:text-right">
             <span className="block text-[11px] font-semibold text-[#3b4a58]">
               Alokasi Modal Virtual
             </span>
@@ -294,7 +294,7 @@ export async function ContractDetail({
             </span>
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             {(
               [
                 [
@@ -321,12 +321,12 @@ export async function ContractDetail({
             ).map(([label, value, toneClass]) => (
               <div
                 key={label}
-                className={`rounded-xl border px-4 py-3 ${toneClass}`}
+                className={`rounded-xl border px-3 py-2.5 sm:px-4 sm:py-3 ${toneClass}`}
               >
-                <span className="block text-xs font-semibold opacity-85">
+                <span className="block text-[11.5px] font-semibold opacity-85 sm:text-xs">
                   {label}
                 </span>
-                <strong className="mt-1 block text-lg font-bold text-[#101719] tabular-nums">
+                <strong className="mt-1 block text-sm font-bold text-[#101719] tabular-nums sm:text-lg">
                   {money(value)}
                 </strong>
               </div>

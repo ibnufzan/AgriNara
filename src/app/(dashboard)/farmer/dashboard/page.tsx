@@ -815,7 +815,7 @@ async function FarmerWeatherCard({
               </p>
             )}
 
-            <div className="mt-3 grid grid-cols-2 gap-1.5 text-center sm:grid-cols-5">
+            <div className="mt-3 grid grid-cols-5 gap-1 text-center sm:gap-1.5">
               {weather.days.map((day) => (
                 <div
                   key={day.date}

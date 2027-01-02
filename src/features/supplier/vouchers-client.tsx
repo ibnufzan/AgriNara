@@ -531,41 +531,46 @@ export function SupplierVouchersClient({
 
       <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
 
-      {/* Bottom 3 open horizontal validation stats */}
-      <div className="mt-6 grid gap-4 border-t border-[#dce5f0] pt-5 sm:grid-cols-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#def8e2] text-[#0a9b26]">
-            <Check size={20} aria-hidden="true" />
+      <div className="mt-6 grid grid-cols-3 gap-2 border-t border-[#dce5f0] pt-5 sm:gap-4">
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#def8e2] text-[#0a9b26] sm:h-10 sm:w-10">
+            <Check size={17} aria-hidden="true" />
           </span>
           <div>
-            <strong className="block text-xl text-[#101719] tabular-nums">
+            <strong className="block text-lg text-[#101719] tabular-nums sm:text-xl">
               {handedOverCount}
             </strong>
-            <small className="text-xs text-[#3b4a58]">Voucher Berhasil</small>
+            <small className="text-[11px] text-[#3b4a58] sm:text-xs">
+              Berhasil
+            </small>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fee2e2] text-[#d92d20]">
-            <X size={20} aria-hidden="true" />
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fee2e2] text-[#d92d20] sm:h-10 sm:w-10">
+            <X size={17} aria-hidden="true" />
           </span>
           <div>
-            <strong className="block text-xl text-[#101719] tabular-nums">
+            <strong className="block text-lg text-[#101719] tabular-nums sm:text-xl">
               {failedOrCancelledCount}
             </strong>
-            <small className="text-xs text-[#3b4a58]">Voucher Gagal</small>
+            <small className="text-[11px] text-[#3b4a58] sm:text-xs">
+              Gagal
+            </small>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fff1d4] text-[#cf8100]">
-            <Clock size={20} aria-hidden="true" />
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fff1d4] text-[#cf8100] sm:h-10 sm:w-10">
+            <Clock size={17} aria-hidden="true" />
           </span>
           <div>
-            <strong className="block text-xl text-[#101719] tabular-nums">
+            <strong className="block text-lg text-[#101719] tabular-nums sm:text-xl">
               {readyOrders.length}
             </strong>
-            <small className="text-xs text-[#3b4a58]">Menunggu Validasi</small>
+            <small className="text-[11px] text-[#3b4a58] sm:text-xs">
+              Menunggu
+            </small>
           </div>
         </div>
       </div>

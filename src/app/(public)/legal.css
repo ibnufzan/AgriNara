@@ -106,7 +106,7 @@
 
 .legal-toc {
   position: sticky;
-  top: 32px;
+  top: 108px;
   padding: 20px;
   border-radius: 20px;
   background: #ffffff;
@@ -160,7 +160,7 @@
 }
 
 .legal-card {
-  scroll-margin-top: 28px;
+  scroll-margin-top: 108px;
   padding: clamp(24px, 3vw, 34px);
   border-radius: 22px;
   background: #ffffff;

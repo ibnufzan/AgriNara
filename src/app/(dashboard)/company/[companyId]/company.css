@@ -1322,7 +1322,21 @@
   .company-card-heading {
     margin-bottom: 10px;
   }
-  .company-seg-btn { padding: 7px 11px; font-size: 12.5px; min-height: 36px; }
+  .company-seg,
+  .company-pill-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
+  .company-seg-btn,
+  .company-pill-tab {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    min-height: 36px;
+  }
   .company-chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
 

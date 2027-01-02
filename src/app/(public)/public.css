@@ -715,7 +715,8 @@ body:has(.site .hero) {
     padding-top: calc(142px + env(safe-area-inset-top));
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
     gap: 46px;
-    min-height: 0;
+    min-height: 94vh;
+    min-height: 94svh;
   }
   .site .intro h1 {
     font-size: clamp(40px, 11.6vw, 56px);

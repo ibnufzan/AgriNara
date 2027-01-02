@@ -113,10 +113,69 @@ async function recipients(tx: Tx, role: Recipient, data: Context) {
   return [];
 }
 
-function destination(role: Recipient, { companyId, id }: Context) {
-  if (role === 'supplier') return '/supplier/dashboard';
-  if (role === 'farmer') return '/farmer/dashboard/contracts/' + id;
-  if (role === 'officer') return '/officer/' + companyId + '/contracts/' + id;
+function destination(kind: Kind, role: Recipient, { companyId, id }: Context) {
+  if (role === 'supplier') {
+    if (kind === 'order.created') return '/supplier/dashboard/orders';
+    if (kind === 'order.settled') return '/supplier/dashboard/settlements';
+    if (kind === 'supplier.invited' || kind === 'supplier.approved') {
+      return '/supplier/dashboard/profile';
+    }
+    return '/supplier/dashboard';
+  }
+  if (role === 'farmer') {
+    if (kind === 'contract.sent' || kind === 'contract.active') {
+      return id ? '/farmer/dashboard/contracts/' + id : '/farmer/dashboard/contracts';
+    }
+    if (
+      kind === 'report.verified' ||
+      kind === 'report.revised' ||
+      kind === 'report.rejected'
+    ) {
+      return '/farmer/dashboard/reports';
+    }
+    if (
+      kind === 'procurement.approved' ||
+      kind === 'procurement.rejected' ||
+      kind === 'order.confirmed' ||
+      kind === 'voucher.ready' ||
+      kind === 'order.handover'
+    ) {
+      return '/farmer/dashboard/vouchers';
+    }
+    return '/farmer/dashboard';
+  }
+  if (role === 'officer') {
+    if (kind === 'report.submitted' || kind === 'report.high_risk') {
+      return '/officer/' + companyId + '/verifications';
+    }
+    if (kind === 'procurement.pending' || kind === 'order.confirmed') {
+      return '/officer/' + companyId + '/approvals';
+    }
+    if (kind === 'contract.active') {
+      return id
+        ? '/officer/' + companyId + '/contracts/' + id
+        : '/officer/' + companyId + '/farmers';
+    }
+    return '/officer/' + companyId;
+  }
+  if (kind === 'contract.accepted') {
+    return id
+      ? '/company/' + companyId + '/contracts/' + id
+      : '/company/' + companyId + '/contracts';
+  }
+  if (
+    kind === 'procurement.approved' ||
+    kind === 'procurement.rejected' ||
+    kind === 'procurement.revision'
+  ) {
+    return '/company/' + companyId + '/operations?view=procurement';
+  }
+  if (kind === 'order.settled') {
+    return '/company/' + companyId + '/escrow';
+  }
+  if (kind === 'activation.accepted') {
+    return '/company/' + companyId + '/partners';
+  }
   return '/company/' + companyId + (id ? '/contracts/' + id : '/partners');
 }
 
@@ -130,7 +189,7 @@ export async function notify(tx: Tx, kind: Kind, context: Context) {
         title,
         companyId: context.companyId,
         recipientId: id,
-        href: destination(role, context),
+        href: destination(kind, role, context),
       });
     }
   }

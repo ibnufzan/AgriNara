@@ -6,6 +6,7 @@
 }
 html {
   scroll-behavior: smooth;
+  overscroll-behavior-y: none;
 }
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -20,6 +21,7 @@ body {
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
   overflow-x: clip;
+  overscroll-behavior-y: none;
 }
 :focus-visible {
   outline: 3px solid #15803d;

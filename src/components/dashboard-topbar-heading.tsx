@@ -36,6 +36,7 @@ type DashboardRole = 'company' | 'farmer' | 'officer' | 'supplier';
 type HeadingInfo = {
   icon: LucideIcon;
   title: string;
+  mobileTitle?: string;
   subtitle: string;
 };
 
@@ -53,6 +54,7 @@ function resolveCompanyHeading(
     return {
       icon: Home,
       title: companyName ? `Selamat Datang, ${companyName}!` : 'Ringkasan',
+      mobileTitle: 'Ringkasan',
       subtitle:
         'Pantau pelaksanaan kemitraan, perkembangan budidaya, dan rekomendasi AI dalam satu dashboard.',
     };
@@ -187,6 +189,7 @@ function resolveFarmerHeading(
     return {
       icon: Home,
       title: userName ? `Selamat Datang, ${userName}!` : 'Beranda Petani',
+      mobileTitle: 'Ringkasan',
       subtitle:
         'Ringkasan kondisi lahan, prakiraan cuaca, jadwal tanam, dan modal kemitraan Anda.',
     };
@@ -491,7 +494,14 @@ export function DashboardTopbarHeading({
         <Icon size={23} strokeWidth={2.2} />
       </span>
       <div className="dash-top-copy">
-        <h1>{info.title}</h1>
+        {info.mobileTitle ? (
+          <h1>
+            <span className="dash-title-desktop">{info.title}</span>
+            <span className="dash-title-mobile">{info.mobileTitle}</span>
+          </h1>
+        ) : (
+          <h1>{info.title}</h1>
+        )}
         <p>{info.subtitle}</p>
       </div>
     </div>

@@ -1207,7 +1207,7 @@ export function CompanyReportsClient({
 
       {/* TAB 4: OPERASIONAL */}
       {activeTab === 'operasional' && (
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <section className="company-card rpt-card" aria-label="Laporan budidaya kebun">
             <div className="company-card-heading">
               <div className="company-card-heading-left">

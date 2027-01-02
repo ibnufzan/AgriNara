@@ -283,7 +283,7 @@ export function PartnershipMap({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-xl border border-[#cce3d1] ${heightClass}`}
+      className={`relative isolate z-0 overflow-hidden rounded-xl border border-[#cce3d1] ${heightClass}`}
     >
       <div
         ref={containerRef}

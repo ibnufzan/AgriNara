@@ -1188,10 +1188,10 @@
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 60;
-    width: min(82vw, 272px);
+    width: min(82vw, 280px);
     height: 100dvh;
     min-height: 100dvh;
-    padding: 10px 12px 12px;
+    padding: 14px 14px 16px;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -1207,43 +1207,37 @@
   }
   .company-brand-row {
     justify-content: space-between;
-    padding: 0 4px 8px;
-    margin-bottom: 2px;
+    padding: 0 4px 12px;
+    margin-bottom: 4px;
     border-bottom: 1px solid #125138;
   }
-  .company-brand { font-size: 21px; min-height: 36px; }
-  .company-brand span { width: 28px; height: 28px; }
+  .company-brand { font-size: 22px; min-height: 40px; }
+  .company-brand span { width: 30px; height: 30px; }
   .company-brand-row button {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: 10px;
   }
   .desk .company-sidebar nav {
     display: block;
     flex: 1 1 auto;
-    padding: 2px 0 6px;
-    margin-bottom: 0;
+    padding: 4px 0 10px;
   }
   .desk .company-sidebar nav a {
-    min-height: 34px;
-    padding: 5px 10px;
-    gap: 10px;
-    font-size: 13px;
+    min-height: 40px;
+    padding: 8px 11px;
+    font-size: 13.5px;
   }
-  .desk .company-sidebar nav svg { flex: 0 0 18px; height: 18px; }
-  .company-nav-group { min-width: 0; padding: 2px 0; }
-  .company-nav-group + .company-nav-group::before { margin: 0 4px 3px; }
-  .company-nav-group > p { font-size: 11px; margin: 0 0 2px 10px; }
+  .company-nav-group { min-width: 0; }
+  .company-nav-group > p { font-size: 12px; }
   .company-sidebar-scenery { display: none; }
   .company-sidebar-org-wrap {
     display: block;
     margin-top: auto;
-    padding-top: 6px;
+    padding-top: 8px;
   }
-  .company-sidebar-org { min-height: 46px; padding: 6px 8px; }
-  .company-sidebar-org-icon { width: 32px; height: 32px; }
   .company-top {
     display: flex;
     justify-content: space-between;
@@ -1266,18 +1260,6 @@
   .company-stage { flex-direction: column; align-items: center; gap: 14px; }
   .company-stage-legend { width: 100%; }
   .company-stage-legend li { font-size: 12.5px; }
-}
-
-@media (max-width: 850px) and (max-height: 650px) {
-  .desk .company-sidebar { padding: 8px 10px 8px; }
-  .company-brand-row { padding: 0 4px 6px; }
-  .company-brand { font-size: 19px; min-height: 30px; }
-  .desk .company-sidebar nav a { min-height: 29px; padding: 3px 9px; font-size: 12.5px; }
-  .desk .company-sidebar nav svg { flex: 0 0 16px; height: 16px; }
-  .company-nav-group { padding: 1px 0; }
-  .company-nav-group > p { font-size: 10.5px; margin-bottom: 1px; line-height: 1.15; }
-  .company-sidebar-org { min-height: 40px; padding: 4px 8px; }
-  .company-sidebar-org-icon { width: 28px; height: 28px; }
 }
 
 @media (max-width: 600px) {
@@ -1351,10 +1333,18 @@
   }
   .company-seg,
   .company-pill-tabs {
+    display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    scrollbar-width: none;
+  }
+  .company-seg::-webkit-scrollbar,
+  .company-pill-tabs::-webkit-scrollbar {
+    display: none;
   }
   .company-seg-btn,
   .company-pill-tab {
@@ -1373,7 +1363,9 @@
 
 .rpt-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
 }
 
 .rpt-header {
@@ -1403,7 +1395,9 @@
 
 .rpt-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
 }
 
 .desk .company-content .rpt-controls-panel {
@@ -1417,12 +1411,20 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
+  min-width: 0;
 }
 
 .rpt-tabs-bar {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
+  min-width: 0;
+  scroll-padding-inline: 8px;
+  scrollbar-width: none;
+}
+
+.rpt-tabs-bar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Filter & Export Toolbar */
@@ -1714,6 +1716,7 @@
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 11px;
 }
 
@@ -1870,6 +1873,8 @@
 
 /* Reports Table */
 .rpt-table-wrap {
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -2069,6 +2074,19 @@
     min-width: 0;
     width: 100%;
   }
+  .rpt-tabs-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rpt-tabs-bar .company-seg-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
   .rpt-filters,
   .rpt-filter-group,
   .rpt-export-wrap,
@@ -2077,10 +2095,18 @@
   }
   .rpt-filter-group {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: 5px;
   }
   .rpt-export-btn {
     justify-content: center;
+  }
+  .rpt-export-menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: 100%;
   }
   .rpt-card {
     padding: 15px 14px;

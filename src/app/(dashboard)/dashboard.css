@@ -308,12 +308,12 @@
   .desk .org {
     padding: 0 0 6px;
   }
-  .desk nav {
+  .desk .workspace nav {
     display: flex;
     overflow: auto;
     white-space: nowrap;
   }
-  .desk nav a {
+  .desk .workspace nav a {
     padding: 9px;
   }
   .desk .content {
@@ -321,16 +321,16 @@
   }
 }
 @media (max-width: 760px) {
-  .desk nav {
+  .desk .workspace nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     white-space: normal;
   }
-  .desk nav a {
+  .desk .workspace nav a {
     padding: 10px 3px;
     gap: 7px;
   }
-  .desk nav svg {
+  .desk .workspace nav svg {
     flex: none;
   }
   .desk .metrics {
@@ -472,50 +472,32 @@
   text-decoration: none;
 }
 
-.dash-mobile-bar,
+.dash-mobile-trigger,
 .dash-drawer-backdrop {
   display: none;
 }
 
 @media (max-width: 850px) {
-  .dash-mobile-bar {
-    position: sticky;
-    top: 0;
-    z-index: 45;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 52px;
-    padding: 0 12px;
-    background: #033724;
-    color: #f7fff7;
-    border-bottom: 1px solid #0e4f36;
-  }
   .dash-mobile-trigger {
+    position: fixed;
+    top: 8px;
+    left: 10px;
+    z-index: 46;
     display: grid;
     place-items: center;
     width: 40px;
     height: 40px;
     flex: none;
-    border: 0;
+    border: 1px solid var(--line);
     border-radius: 10px;
-    background: transparent;
-    color: #f7fff7;
+    background: #ffffff;
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgb(16 23 25 / 0.06);
+    transition: background-color 150ms ease, border-color 150ms ease;
   }
   .dash-mobile-trigger:hover {
-    background: #0d5339;
-    text-decoration: none;
-  }
-  .dash-mobile-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    color: #f7fff7;
-  }
-  .desk .dash-mobile-brand:hover {
+    background: #eff5f0;
+    border-color: #bfe4c8;
     text-decoration: none;
   }
   .dash-drawer-backdrop {
@@ -524,11 +506,18 @@
     inset: 0;
     z-index: 55;
     background: rgb(3 20 13 / 0.52);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
   }
   .desk :is(.company-top, .farmer-top, .officer-top, .supplier-top):has(.dash-top-heading) {
-    min-height: 52px;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 44;
+    min-height: 56px;
+    padding: 8px 14px 8px 58px;
+    background: rgb(255 255 255 / 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
   .dash-top-icon {
     width: 32px;
@@ -548,7 +537,7 @@
     display: none;
   }
   .desk .dash-top-copy h1 {
-    font-size: 16px;
+    font-size: 16.5px;
   }
   :is(.company-bell, .farmer-bell, .officer-bell, .supplier-bell) {
     flex: 0 0 38px;

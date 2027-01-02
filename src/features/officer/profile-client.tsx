@@ -38,7 +38,7 @@ export function OfficerProfileClient({
     <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
       <nav
         aria-label="Menu pengaturan petugas"
-        className="panel flex flex-col gap-1.5 p-3! max-[760px]:flex! max-[760px]:flex-col!"
+        className="panel mb-0! flex gap-1.5 overflow-x-auto p-2! lg:flex-col lg:gap-1.5 lg:p-3!"
       >
         {(
           [
@@ -55,7 +55,7 @@ export function OfficerProfileClient({
               onClick={() => setActiveSection(sectionKey)}
               aria-current={isCurrent ? 'page' : undefined}
               className={
-                'officer-item-link flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-0 px-3.5 py-2.5 text-left text-sm transition ' +
+                'officer-item-link flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[10px] border-0 px-3 py-2 text-left text-sm transition lg:min-h-[44px] lg:w-full lg:gap-2.5 lg:px-3.5 lg:py-2.5 ' +
                 (isCurrent
                   ? 'bg-gradient-to-r from-[#28a141] to-[#118c27] font-semibold text-white shadow-xs'
                   : 'bg-transparent font-medium text-[#3b4a58] hover:bg-[#edf9f0] hover:text-[#101719]')

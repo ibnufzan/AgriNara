@@ -642,7 +642,7 @@
   }
 }
 @media (max-width: 800px) {
-  .site .mast,
+  .site .mast:not(.overlay),
   .site .overlay.is-light {
     background: rgb(250 251 248 / 0.97);
     backdrop-filter: none;

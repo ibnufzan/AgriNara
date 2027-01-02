@@ -17,6 +17,7 @@ type AvatarUploaderProps = {
   initialAvatarUrl: string | null;
   initials: string;
   name: string;
+  title?: string;
   subtitle?: string;
   layout?: 'stacked' | 'inline';
 };
@@ -25,6 +26,7 @@ export function AvatarUploader({
   initialAvatarUrl,
   initials,
   name,
+  title = 'Foto Profil Akun',
   subtitle,
   layout = 'stacked',
 }: AvatarUploaderProps) {
@@ -203,7 +205,7 @@ export function AvatarUploader({
           <div className="min-w-0 flex-1 space-y-2">
             <div>
               <strong className="block truncate text-sm font-bold text-[#101719]">
-                Foto Profil Akun
+                {title}
               </strong>
               <p className="mt-0.5 text-xs text-[#3b4a58]">
                 {subtitle ??

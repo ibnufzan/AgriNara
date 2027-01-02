@@ -129,23 +129,17 @@ export function FarmerNav({
 
   return (
     <>
-      <div className="dash-mobile-bar">
-        <button
-          ref={toggleRef}
-          type="button"
-          className="dash-mobile-trigger"
-          aria-label={open ? 'Tutup menu petani' : 'Buka menu petani'}
-          aria-controls="farmer-navigation"
-          aria-expanded={open}
-          onClick={() => setOpen((prev) => !prev)}
-        >
-          <Menu size={21} aria-hidden="true" />
-        </button>
-        <Link href={root} className="dash-mobile-brand" aria-label="Beranda AgriNara">
-          <AgriNaraLogo size={26} className="shrink-0" />
-          <span>AgriNara</span>
-        </Link>
-      </div>
+      <button
+        ref={toggleRef}
+        type="button"
+        className="dash-mobile-trigger"
+        aria-label={open ? 'Tutup menu petani' : 'Buka menu petani'}
+        aria-controls="farmer-navigation"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <Menu size={20} aria-hidden="true" />
+      </button>
       {open && (
         <div
           className="dash-drawer-backdrop"

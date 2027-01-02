@@ -151,23 +151,17 @@ export function SupplierNav({
 
   return (
     <>
-      <div className="dash-mobile-bar">
-        <button
-          ref={triggerRef}
-          type="button"
-          className="dash-mobile-trigger"
-          aria-expanded={open}
-          aria-controls="supplier-nav-list"
-          aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-          onClick={() => setOpen((prev) => !prev)}
-        >
-          <Menu size={21} aria-hidden="true" />
-        </button>
-        <Link href={root} className="dash-mobile-brand">
-          <AgriNaraLogo size={26} className="shrink-0" />
-          <span>AgriNara</span>
-        </Link>
-      </div>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="dash-mobile-trigger"
+        aria-expanded={open}
+        aria-controls="supplier-nav-list"
+        aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <Menu size={20} aria-hidden="true" />
+      </button>
       {open && (
         <div
           className="dash-drawer-backdrop"

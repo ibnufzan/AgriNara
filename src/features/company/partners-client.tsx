@@ -914,12 +914,14 @@ export function SettingsView({
   const [tab, setTab] = useState<
     'profile' | 'security' | 'notifications' | 'integrations'
   >('profile');
-  const adminInitials =
-    admin.fullName
+  const companyInitials =
+    company.name
+      .replace(/^(pt|cv|ud|pd)\.?\s+/i, '')
       .split(/\s+/)
+      .filter(Boolean)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'AP';
+      .join('') || 'PR';
 
   const api = (action: string) =>
     '/api/v1/partners/' + action + '?companyId=' + companyId;
@@ -943,7 +945,7 @@ export function SettingsView({
       <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
         <nav
           aria-label="Menu pengaturan"
-          className="panel !mb-0 space-y-1 !p-3"
+          className="panel !mb-0 flex gap-1.5 overflow-x-auto !p-2 lg:flex-col lg:gap-1 lg:!p-3"
         >
           {navItems.map(({ key, label, icon: Icon }) => {
             const active = tab === key;
@@ -954,7 +956,7 @@ export function SettingsView({
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setTab(key)}
                 className={
-                  'flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ' +
+                  'flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm font-semibold transition-colors lg:min-h-[44px] lg:w-full lg:gap-3 lg:px-3.5 lg:py-2.5 ' +
                   (active
                     ? 'bg-[#edf9f0] text-[#08752a]'
                     : 'text-[#3b4a58] hover:bg-[#f4f8fb] hover:text-[#101719]')
@@ -994,9 +996,10 @@ export function SettingsView({
                 <AvatarUploader
                   layout="inline"
                   initialAvatarUrl={admin.avatarUrl}
-                  initials={adminInitials}
-                  name={admin.fullName}
-                  subtitle={`${admin.fullName} · JPG, PNG, atau WebP · Maks. 2 MB`}
+                  initials={companyInitials}
+                  name={company.name}
+                  title="Foto Profil Perusahaan"
+                  subtitle={`${company.name} · JPG, PNG, atau WebP · Maks. 2 MB`}
                 />
               </div>
 
@@ -1040,7 +1043,7 @@ export function SettingsView({
           )}
 
           {tab === 'security' && (
-            <div className="space-y-4">
+            <div className="grid gap-4">
               <div className="border-b border-[#e8eff5] pb-4">
                 <h2>Akun &amp; Keamanan</h2>
                 <p className="mt-0.5 text-xs text-[#3b4a58]">
@@ -1048,13 +1051,6 @@ export function SettingsView({
                   aktif.
                 </p>
               </div>
-              <AvatarUploader
-                layout="inline"
-                initialAvatarUrl={admin.avatarUrl}
-                initials={adminInitials}
-                name={admin.fullName}
-                subtitle={`${admin.fullName} · JPG, PNG, atau WebP · Maks. 2 MB`}
-              />
               <dl className="fields !my-0">
                 <div>
                   <dt>Nama Admin</dt>
@@ -1081,8 +1077,8 @@ export function SettingsView({
                 </div>
               </dl>
               <div className="flex flex-wrap gap-3 border-t border-[#e8eff5] pt-4">
-                <Link href="/workspace" className="secondary">
-                  Pindah Ruang Kerja
+                <Link href="/forgot-password" className="secondary">
+                  Atur Ulang Kata Sandi
                 </Link>
               </div>
             </div>

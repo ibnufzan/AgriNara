@@ -92,7 +92,10 @@ export async function reportAction(
         await notify(
           tx,
           report.risk === 'HIGH' ? 'report.high_risk' : 'report.submitted',
-          context,
+          {
+            ...context,
+            detail: `${report.stage} · ${contract.number} (${contract.crop})`,
+          },
         );
         return report;
       }
@@ -142,11 +145,12 @@ export async function reportAction(
         ),
       )
       .returning();
+    const reviewNotes = notes.parse(record.notes);
     await tx.insert(reportReviews).values({
       reportId: existing.id,
       reviewerId: scope.userId,
       decision,
-      notes: notes.parse(record.notes),
+      notes: reviewNotes,
     });
     const event =
       decision === 'VERIFIED'
@@ -154,7 +158,10 @@ export async function reportAction(
         : decision === 'REJECTED'
           ? 'report.rejected'
           : 'report.revised';
-    await notify(tx, event, context);
+    await notify(tx, event, {
+      ...context,
+      detail: `${report.stage} · ${contract.number} · Catatan: ${reviewNotes}`,
+    });
     if (decision === 'VERIFIED') {
       verifiedContext = {
         companyId: contract.companyId,

@@ -47,7 +47,16 @@ type Context = {
   id?: string;
   farmerId?: string;
   supplierId?: string;
+  detail?: string;
 };
+
+function buildTitle(baseTitle: string, detail?: string) {
+  const clean = detail?.replace(/\s+/g, ' ').trim();
+  if (!clean) return baseTitle;
+  const clipped =
+    clean.length > 180 ? `${clean.slice(0, 177).trimEnd()}...` : clean;
+  return `${baseTitle} — ${clipped}`;
+}
 
 async function recipients(tx: Tx, role: Recipient, data: Context) {
   if (role === 'admin') {
@@ -180,7 +189,8 @@ function destination(kind: Kind, role: Recipient, { companyId, id }: Context) {
 }
 
 export async function notify(tx: Tx, kind: Kind, context: Context) {
-  const [title, roles] = messages[kind];
+  const [baseTitle, roles] = messages[kind];
+  const title = buildTitle(baseTitle, context.detail);
   const rows = new Map<string, typeof notifications.$inferInsert>();
   for (const role of roles) {
     for (const { id } of await recipients(tx, role, context)) {

@@ -368,7 +368,7 @@ export async function changePartner(
         .object({ email: z.email().transform((value) => value.toLowerCase()) })
         .parse(input);
       const [supplier] = await tx
-        .select({ id: suppliers.id })
+        .select({ id: suppliers.id, name: suppliers.name })
         .from(suppliers)
         .innerJoin(users, eq(users.id, suppliers.userId))
         .where(
@@ -393,6 +393,7 @@ export async function changePartner(
         await notify(tx, 'supplier.invited', {
           companyId,
           supplierId: supplier.id,
+          detail: supplier.name,
         });
       }
       return {};

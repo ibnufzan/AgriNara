@@ -449,7 +449,10 @@ export async function finishActivation(
     if (account.activationPending && password) {
       await provider.setFirstPassword(account.id, password);
     }
-    await notify(tx, 'activation.accepted', { companyId: invite.companyId });
+    await notify(tx, 'activation.accepted', {
+      companyId: invite.companyId,
+      detail: `${account.fullName} (${account.email})`,
+    });
     return { email: account.email, first: account.activationPending };
   });
 }

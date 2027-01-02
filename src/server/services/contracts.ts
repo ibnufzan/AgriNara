@@ -313,6 +313,7 @@ export async function executeContract(
         companyId: row.companyId,
         id: key,
         farmerId: row.farmerId,
+        detail: `${row.number} (${row.crop})`,
       };
       if (action === 'send') await notify(tx, 'contract.sent', context);
       if (action === 'accept') await notify(tx, 'contract.accepted', context);

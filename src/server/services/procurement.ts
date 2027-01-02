@@ -265,9 +265,30 @@ export async function createProcurement(
       companyId: contract.companyId,
       id: contract.id,
       farmerId: contract.farmerId,
+      detail: describeProcurement(items, total, contract.number),
     });
     return row;
   });
+}
+
+function describeProcurement(
+  items: Array<{ name?: string; quantity: number | string; unit?: string }>,
+  total: bigint,
+  contractNumber: string,
+  reason?: string,
+) {
+  const first = items[0];
+  const label = first?.name?.trim() || 'Sarana produksi';
+  const qty = first
+    ? first.unit
+      ? ` (${first.quantity} ${first.unit})`
+      : ` (${first.quantity})`
+    : '';
+  const itemText = `${label}${qty}${items.length > 1 ? ` +${items.length - 1} item` : ''}`;
+  const amountText = `Rp ${Number(total).toLocaleString('id-ID')}`;
+  const base = `${itemText} · ${amountText} · ${contractNumber}`;
+  const cleanReason = reason?.trim();
+  return cleanReason ? `${base} · Catatan: ${cleanReason}` : base;
 }
 
 function snapshot(account: typeof accounts.$inferSelect) {
@@ -453,7 +474,7 @@ export async function decideProcurement(
       action: 'procurement.' + decision.toLowerCase(),
       targetId: id,
     });
-    const context = {
+    const baseContext = {
       companyId: contract.companyId,
       id: contract.id,
       farmerId: contract.farmerId,
@@ -465,8 +486,25 @@ export async function decideProcurement(
         : decision === 'REJECTED'
           ? 'procurement.rejected'
           : 'procurement.revision';
-    await notify(tx, event, context);
-    if (decision === 'APPROVED') await notify(tx, 'order.created', context);
+    await notify(tx, event, {
+      ...baseContext,
+      detail: describeProcurement(
+        request.items,
+        request.total,
+        contract.number,
+        reason,
+      ),
+    });
+    if (decision === 'APPROVED') {
+      await notify(tx, 'order.created', {
+        ...baseContext,
+        detail: describeProcurement(
+          request.items,
+          request.total,
+          contract.number,
+        ),
+      });
+    }
     decisionCompanyId = contract.companyId;
     return { id, status: decision };
   });
@@ -592,6 +630,11 @@ export async function changeOrder(
       id: contract.id,
       farmerId: contract.farmerId,
       supplierId: request.supplierId,
+      detail: describeProcurement(
+        request.items,
+        request.total,
+        contract.number,
+      ),
     };
     if (operation === 'confirm') {
       await notify(tx, 'order.confirmed', context);

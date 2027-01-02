@@ -71,6 +71,7 @@ function Card({
   action,
   children,
   accent = false,
+  className = '',
   id,
 }: {
   icon: LucideIcon;
@@ -79,11 +80,12 @@ function Card({
   action?: ReactNode;
   children: ReactNode;
   accent?: boolean;
+  className?: string;
   id?: string;
 }) {
   return (
     <section
-      className={`company-card company-overview-card${accent ? ' company-card-accent' : ''}`}
+      className={`company-card company-overview-card${accent ? ' company-card-accent' : ''}${className ? ` ${className}` : ''}`}
       id={id}
     >
       <div className="company-card-heading">
@@ -241,8 +243,9 @@ export default async function Dashboard({
       href: `${root}/operations?view=monitoring&farm=${farm.id}`,
     }));
 
-  const aiSubtitle = runs?.length
-    ? `${runs.length} rekomendasi & analisis terbaru untuk ditinjau.`
+  const recentRuns = runs?.slice(0, 2) ?? [];
+  const aiSubtitle = recentRuns.length
+    ? `${recentRuns.length} rekomendasi & analisis terbaru untuk ditinjau.`
     : 'Rekomendasi dan hasil analisis Agentic AI.';
 
   return (
@@ -384,16 +387,17 @@ export default async function Dashboard({
           </div>
         </Card>
 
-        {/* 3. Insight AI AgriNara */}
+        {/* 3. Insight AI AgriNara (spans 2 rows on col 3) */}
         <Card
           icon={Sparkles}
           title="Insight AI AgriNara"
           subtitle={aiSubtitle}
           accent
+          className="company-widget-ai"
         >
-          {runs?.length ? (
+          {recentRuns.length ? (
             <ul className="company-ai-pills">
-              {runs.map((run) => {
+              {recentRuns.map((run) => {
                 const badge = aiStatusBadge[run.status] ?? {
                   label: 'Tinjau',
                   tone: 'blue',
@@ -405,10 +409,10 @@ export default async function Dashboard({
                         <Leaf size={16} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <strong className="line-clamp-1 block text-xs font-bold text-[#101719]">
+                        <strong className="line-clamp-8 text-xs font-bold leading-relaxed text-[#101719]">
                           {run.resultSummary || 'Analisis budidaya'}
                         </strong>
-                        <small className="block text-[11px] text-[#3b4a58]">
+                        <small className="mt-1 block text-[11px] text-[#3b4a58]">
                           {dateLabel(run.createdAt)}
                         </small>
                       </span>
@@ -439,41 +443,7 @@ export default async function Dashboard({
           <More href={root + '/activity'}>Lihat Semua Rekomendasi</More>
         </Card>
 
-        {/* 4. Peta Lahan Kemitraan */}
-        <Card
-          icon={MapPin}
-          title="Peta Lahan Kemitraan"
-          subtitle="Sebaran lahan petani mitra (OpenStreetMap)."
-          action={
-            <Link
-              href={`${root}/operations?view=monitoring`}
-              aria-label="Perluas peta lahan kemitraan"
-              className="company-chip-link"
-            >
-              <Maximize2 size={14} aria-hidden="true" />
-            </Link>
-          }
-        >
-          {mapMarkers.length ? (
-            <CompanyLazyMap
-              farms={mapMarkers}
-              heightClass="h-[208px]"
-              compact
-            />
-          ) : (
-            <div className="company-map-card">
-              <div className="company-map-empty">
-                <MapPin size={24} aria-hidden="true" />
-                <strong>Belum ada lokasi lahan</strong>
-                <Link href={root + '/partners?view=farmers'}>
-                  Tambah lahan mitra
-                </Link>
-              </div>
-            </div>
-          )}
-        </Card>
-
-        {/* 5. Pengadaan Aktif */}
+        {/* 4. Pengadaan Aktif (under Perkembangan Budidaya) */}
         <Card
           icon={Package}
           title="Pengadaan Aktif"
@@ -499,7 +469,7 @@ export default async function Dashboard({
                         <Package size={17} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <strong className="line-clamp-1 block text-xs font-bold text-[#101719]">
+                        <strong className="block truncate text-xs font-bold text-[#101719]">
                           {first?.name ?? 'Pengadaan budidaya'}
                         </strong>
                         <small className="block truncate text-[11px] text-[#3b4a58]">
@@ -529,7 +499,7 @@ export default async function Dashboard({
           )}
         </Card>
 
-        {/* 6. Aktivitas Terbaru */}
+        {/* 5. Aktivitas Terbaru (under Tren Penggunaan Modal) */}
         <Card
           icon={Activity}
           title="Aktivitas Terbaru"
@@ -542,7 +512,7 @@ export default async function Dashboard({
                   <li key={item.id}>
                     <Link href={item.href}>
                       <span className="min-w-0">
-                        <strong className="line-clamp-1 block text-xs font-bold text-[#101719]">
+                        <strong className="block truncate text-xs font-bold text-[#101719]">
                           {item.title}
                         </strong>
                         <small className="block text-[11px] text-[#3b4a58]">
@@ -559,7 +529,7 @@ export default async function Dashboard({
                   <li key={item.id + item.date.toISOString()}>
                     <Link href={root + '/contracts/' + item.id}>
                       <span className="min-w-0">
-                        <strong className="line-clamp-1 block text-xs font-bold text-[#101719]">
+                        <strong className="block truncate text-xs font-bold text-[#101719]">
                           {actionNames[item.action as Action] ?? item.action}
                         </strong>
                         <small className="block text-[11px] text-[#3b4a58]">
@@ -577,6 +547,40 @@ export default async function Dashboard({
             <p className="company-card-empty">Belum ada aktivitas terbaru.</p>
           )}
           <More href={root + '/notifications'}>Lihat Riwayat Aktivitas</More>
+        </Card>
+
+        {/* 6. Peta Lahan Kemitraan (full 3-column width) */}
+        <Card
+          icon={MapPin}
+          title="Peta Lahan Kemitraan"
+          subtitle="Sebaran lahan petani mitra (OpenStreetMap)."
+          className="company-widget-map"
+          action={
+            <Link
+              href={`${root}/operations?view=monitoring`}
+              aria-label="Perluas peta lahan kemitraan"
+              className="company-chip-link"
+            >
+              <Maximize2 size={14} aria-hidden="true" />
+            </Link>
+          }
+        >
+          {mapMarkers.length ? (
+            <CompanyLazyMap
+              farms={mapMarkers}
+              heightClass="h-[300px] sm:h-[360px]"
+            />
+          ) : (
+            <div className="company-map-card">
+              <div className="company-map-empty">
+                <MapPin size={24} aria-hidden="true" />
+                <strong>Belum ada lokasi lahan</strong>
+                <Link href={root + '/partners?view=farmers'}>
+                  Tambah lahan mitra
+                </Link>
+              </div>
+            </div>
+          )}
         </Card>
       </div>
     </>

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   Building2,
   Calendar,
   ChevronDown,
@@ -12,11 +13,14 @@ import {
   FileText,
   Info,
   List,
+  Package,
+  PieChart,
   Printer,
   ShoppingBasket,
   Sprout,
 } from 'lucide-react';
 import type { companyReportsOverview } from '@/features/company/data';
+import { describeAuditAction } from '@/features/operations/audit-labels';
 
 type ReportsData = Awaited<ReturnType<typeof companyReportsOverview>>;
 
@@ -454,19 +458,20 @@ export function CompanyReportsClient({
     }
 
     const activeFarmsWithRank = Array.from(latestRankByFarm.values());
-    const colors = ['#147a27', '#279e35', '#68cf46', '#a4e875', '#ccf5ae'];
 
-    return STAGE_STEPS.map((step, index) => {
+    return STAGE_STEPS.map((step) => {
       const reached = activeFarmsWithRank.filter((r) => r >= step.rank).length;
       const pct =
         filteredFarms.length > 0
           ? Math.round((reached / totalFarms) * 100)
           : 0;
+      const color =
+        pct >= 80 ? '#229648' : pct > 0 ? '#6ad45b' : '#dce6e0';
       return {
         ...step,
         reached,
         pct,
-        color: colors[index] ?? '#68cf46',
+        color,
       };
     });
   }, [filteredFarms, filteredReports, activeContracts]);
@@ -565,210 +570,233 @@ export function CompanyReportsClient({
 
   return (
     <div className="rpt-body">
-      {/* Category Navigation Tabs */}
-      <div className="rpt-tabs-bar" role="tablist" aria-label="Kategori laporan">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            className={
-              activeTab === tab.id ? 'rpt-tab is-active' : 'rpt-tab'
-            }
-            onClick={() => setActiveTab(tab.id)}
+      {/* Unified Controls Panel: Category Tabs + Filters + Export */}
+      <section className="panel rpt-controls-panel" aria-label="Kontrol laporan">
+        <div className="rpt-controls-top">
+          <div
+            className="company-seg rpt-tabs-bar"
+            role="tablist"
+            aria-label="Kategori laporan"
           >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Filters & Export Action Bar */}
-      <div className="rpt-toolbar">
-        <div className="rpt-filters">
-          <div className="rpt-filter-group">
-            <label htmlFor="rpt-period-select">Periode Laporan</label>
-            <div className="rpt-select-shell">
-              <Calendar size={16} aria-hidden="true" />
-              <select
-                id="rpt-period-select"
-                value={period}
-                onChange={(event) => setPeriod(event.target.value)}
-              >
-                {periods.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={15}
-                aria-hidden="true"
-                className="rpt-select-caret"
-              />
-            </div>
-          </div>
-
-          <div className="rpt-filter-group">
-            <label htmlFor="rpt-farm-select">Cakupan Lahan</label>
-            <div className="rpt-select-shell">
-              <Building2 size={16} aria-hidden="true" />
-              <select
-                id="rpt-farm-select"
-                value={farmFilter}
-                onChange={(event) => setFarmFilter(event.target.value)}
-              >
-                <option value="all">Semua Lahan ({data.farms.length})</option>
-                {data.farms.map((farm) => (
-                  <option key={farm.id} value={farm.id}>
-                    {farm.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={15}
-                aria-hidden="true"
-                className="rpt-select-caret"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="rpt-export-wrap" ref={exportRef}>
-          <button
-            ref={exportBtnRef}
-            type="button"
-            className="rpt-export-btn"
-            aria-haspopup="menu"
-            aria-expanded={exportOpen}
-            onClick={() => setExportOpen((prev) => !prev)}
-          >
-            <Download size={16} aria-hidden="true" />
-            <span>Ekspor Laporan</span>
-            <ChevronDown
-              size={15}
-              aria-hidden="true"
-              className={exportOpen ? 'rpt-caret is-open' : 'rpt-caret'}
-            />
-          </button>
-
-          {exportOpen && (
-            <div
-              className="rpt-export-menu"
-              role="menu"
-              aria-label="Pilihan ekspor laporan"
-            >
-              {EXPORT_OPTIONS.map((opt) => (
-                <a
-                  key={opt.kind}
-                  href={exportUrl(opt.kind)}
-                  role="menuitem"
-                  onClick={() => setExportOpen(false)}
-                >
-                  <Download size={15} aria-hidden="true" />
-                  <span>
-                    <strong>{opt.label}</strong>
-                    <small>{opt.sub}</small>
-                  </span>
-                </a>
-              ))}
+            {TABS.map((tab) => (
               <button
+                key={tab.id}
                 type="button"
-                role="menuitem"
-                className="rpt-export-print"
-                onClick={() => {
-                  setExportOpen(false);
-                  window.print();
-                }}
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                className="company-seg-btn"
+                onClick={() => setActiveTab(tab.id)}
               >
-                <Printer size={15} aria-hidden="true" />
-                <span>
-                  <strong>Cetak / Simpan PDF</strong>
-                  <small>Cetak ringkasan halaman aktif</small>
-                </span>
+                {tab.label}
               </button>
-            </div>
-          )}
+            ))}
+          </div>
+
+          <div className="rpt-export-wrap" ref={exportRef}>
+            <button
+              ref={exportBtnRef}
+              type="button"
+              className="primary rpt-export-btn"
+              aria-haspopup="menu"
+              aria-expanded={exportOpen}
+              onClick={() => setExportOpen((prev) => !prev)}
+            >
+              <Download size={16} aria-hidden="true" />
+              <span>Ekspor Laporan</span>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+                className={exportOpen ? 'rpt-caret is-open' : 'rpt-caret'}
+              />
+            </button>
+
+            {exportOpen && (
+              <div
+                className="rpt-export-menu"
+                role="menu"
+                aria-label="Pilihan ekspor laporan"
+              >
+                {EXPORT_OPTIONS.map((opt) => (
+                  <a
+                    key={opt.kind}
+                    href={exportUrl(opt.kind)}
+                    role="menuitem"
+                    onClick={() => setExportOpen(false)}
+                  >
+                    <Download size={15} aria-hidden="true" />
+                    <span>
+                      <strong>{opt.label}</strong>
+                      <small>{opt.sub}</small>
+                    </span>
+                  </a>
+                ))}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="rpt-export-print"
+                  onClick={() => {
+                    setExportOpen(false);
+                    window.print();
+                  }}
+                >
+                  <Printer size={15} aria-hidden="true" />
+                  <span>
+                    <strong>Cetak / Simpan PDF</strong>
+                    <small>Cetak ringkasan halaman aktif</small>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+
+        <div className="rpt-toolbar">
+          <div className="rpt-filters">
+            <div className="rpt-filter-group">
+              <label htmlFor="rpt-period-select">Periode</label>
+              <div className="rpt-select-shell">
+                <Calendar size={15} aria-hidden="true" />
+                <select
+                  id="rpt-period-select"
+                  value={period}
+                  onChange={(event) => setPeriod(event.target.value)}
+                >
+                  {periods.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={15}
+                  aria-hidden="true"
+                  className="rpt-select-caret"
+                />
+              </div>
+            </div>
+
+            <div className="rpt-filter-group">
+              <label htmlFor="rpt-farm-select">Cakupan Lahan</label>
+              <div className="rpt-select-shell">
+                <Building2 size={15} aria-hidden="true" />
+                <select
+                  id="rpt-farm-select"
+                  value={farmFilter}
+                  onChange={(event) => setFarmFilter(event.target.value)}
+                >
+                  <option value="all">Semua Lahan ({data.farms.length})</option>
+                  {data.farms.map((farm) => (
+                    <option key={farm.id} value={farm.id}>
+                      {farm.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={15}
+                  aria-hidden="true"
+                  className="rpt-select-caret"
+                />
+              </div>
+            </div>
+          </div>
+
+          <span className="rpt-scope-meta">
+            Menampilkan <strong>{selectedScopeLabel}</strong> ·{' '}
+            {selectedPeriodLabel}
+          </span>
+        </div>
+      </section>
 
       {/* TAB 1: RINGKASAN */}
       {activeTab === 'ringkasan' && (
         <>
-          {/* 4 Soft-Tinted KPI Cards */}
-          <section className="rpt-kpi-grid" aria-label="Ringkasan metrik utama">
-            <article className="rpt-kpi rpt-kpi-green">
-              <span className="rpt-kpi-icon" aria-hidden="true">
-                <FileText size={24} />
+          {/* 4 KPI Cards matching Ringkasan (.company-metric) */}
+          <section className="company-metrics !mb-0" aria-label="Ringkasan metrik utama">
+            <article className="company-metric company-metric-count tone-green">
+              <span className="company-metric-icon" aria-hidden="true">
+                <FileText size={23} />
               </span>
-              <div className="rpt-kpi-content">
-                <span className="rpt-kpi-label">Kontrak Aktif</span>
-                <div className="rpt-kpi-value-row">
-                  <strong>{activeContracts.length}</strong>
-                  <span className="rpt-delta-pill">
-                    {filteredContracts.length} total
-                  </span>
-                </div>
-                <small>Kontrak kemitraan berjalan</small>
-              </div>
+              <span className="company-metric-copy">
+                <span>Kontrak Aktif</span>
+                <strong>{activeContracts.length}</strong>
+                <small className="rpt-kpi-sub">
+                  {filteredContracts.length} total kontrak tercatat
+                </small>
+              </span>
+              <span className="company-metric-foliage" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
             </article>
 
-            <article className="rpt-kpi rpt-kpi-amber">
-              <span className="rpt-kpi-icon" aria-hidden="true">
-                <Coins size={24} />
+            <article className="company-metric company-metric-money tone-blue">
+              <span className="company-metric-icon" aria-hidden="true">
+                <Coins size={23} />
               </span>
-              <div className="rpt-kpi-content">
-                <span className="rpt-kpi-label">Modal Tersalurkan</span>
-                <div className="rpt-kpi-value-row">
-                  <strong className="rpt-kpi-money">
-                    {formatIdr(capital.disbursed)}
-                  </strong>
-                  <span className="rpt-delta-pill">
-                    {capital.disbursedPct}%
-                  </span>
-                </div>
-                <small>Dari total {formatIdr(capital.total)} (virtual)</small>
-              </div>
+              <span className="company-metric-copy">
+                <span>Modal Tersalurkan</span>
+                <strong>{formatIdr(capital.disbursed)}</strong>
+                <small className="rpt-kpi-sub">
+                  {capital.disbursedPct}% dari {formatIdr(capital.total)}
+                </small>
+              </span>
             </article>
 
-            <article className="rpt-kpi rpt-kpi-sage">
-              <span className="rpt-kpi-icon" aria-hidden="true">
-                <Sprout size={24} />
+            <article className="company-metric company-metric-count tone-amber">
+              <span className="company-metric-icon" aria-hidden="true">
+                <Sprout size={23} />
               </span>
-              <div className="rpt-kpi-content">
-                <span className="rpt-kpi-label">Lahan Terpantau</span>
-                <div className="rpt-kpi-value-row">
-                  <strong>{filteredFarms.length}</strong>
-                </div>
-                <small>Total lahan dalam kemitraan</small>
-              </div>
+              <span className="company-metric-copy">
+                <span>Lahan Terpantau</span>
+                <strong>{filteredFarms.length}</strong>
+                <small className="rpt-kpi-sub">
+                  Total lahan dalam kemitraan
+                </small>
+              </span>
+              <span className="company-metric-foliage" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
             </article>
 
-            <article className="rpt-kpi rpt-kpi-blue">
-              <span className="rpt-kpi-icon" aria-hidden="true">
-                <ShoppingBasket size={24} />
+            <article className="company-metric company-metric-count tone-violet">
+              <span className="company-metric-icon" aria-hidden="true">
+                <ShoppingBasket size={23} />
               </span>
-              <div className="rpt-kpi-content">
-                <span className="rpt-kpi-label">Target Panen</span>
-                <div className="rpt-kpi-value-row">
-                  <strong>{harvestStats.primary}</strong>
-                  {harvestStats.cropCount > 0 && (
-                    <span className="rpt-delta-pill">
-                      {harvestStats.cropCount} komoditas
-                    </span>
-                  )}
-                </div>
-                <small>{harvestStats.unitHint}</small>
-              </div>
+              <span className="company-metric-copy">
+                <span>Target Panen</span>
+                <strong>{harvestStats.primary}</strong>
+                <small className="rpt-kpi-sub">
+                  {harvestStats.cropCount > 0
+                    ? `${harvestStats.cropCount} komoditas · kontrak aktif`
+                    : harvestStats.unitHint}
+                </small>
+              </span>
+              <span className="company-metric-foliage" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
             </article>
           </section>
 
           {/* 2-Column Analytics Charts Row */}
           <section className="rpt-charts-grid" aria-label="Grafik analisis">
             {/* Donut: Realisasi Penggunaan Modal */}
-            <article className="rpt-card">
-              <div className="rpt-card-head">
-                <h2>Realisasi Penggunaan Modal</h2>
+            <article className="company-card rpt-card">
+              <div className="company-card-heading">
+                <div className="company-card-heading-left">
+                  <PieChart size={22} aria-hidden="true" />
+                  <div className="min-w-0">
+                    <h2>Realisasi Penggunaan Modal</h2>
+                    <p>Proporsi modal tersalurkan, dicadangkan, dan tersedia.</p>
+                  </div>
+                </div>
                 <button
                   type="button"
                   className="rpt-info-btn"
@@ -799,8 +827,8 @@ export function CompanyReportsClient({
                       cy="90"
                       r={radius}
                       fill="none"
-                      stroke="#c8f0a4"
-                      strokeWidth="26"
+                      stroke="#229648"
+                      strokeWidth="22"
                     />
                     {capital.reservedPct > 0 && (
                       <circle
@@ -808,8 +836,8 @@ export function CompanyReportsClient({
                         cy="90"
                         r={radius}
                         fill="none"
-                        stroke="#72d650"
-                        strokeWidth="26"
+                        stroke="#f4b429"
+                        strokeWidth="22"
                         strokeDasharray={`${reservedArc} ${circumference}`}
                         strokeDashoffset={-disbursedArc}
                         transform="rotate(-90 90 90)"
@@ -821,8 +849,8 @@ export function CompanyReportsClient({
                         cy="90"
                         r={radius}
                         fill="none"
-                        stroke="#157a2e"
-                        strokeWidth="26"
+                        stroke="#2589d8"
+                        strokeWidth="22"
                         strokeDasharray={`${disbursedArc} ${circumference}`}
                         transform="rotate(-90 90 90)"
                       />
@@ -839,7 +867,7 @@ export function CompanyReportsClient({
                     <span className="rpt-legend-label">
                       <i
                         className="rpt-dot"
-                        style={{ backgroundColor: '#157a2e' }}
+                        style={{ backgroundColor: '#2589d8' }}
                       />
                       Tersalurkan
                     </span>
@@ -852,7 +880,7 @@ export function CompanyReportsClient({
                     <span className="rpt-legend-label">
                       <i
                         className="rpt-dot"
-                        style={{ backgroundColor: '#72d650' }}
+                        style={{ backgroundColor: '#f4b429' }}
                       />
                       Dicadangkan
                     </span>
@@ -865,9 +893,9 @@ export function CompanyReportsClient({
                     <span className="rpt-legend-label">
                       <i
                         className="rpt-dot"
-                        style={{ backgroundColor: '#c8f0a4' }}
+                        style={{ backgroundColor: '#229648' }}
                       />
-                      Sisa Modal
+                      Tersedia
                     </span>
                     <span className="rpt-legend-val">
                       {formatIdr(capital.available)}{' '}
@@ -884,16 +912,15 @@ export function CompanyReportsClient({
             </article>
 
             {/* Vertical Bar Chart: Progress Budidaya per Fase */}
-            <article className="rpt-card">
-              <div className="rpt-card-head">
-                <h2 className="inline-flex items-center gap-2">
-                  <Sprout
-                    size={19}
-                    aria-hidden="true"
-                    className="text-[#157a2e]"
-                  />
-                  Progress Budidaya per Fase
-                </h2>
+            <article className="company-card rpt-card">
+              <div className="company-card-heading">
+                <div className="company-card-heading-left">
+                  <Sprout size={22} aria-hidden="true" />
+                  <div className="min-w-0">
+                    <h2>Progress Budidaya per Fase</h2>
+                    <p>Persentase lahan mitra yang mencapai tiap tahapan.</p>
+                  </div>
+                </div>
               </div>
 
               <div className="rpt-bar-chart">
@@ -938,16 +965,15 @@ export function CompanyReportsClient({
           </section>
 
           {/* Daftar Laporan Terbaru */}
-          <section className="rpt-card" aria-label="Daftar laporan terbaru">
-            <div className="rpt-card-head rpt-card-head-table">
-              <h2 className="inline-flex items-center gap-2">
-                <List
-                  size={19}
-                  aria-hidden="true"
-                  className="text-[#157a2e]"
-                />
-                Daftar Laporan Terbaru
-              </h2>
+          <section className="company-card rpt-card" aria-label="Daftar laporan terbaru">
+            <div className="company-card-heading">
+              <div className="company-card-heading-left">
+                <List size={22} aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2>Daftar Laporan Terbaru</h2>
+                  <p>Rekap siap tinjau dan unduh dalam format CSV.</p>
+                </div>
+              </div>
             </div>
 
             <div className="rpt-table-wrap">
@@ -1017,14 +1043,17 @@ export function CompanyReportsClient({
 
       {/* TAB 2: KONTRAK */}
       {activeTab === 'kontrak' && (
-        <section className="rpt-card" aria-label="Rekap kontrak kemitraan">
-          <div className="rpt-card-head rpt-card-head-table">
-            <div>
-              <h2>Rekap Kontrak Kemitraan</h2>
-              <p className="rpt-sub">
-                {filteredContracts.length} kontrak tercatat untuk{' '}
-                {selectedScopeLabel} ({selectedPeriodLabel}).
-              </p>
+        <section className="company-card rpt-card" aria-label="Rekap kontrak kemitraan">
+          <div className="company-card-heading">
+            <div className="company-card-heading-left">
+              <FileText size={22} aria-hidden="true" />
+              <div className="min-w-0">
+                <h2>Rekap Kontrak Kemitraan</h2>
+                <p>
+                  {filteredContracts.length} kontrak tercatat untuk{' '}
+                  {selectedScopeLabel} ({selectedPeriodLabel}).
+                </p>
+              </div>
             </div>
             <a href={exportUrl('contracts')} className="rpt-inline-export">
               <Download size={15} aria-hidden="true" />
@@ -1095,15 +1124,18 @@ export function CompanyReportsClient({
 
       {/* TAB 3: PENGGUNAAN MODAL */}
       {activeTab === 'modal' && (
-        <section className="rpt-card" aria-label="Laporan penggunaan modal">
-          <div className="rpt-card-head rpt-card-head-table">
-            <div>
-              <h2>Realisasi Modal Virtual (Escrow Guard)</h2>
-              <p className="rpt-sub">
-                Total {formatIdr(capital.total)} · Tersalurkan{' '}
-                {formatIdr(capital.disbursed)} ({capital.disbursedPct}%) ·
-                Dicadangkan {formatIdr(capital.reserved)}.
-              </p>
+        <section className="company-card rpt-card" aria-label="Laporan penggunaan modal">
+          <div className="company-card-heading">
+            <div className="company-card-heading-left">
+              <Coins size={22} aria-hidden="true" />
+              <div className="min-w-0">
+                <h2>Realisasi Modal Virtual (Escrow Guard)</h2>
+                <p>
+                  Total {formatIdr(capital.total)} · Tersalurkan{' '}
+                  {formatIdr(capital.disbursed)} ({capital.disbursedPct}%) ·
+                  Dicadangkan {formatIdr(capital.reserved)}.
+                </p>
+              </div>
             </div>
             <a href={exportUrl('escrow')} className="rpt-inline-export">
               <Download size={15} aria-hidden="true" />
@@ -1176,13 +1208,14 @@ export function CompanyReportsClient({
       {/* TAB 4: OPERASIONAL */}
       {activeTab === 'operasional' && (
         <div className="space-y-4">
-          <section className="rpt-card" aria-label="Laporan budidaya kebun">
-            <div className="rpt-card-head rpt-card-head-table">
-              <div>
-                <h2>Laporan Progress Budidaya</h2>
-                <p className="rpt-sub">
-                  {filteredReports.length} laporan lapangan tercatat.
-                </p>
+          <section className="company-card rpt-card" aria-label="Laporan budidaya kebun">
+            <div className="company-card-heading">
+              <div className="company-card-heading-left">
+                <Sprout size={22} aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2>Laporan Progress Budidaya</h2>
+                  <p>{filteredReports.length} laporan lapangan tercatat.</p>
+                </div>
               </div>
               <a href={exportUrl('cultivation')} className="rpt-inline-export">
                 <Download size={15} aria-hidden="true" />
@@ -1237,13 +1270,14 @@ export function CompanyReportsClient({
             )}
           </section>
 
-          <section className="rpt-card" aria-label="Laporan pengadaan sarana">
-            <div className="rpt-card-head rpt-card-head-table">
-              <div>
-                <h2>Transaksi Pengadaan Sarana</h2>
-                <p className="rpt-sub">
-                  {filteredProcurements.length} pengadaan tercatat.
-                </p>
+          <section className="company-card rpt-card" aria-label="Laporan pengadaan sarana">
+            <div className="company-card-heading">
+              <div className="company-card-heading-left">
+                <Package size={22} aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2>Transaksi Pengadaan Sarana</h2>
+                  <p>{filteredProcurements.length} pengadaan tercatat.</p>
+                </div>
               </div>
               <a href={exportUrl('procurement')} className="rpt-inline-export">
                 <Download size={15} aria-hidden="true" />
@@ -1302,14 +1336,17 @@ export function CompanyReportsClient({
 
       {/* TAB 5: HASIL PANEN */}
       {activeTab === 'panen' && (
-        <section className="rpt-card" aria-label="Target dan hasil panen">
-          <div className="rpt-card-head rpt-card-head-table">
-            <div>
-              <h2>Target & Estimasi Hasil Panen</h2>
-              <p className="rpt-sub">
-                Akumulasi target {harvestStats.primary} dari{' '}
-                {activeContracts.length || filteredContracts.length} kontrak.
-              </p>
+        <section className="company-card rpt-card" aria-label="Target dan hasil panen">
+          <div className="company-card-heading">
+            <div className="company-card-heading-left">
+              <ShoppingBasket size={22} aria-hidden="true" />
+              <div className="min-w-0">
+                <h2>Target & Estimasi Hasil Panen</h2>
+                <p>
+                  Akumulasi target {harvestStats.primary} dari{' '}
+                  {activeContracts.length || filteredContracts.length} kontrak.
+                </p>
+              </div>
             </div>
             <a href={exportUrl('harvest')} className="rpt-inline-export">
               <Download size={15} aria-hidden="true" />
@@ -1383,14 +1420,17 @@ export function CompanyReportsClient({
 
       {/* TAB 6: AUDIT & AKTIVITAS */}
       {activeTab === 'audit' && (
-        <section className="rpt-card" aria-label="Audit dan aktivitas sistem">
-          <div className="rpt-card-head rpt-card-head-table">
-            <div>
-              <h2>Log Audit & Aktivitas Sistem</h2>
-              <p className="rpt-sub">
-                {filteredAudit.length} log audit · {filteredAgentRuns.length}{' '}
-                eksekusi Agentic AI tercatat.
-              </p>
+        <section className="company-card rpt-card" aria-label="Audit dan aktivitas sistem">
+          <div className="company-card-heading">
+            <div className="company-card-heading-left">
+              <Activity size={22} aria-hidden="true" />
+              <div className="min-w-0">
+                <h2>Log Audit & Aktivitas Sistem</h2>
+                <p>
+                  {filteredAudit.length} log audit · {filteredAgentRuns.length}{' '}
+                  eksekusi Agentic AI tercatat.
+                </p>
+              </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <a href={exportUrl('audit')} className="rpt-inline-export">
@@ -1414,28 +1454,33 @@ export function CompanyReportsClient({
                 <thead>
                   <tr>
                     <th>Aktivitas</th>
+                    <th>Kategori</th>
                     <th>Aktor</th>
-                    <th>Referensi</th>
                     <th>Waktu</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredAudit.map((entry) => (
-                    <tr key={entry.id}>
-                      <td>
-                        <span className="rpt-pill rpt-pill-blue">
-                          {entry.action}
-                        </span>
-                      </td>
-                      <td className="font-medium">{entry.actorName}</td>
-                      <td className="font-mono text-xs text-[#516372]">
-                        {entry.targetId.slice(0, 8)}
-                      </td>
-                      <td className="tabular-nums">
-                        {formatDateTime(entry.createdAt)} WIB
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredAudit.map((entry) => {
+                    const meta = describeAuditAction(entry.action);
+                    return (
+                      <tr key={entry.id}>
+                        <td className="font-semibold text-[#101719]">
+                          {meta.title}
+                        </td>
+                        <td>
+                          <span
+                            className={`company-status company-status-${meta.tone}`}
+                          >
+                            {meta.category}
+                          </span>
+                        </td>
+                        <td className="font-medium">{entry.actorName}</td>
+                        <td className="tabular-nums">
+                          {formatDateTime(entry.createdAt)} WIB
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

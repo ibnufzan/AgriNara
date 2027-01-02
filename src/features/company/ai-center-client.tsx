@@ -677,23 +677,29 @@ export function AiCommandCenterClient({
           {!selectedRun ? (
             <p className="hint">Belum ada eksekusi AI untuk diperiksa.</p>
           ) : (
-            <div className="mt-4 space-y-4">
-              <dl className="fields !my-0">
-                <div className="rounded-xl border border-[#dce5f0] bg-[#fafcfb] p-3">
-                  <dt className="text-xs">Kontrak &amp; Lahan</dt>
-                  <dd className="text-sm font-bold">
+            <div className="mt-4 grid gap-4">
+              <dl className="grid gap-3.5 sm:grid-cols-2">
+                <div className="rounded-xl border border-[#dce5f0] bg-[#fafcfb] px-4 py-3.5">
+                  <dt className="text-xs font-medium text-[#3b4a58]">
+                    Kontrak &amp; Lahan
+                  </dt>
+                  <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold text-[#101719]">
                     <Link
-                      className="text-link"
+                      className="text-link !inline-flex"
                       href={`${root}/contracts/${selectedRun.contractId}`}
                     >
                       {selectedRun.contractNumber}
-                    </Link>{' '}
-                    · {selectedRun.farmName} ({selectedRun.crop})
+                    </Link>
+                    <span className="font-normal text-[#3b4a58]">
+                      · {selectedRun.farmName} ({selectedRun.crop})
+                    </span>
                   </dd>
                 </div>
-                <div className="rounded-xl border border-[#dce5f0] bg-[#fafcfb] p-3">
-                  <dt className="text-xs">Model &amp; Pemicu</dt>
-                  <dd className="text-sm font-semibold">
+                <div className="rounded-xl border border-[#dce5f0] bg-[#fafcfb] px-4 py-3.5">
+                  <dt className="text-xs font-medium text-[#3b4a58]">
+                    Model &amp; Pemicu
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-[#101719]">
                     {selectedRun.modelName} ·{' '}
                     {triggerLabels[selectedRun.triggerType] ??
                       selectedRun.triggerType}

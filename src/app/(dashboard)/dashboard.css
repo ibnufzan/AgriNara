@@ -472,15 +472,67 @@
   text-decoration: none;
 }
 
+.dash-mobile-bar,
+.dash-drawer-backdrop {
+  display: none;
+}
+
 @media (max-width: 850px) {
+  .dash-mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 12px;
+    background: #033724;
+    color: #f7fff7;
+    border-bottom: 1px solid #0e4f36;
+  }
+  .dash-mobile-trigger {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #f7fff7;
+  }
+  .dash-mobile-trigger:hover {
+    background: #0d5339;
+    text-decoration: none;
+  }
+  .dash-mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: #f7fff7;
+  }
+  .desk .dash-mobile-brand:hover {
+    text-decoration: none;
+  }
+  .dash-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgb(3 20 13 / 0.52);
+  }
   .desk :is(.company-top, .farmer-top, .officer-top, .supplier-top):has(.dash-top-heading) {
-    min-height: 60px;
-    padding-top: 10px;
-    padding-bottom: 10px;
+    min-height: 52px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
   .dash-top-icon {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 9px;
   }
   .dash-top-copy p {
@@ -488,7 +540,7 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .dash-top-heading {
     gap: 8px;
   }
@@ -503,15 +555,22 @@
     min-height: 38px;
   }
   :is(.company-date, .farmer-date, .officer-date, .supplier-date) {
-    min-height: 36px;
-    padding: 5px 8px;
-    font-size: 11px;
-    gap: 4px;
-  }
-}
-
-@media (max-width: 420px) {
-  :is(.company-date, .farmer-date, .officer-date, .supplier-date) svg {
     display: none;
+  }
+  .desk :is(th, td) {
+    padding: 9px 10px;
+    font-size: 12.5px;
+  }
+  .desk .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-bottom: 12px;
+  }
+  .desk .metrics > div {
+    padding: 12px;
+    border-radius: 13px;
+  }
+  .desk .metrics strong {
+    font-size: 19px;
   }
 }

@@ -128,27 +128,47 @@ export function FarmerNav({
   );
 
   return (
-    <aside className="farmer-sidebar">
-      <div className="farmer-brand-row">
-        <Link href={root} className="farmer-brand" aria-label="Beranda AgriNara">
-          <AgriNaraLogo size={32} className="shrink-0" />
-          AgriNara
-        </Link>
+    <>
+      <div className="dash-mobile-bar">
         <button
           ref={toggleRef}
           type="button"
+          className="dash-mobile-trigger"
           aria-label={open ? 'Tutup menu petani' : 'Buka menu petani'}
           aria-controls="farmer-navigation"
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
         >
-          {open ? (
-            <X size={21} aria-hidden="true" />
-          ) : (
-            <Menu size={21} aria-hidden="true" />
-          )}
+          <Menu size={21} aria-hidden="true" />
         </button>
+        <Link href={root} className="dash-mobile-brand" aria-label="Beranda AgriNara">
+          <AgriNaraLogo size={26} className="shrink-0" />
+          <span>AgriNara</span>
+        </Link>
       </div>
+      {open && (
+        <div
+          className="dash-drawer-backdrop"
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside className="farmer-sidebar" data-open={open}>
+        <div className="farmer-brand-row">
+          <Link href={root} className="farmer-brand" aria-label="Beranda AgriNara">
+            <AgriNaraLogo size={32} className="shrink-0" />
+            AgriNara
+          </Link>
+          <button
+            type="button"
+            aria-label="Tutup menu petani"
+            aria-controls="farmer-navigation"
+            aria-expanded={open}
+            onClick={() => setOpen(false)}
+          >
+            <X size={21} aria-hidden="true" />
+          </button>
+        </div>
 
       <nav
         id="farmer-navigation"
@@ -262,5 +282,6 @@ export function FarmerNav({
         </button>
       </div>
     </aside>
+    </>
   );
 }

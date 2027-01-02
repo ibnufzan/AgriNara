@@ -145,30 +145,51 @@ export function OfficerNav({
   );
 
   return (
-    <aside
-      className="officer-sidebar"
-      aria-label="Menu utama petugas lapangan"
-    >
-      <div className="officer-brand-row">
-        <Link href={root} className="officer-brand">
-          <AgriNaraLogo size={32} className="shrink-0" />
-          <span>AgriNara</span>
-        </Link>
+    <>
+      <div className="dash-mobile-bar">
         <button
           ref={triggerRef}
           type="button"
+          className="dash-mobile-trigger"
           aria-expanded={open}
           aria-controls="officer-navigation"
           aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
           onClick={() => setOpen((prev) => !prev)}
         >
-          {open ? (
-            <X size={21} aria-hidden="true" />
-          ) : (
-            <Menu size={21} aria-hidden="true" />
-          )}
+          <Menu size={21} aria-hidden="true" />
         </button>
+        <Link href={root} className="dash-mobile-brand">
+          <AgriNaraLogo size={26} className="shrink-0" />
+          <span>AgriNara</span>
+        </Link>
       </div>
+      {open && (
+        <div
+          className="dash-drawer-backdrop"
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside
+        className="officer-sidebar"
+        data-open={open}
+        aria-label="Menu utama petugas lapangan"
+      >
+        <div className="officer-brand-row">
+          <Link href={root} className="officer-brand">
+            <AgriNaraLogo size={32} className="shrink-0" />
+            <span>AgriNara</span>
+          </Link>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="officer-navigation"
+            aria-label="Tutup menu navigasi"
+            onClick={() => setOpen(false)}
+          >
+            <X size={21} aria-hidden="true" />
+          </button>
+        </div>
 
       <nav
         id="officer-navigation"
@@ -271,5 +292,6 @@ export function OfficerNav({
         </button>
       </div>
     </aside>
+    </>
   );
 }

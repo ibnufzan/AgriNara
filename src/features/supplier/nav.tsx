@@ -150,27 +150,51 @@ export function SupplierNav({
   );
 
   return (
-    <aside className="supplier-sidebar" aria-label="Menu utama kios tani">
-      <div className="supplier-brand-row">
-        <Link href={root} className="supplier-brand">
-          <AgriNaraLogo size={32} className="shrink-0" />
-          <span>AgriNara</span>
-        </Link>
+    <>
+      <div className="dash-mobile-bar">
         <button
           ref={triggerRef}
           type="button"
+          className="dash-mobile-trigger"
           aria-expanded={open}
           aria-controls="supplier-nav-list"
           aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
           onClick={() => setOpen((prev) => !prev)}
         >
-          {open ? (
-            <X size={21} aria-hidden="true" />
-          ) : (
-            <Menu size={21} aria-hidden="true" />
-          )}
+          <Menu size={21} aria-hidden="true" />
         </button>
+        <Link href={root} className="dash-mobile-brand">
+          <AgriNaraLogo size={26} className="shrink-0" />
+          <span>AgriNara</span>
+        </Link>
       </div>
+      {open && (
+        <div
+          className="dash-drawer-backdrop"
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside
+        className="supplier-sidebar"
+        data-open={open}
+        aria-label="Menu utama kios tani"
+      >
+        <div className="supplier-brand-row">
+          <Link href={root} className="supplier-brand">
+            <AgriNaraLogo size={32} className="shrink-0" />
+            <span>AgriNara</span>
+          </Link>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="supplier-nav-list"
+            aria-label="Tutup menu navigasi"
+            onClick={() => setOpen(false)}
+          >
+            <X size={21} aria-hidden="true" />
+          </button>
+        </div>
 
       <nav
         id="supplier-nav-list"
@@ -281,5 +305,6 @@ export function SupplierNav({
         </button>
       </div>
     </aside>
+    </>
   );
 }

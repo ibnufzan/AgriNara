@@ -91,22 +91,46 @@ export function CompanyNavigation({
   const [activePathname, activeQueryView] = activeFull.split('?view=');
 
   return (
-    <aside className="company-sidebar">
-      <div className="company-brand-row">
-        <Link href={root} className="company-brand" aria-label="Beranda AgriNara">
-          <AgriNaraLogo size={32} className="shrink-0" />
-          AgriNara
-        </Link>
+    <>
+      <div className="dash-mobile-bar">
         <button
           type="button"
+          className="dash-mobile-trigger"
           aria-label={open ? 'Tutup menu perusahaan' : 'Buka menu perusahaan'}
           aria-controls="company-navigation"
           aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={() => setOpen((prev) => !prev)}
         >
-          {open ? <X size={21} /> : <Menu size={21} />}
+          <Menu size={21} aria-hidden="true" />
         </button>
+        <Link href={root} className="dash-mobile-brand" aria-label="Beranda AgriNara">
+          <AgriNaraLogo size={26} className="shrink-0" />
+          <span>AgriNara</span>
+        </Link>
       </div>
+      {open && (
+        <div
+          className="dash-drawer-backdrop"
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside className="company-sidebar" data-open={open}>
+        <div className="company-brand-row">
+          <Link href={root} className="company-brand" aria-label="Beranda AgriNara">
+            <AgriNaraLogo size={32} className="shrink-0" />
+            AgriNara
+          </Link>
+          <button
+            type="button"
+            aria-label="Tutup menu perusahaan"
+            aria-controls="company-navigation"
+            aria-expanded={open}
+            onClick={() => setOpen(false)}
+          >
+            <X size={21} />
+          </button>
+        </div>
       <nav
         id="company-navigation"
         aria-label="Menu perusahaan"
@@ -226,5 +250,6 @@ export function CompanyNavigation({
         </button>
       </div>
     </aside>
+    </>
   );
 }

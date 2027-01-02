@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -30,14 +30,40 @@ import { FieldPreview } from './field-preview';
 
 export const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 const HERO_EASE = [0.22, 1, 0.36, 1] as const;
+const COMPACT_QUERY = '(max-width: 800px), (pointer: coarse)';
+
+function subscribeCompactViewport(onStoreChange: () => void) {
+  const media = window.matchMedia(COMPACT_QUERY);
+  media.addEventListener('change', onStoreChange);
+  return () => media.removeEventListener('change', onStoreChange);
+}
+
+function getCompactSnapshot() {
+  return window.matchMedia(COMPACT_QUERY).matches;
+}
+
+function useCompactViewport() {
+  return useSyncExternalStore(
+    subscribeCompactViewport,
+    getCompactSnapshot,
+    () => false,
+  );
+}
 
 export function LandingMotionProvider({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
-export function HeroStage() {
-  const heroRef = useRef<HTMLElement>(null);
-  const reducedMotion = useReducedMotion();
+function HeroDesktopParallax({
+  heroRef,
+  children,
+}: {
+  heroRef: React.RefObject<HTMLElement | null>;
+  children: (props: {
+    mediaStyle: Record<string, unknown>;
+    introStyle: Record<string, unknown>;
+  }) => ReactNode;
+}) {
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
@@ -48,15 +74,30 @@ export function HeroStage() {
   const introY = useTransform(scrollYProgress, [0, 1], [0, -14]);
   const introOpacity = useTransform(scrollYProgress, [0, 0.9], [1, 0.55]);
 
-  return (
-    <section ref={heroRef} className="hero">
+  return children({
+    mediaStyle: { y: bgY, scale: bgScale },
+    introStyle: { y: introY, opacity: introOpacity },
+  });
+}
+
+export function HeroStage() {
+  const heroRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
+  const compact = useCompactViewport();
+  const disableParallax = Boolean(reducedMotion || compact);
+
+  const renderContent = (
+    mediaStyle?: Record<string, unknown>,
+    introStyle?: Record<string, unknown>,
+  ) => (
+    <>
       <motion.div
         aria-hidden="true"
         className="hero-media"
-        initial={reducedMotion ? false : { scale: 1.05 }}
-        animate={{ scale: 1.01 }}
+        initial={disableParallax ? false : { scale: 1.05 }}
+        animate={disableParallax ? undefined : { scale: 1.01 }}
         transition={{ duration: 1.5, ease: HERO_EASE }}
-        style={reducedMotion ? undefined : { y: bgY, scale: bgScale }}
+        style={mediaStyle}
       >
         <Image
           src="/images/kebun.webp"
@@ -69,12 +110,7 @@ export function HeroStage() {
       </motion.div>
 
       <div className="wrap stage">
-        <motion.div
-          className="intro"
-          style={
-            reducedMotion ? undefined : { y: introY, opacity: introOpacity }
-          }
-        >
+        <motion.div className="intro" style={introStyle}>
           <h1>
             <motion.span
               className="block"
@@ -127,7 +163,7 @@ export function HeroStage() {
         >
           <motion.span
             className="explore-icon"
-            animate={reducedMotion ? undefined : { y: [0, 4, 0] }}
+            animate={disableParallax ? undefined : { y: [0, 4, 0] }}
             transition={{
               duration: 2.4,
               repeat: Infinity,
@@ -139,6 +175,20 @@ export function HeroStage() {
           Jelajahi AgriNara
         </motion.a>
       </div>
+    </>
+  );
+
+  return (
+    <section ref={heroRef} className="hero">
+      {disableParallax ? (
+        renderContent()
+      ) : (
+        <HeroDesktopParallax heroRef={heroRef}>
+          {({ mediaStyle, introStyle }) =>
+            renderContent(mediaStyle, introStyle)
+          }
+        </HeroDesktopParallax>
+      )}
     </section>
   );
 }
@@ -156,15 +206,16 @@ export function Reveal({
   delay?: number;
   as?: 'div' | 'section';
 }) {
+  const compact = useCompactViewport();
   const Component = as === 'section' ? motion.section : motion.div;
   return (
     <Component
       id={id}
       className={className}
-      initial={{ opacity: 0, y: 22 }}
+      initial={compact ? { opacity: 0, y: 12 } : { opacity: 0, y: 22 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.14 }}
-      transition={{ duration: 0.64, delay, ease: EASE_OUT }}
+      viewport={{ once: true, amount: compact ? 0.05 : 0.14 }}
+      transition={{ duration: compact ? 0.42 : 0.64, delay, ease: EASE_OUT }}
     >
       {children}
     </Component>
@@ -182,11 +233,11 @@ const staggerContainerVariants = {
 };
 
 const staggerItemVariants = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 0, y: 16 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.56, ease: EASE_OUT },
+    transition: { duration: 0.48, ease: EASE_OUT },
   },
 };
 
@@ -199,6 +250,7 @@ export function StaggerGroup({
   className?: string;
   as?: 'div' | 'ul' | 'ol';
 }) {
+  const compact = useCompactViewport();
   const Component =
     as === 'ul' ? motion.ul : as === 'ol' ? motion.ol : motion.div;
 
@@ -208,7 +260,7 @@ export function StaggerGroup({
       variants={staggerContainerVariants}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, amount: 0.14 }}
+      viewport={{ once: true, amount: compact ? 0.05 : 0.14 }}
     >
       {children}
     </Component>
@@ -227,6 +279,7 @@ export function StaggerItem({
   lift?: boolean;
 }) {
   const reducedMotion = useReducedMotion();
+  const compact = useCompactViewport();
   const Component = as === 'li' ? motion.li : motion.div;
 
   return (
@@ -234,13 +287,52 @@ export function StaggerItem({
       className={className}
       variants={staggerItemVariants}
       whileHover={
-        lift && !reducedMotion
+        lift && !reducedMotion && !compact
           ? { y: -4, transition: { type: 'spring', stiffness: 360, damping: 24 } }
           : undefined
       }
     >
       {children}
     </Component>
+  );
+}
+
+function ParallaxMediaMotion({
+  src,
+  width,
+  height,
+  alt,
+  sizes,
+}: {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+  sizes: string;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: frameRef,
+    offset: ['start end', 'end start'],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], ['-4%', '4%']);
+
+  return (
+    <div ref={frameRef} className="media-frame">
+      <motion.div
+        className="media-inner"
+        style={{ y, scale: 1.08 }}
+        whileHover={{ scale: 1.11, transition: { duration: 0.55, ease: EASE_OUT } }}
+      >
+        <Image
+          src={src}
+          width={width}
+          height={height}
+          alt={alt}
+          sizes={sizes}
+        />
+      </motion.div>
+    </div>
   );
 }
 
@@ -257,34 +349,31 @@ export function ParallaxMedia({
   alt: string;
   sizes: string;
 }) {
-  const frameRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: frameRef,
-    offset: ['start end', 'end start'],
-  });
-  const y = useTransform(scrollYProgress, [0, 1], ['-4%', '4%']);
-
+  const compact = useCompactViewport();
+  if (reducedMotion || compact) {
+    return (
+      <div className="media-frame">
+        <div className="media-inner">
+          <Image
+            src={src}
+            width={width}
+            height={height}
+            alt={alt}
+            sizes={sizes}
+          />
+        </div>
+      </div>
+    );
+  }
   return (
-    <div ref={frameRef} className="media-frame">
-      <motion.div
-        className="media-inner"
-        style={reducedMotion ? undefined : { y, scale: 1.08 }}
-        whileHover={
-          reducedMotion
-            ? undefined
-            : { scale: 1.11, transition: { duration: 0.55, ease: EASE_OUT } }
-        }
-      >
-        <Image
-          src={src}
-          width={width}
-          height={height}
-          alt={alt}
-          sizes={sizes}
-        />
-      </motion.div>
-    </div>
+    <ParallaxMediaMotion
+      src={src}
+      width={width}
+      height={height}
+      alt={alt}
+      sizes={sizes}
+    />
   );
 }
 
